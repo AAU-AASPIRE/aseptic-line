@@ -31,7 +31,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from modgen import SPECS, load                          # noqa: E402
+from modgen import load                                 # noqa: E402
 from aas_model.constants import BASE_URL                                  # noqa: E402
 from aas_pydantic.submodel_templates.hierarchical_structures import ArcheType      # noqa: E402
 from modgen.spec import Location, Point                  # noqa: E402
@@ -51,6 +51,8 @@ from products.prefilled_syringe_1ml import prefilled_syringe_1ml  # noqa: E402
 from products.vial_2ml import vial_2ml                  # noqa: E402
 
 # The resources of the example line, in the order a product passes them.
+# This line's own specs, whatever modgen's cell is (the tools' tests import this file with theirs).
+SPECS = HERE.parent / "modules"
 RESOURCES = [SPECS / "filling.yaml", SPECS / "stoppering.yaml", SPECS / "capping.yaml",
              SPECS / "planned" / "inspection.yaml"]
 
