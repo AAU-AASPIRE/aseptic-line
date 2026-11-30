@@ -403,8 +403,8 @@ def realizing(capability: dict) -> list[dict]:
     return [r for r in children(at(capability, "CapabilityRelations")) if r.get("modelType") == "RelationshipElement"]
 
 
-SYMBOLS = {"equal": "=", "notEqual": "!=", "less": "<", "lessOrEqual": "<=", "greater": ">", "greaterOrEqual": ">=",
-           "assign": "=", "increase": "+=", "decrease": "-=", "contains": "contains", "notContains": "not contains",
+SYMBOLS = {"eq": "=", "neq": "!=", "lt": "<", "leq": "<=", "gt": ">", "geq": ">=",
+           "assign": "=", "increase": "+=", "decrease": "-=", "in": "in", "notin": "not in",
            "add": "add", "remove": "remove"}
 PHASES = (("pre", "Pre"), ("invariant", "Invariant"), ("start", "Start"), ("during", "During"), ("end", "End"), ("post", "Post"))
 
