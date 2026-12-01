@@ -419,10 +419,8 @@ def term_text(found: execution.Capability, term) -> list[str]:
     own resource (the first of its subjects), the operator and the operand; a conjunction is its atoms, the rest a few words."""
     if isinstance(term, execution.And):
         return [text for part in term.terms for text in term_text(found, part)]
-    if isinstance(term, execution.Fluent):                                 # a bare Fluent: a boolean that holds
-        return [f"{fluent_text(found, term)} = true"]
-    if isinstance(term, execution.Not) and isinstance(term.term, execution.Fluent):
-        return [f"{fluent_text(found, term.term)} != true"]
+    if isinstance(term, execution.Not) and isinstance(term.term, execution.Condition) and term.term.op == "eq":
+        return [f"{fluent_text(found, term.term.fluent)} != {operand_text(term.term.operand, found)}"]
     if not isinstance(term, (execution.Condition, execution.Effect)):
         return [{execution.Or: "a disjunction", execution.Not: "a negation", execution.Exists: "a quantifier",
                  execution.ForAll: "a quantifier", execution.When: "a conditional effect",
