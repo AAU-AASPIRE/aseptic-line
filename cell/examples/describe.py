@@ -155,10 +155,13 @@ classDiagram
     Postcondition
     Invariant
   }
-  class Completion {
-    of a primitive
-    After
-    Timeout
+  class Duration {
+    of a primitive a time ends
+    Value | Formula
+  }
+  class Timeout {
+    of a primitive its Postcondition ends
+    Value | Formula
   }
   class Variables {
     <<aas-model>>
@@ -198,7 +201,8 @@ classDiagram
   Skills *-- "0..*" Skill
   Skill *-- "1..4" Command
   Skill *-- "0..1" Conditions
-  Skill *-- "0..1" Completion
+  Skill *-- "0..1" Duration
+  Skill *-- "0..1" Timeout
   Command *-- "1" Operation
   Operation *-- "2..*" Variable
   Command *-- "0..*" Step : Steps
@@ -392,6 +396,26 @@ classDiagram
   InputBinding --> ProductParameter : SourceElement
   InputBinding --> Variable : InputReference
 ```'''
+
+
+def ending(skill: dict) -> list[str]:
+    """A primitive's Duration or Timeout (ARSO 0.15) as text: its Value in seconds, or its Formula with the Arguments' names."""
+    found = []
+    for element in children(skill):
+        if element.get("idShort") not in ("Duration", "Timeout"):
+            continue
+        parts = {c.get("idShort"): c for c in children(element)}
+        if "Value" in parts:
+            found.append(f"{element['idShort']} {parts['Value']['value']} s")
+        elif "Formula" in parts:
+            formula = {c.get("idShort"): c for c in children(parts["Formula"])}
+            text = (formula.get("Text") or {}).get("value", "")
+            names = [next((d["text"] for d in a.get("displayName", ()) if d.get("language") == "en"), f"${i}")
+                     for i, a in enumerate(children(formula.get("Arguments") or {}))]
+            for i, name in sorted(enumerate(names), reverse=True):
+                text = text.replace(f"${i}", name)
+            found.append(f"{element['idShort']} {text}")
+    return found
 
 
 def submodel(env: dict, id_short: str) -> dict:
@@ -606,8 +630,7 @@ def resource_section(env: dict, components: dict[str, dict]) -> list[str]:
                      f"| {' → '.join(ran(envs, at(s, 'Stop'))) or '–'} |")
     for part, component in own.items():
         for s in skills_of(component):
-            terms = [*children(at(s, "Conditions")), *children(at(s, "Completion"))]
-            said = "; ".join(f"{c['idShort']} {c['value']}" for c in terms)
+            said = "; ".join([*(f"{c['idShort']} {c['value']}" for c in children(at(s, "Conditions"))), *ending(s)])
             lines.append(f"| {signature(s)} | {shell_of(component)['idShort']} | {kind_of(s)} | – ({said}) | – |")
     lines.append("")
     for c in capabilities:
