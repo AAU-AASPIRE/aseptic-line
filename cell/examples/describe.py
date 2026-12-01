@@ -419,20 +419,32 @@ def term_text(found: execution.Capability, term) -> list[str]:
     own resource (the first of its subjects), the operator and the operand; a conjunction is its atoms, the rest a few words."""
     if isinstance(term, execution.And):
         return [text for part in term.terms for text in term_text(found, part)]
+    if isinstance(term, execution.Fluent):                                 # a bare Fluent: a boolean that holds
+        return [f"{fluent_text(found, term)} = true"]
+    if isinstance(term, execution.Not) and isinstance(term.term, execution.Fluent):
+        return [f"{fluent_text(found, term.term)} != true"]
     if not isinstance(term, (execution.Condition, execution.Effect)):
         return [{execution.Or: "a disjunction", execution.Not: "a negation", execution.Exists: "a quantifier",
                  execution.ForAll: "a quantifier", execution.When: "a conditional effect",
                  execution.OneOf: "a decision"}[type(term)]]
-    owner = term.subject.index if isinstance(term.subject, execution.SubjectRef) else None
-    about = (term.property or "?").rsplit("/", 1)[-1] + (
-        f" of {found.subjects[owner].name.lower().replace('unit of the product', 'the unit')}" if owner not in (None, 0) and owner < len(found.subjects) else "")
-    text = f"{about} {SYMBOLS.get(term.op, term.op)}"
-    return [text + (f" {operand_text(term.operand)}" if term.operand is not None else "")
+    text = f"{fluent_text(found, term.fluent)} {SYMBOLS.get(term.op, term.op)}"
+    return [text + (f" {operand_text(term.operand, found)}" if term.operand is not None else "")
             + (f" at {operand_text(term.rate)}" if getattr(term, "rate", None) is not None else "")]
 
 
-def operand_text(operand) -> str:
-    """An operand in short: a value, the property or parameter it names, or its formula."""
+def fluent_text(found: execution.Capability, fluent: execution.Fluent | None) -> str:
+    """A Fluent in short: its property, and its subject where that is not the capability's own resource (the first of its subjects)."""
+    if fluent is None:
+        return "?"
+    owner = fluent.subject.index if isinstance(fluent.subject, execution.SubjectRef) else None
+    return (fluent.property or "?").rsplit("/", 1)[-1] + (
+        f" of {found.subjects[owner].name.lower().replace('unit of the product', 'the unit')}" if owner not in (None, 0) and owner < len(found.subjects) else "")
+
+
+def operand_text(operand, found: execution.Capability | None = None) -> str:
+    """An operand in short: a value, the property or parameter it names, the Fluent it reads, or its formula."""
+    if isinstance(operand, execution.Fluent):
+        return fluent_text(found, operand) if found is not None else (operand.property or "?").rsplit("/", 1)[-1]
     if isinstance(operand, execution.Literal):
         return str(operand.value).lower() if isinstance(operand.value, bool) else str(operand.value)
     if isinstance(operand, execution.Parameter):
