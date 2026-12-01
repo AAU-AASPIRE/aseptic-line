@@ -16,6 +16,7 @@ import example_line                                             # noqa: E402
 from modgen import load                                         # noqa: E402
 from modplan import execution                                   # noqa: E402
 from modreg.profile import identity                             # noqa: E402
+from modsync.described import condition_text                    # noqa: E402
 from plan_check import at, children, resolve, semantic_ids, shell_of, unit_of    # noqa: E402
 
 SKILL = "https://smartproductionlab.aau.dk/skill"
@@ -150,10 +151,10 @@ classDiagram
     decision, conditional: Condition
   }
   class Conditions {
-    of a primitive
-    Precondition
-    Postcondition
-    Invariant
+    of a primitive (ARSO 0.16)
+    Subjects: the resource itself
+    Pre, Invariant, Post: terms
+    over its Knowledge and the Start's inputs
   }
   class Duration {
     of a primitive a time ends
@@ -630,7 +631,7 @@ def resource_section(env: dict, components: dict[str, dict]) -> list[str]:
                      f"| {' → '.join(ran(envs, at(s, 'Stop'))) or '–'} |")
     for part, component in own.items():
         for s in skills_of(component):
-            said = "; ".join([*(f"{c['idShort']} {c['value']}" for c in children(at(s, "Conditions"))), *ending(s)])
+            said = "; ".join([*(f"{k} {text}" for k in ("Pre", "Invariant", "Post") if (text := condition_text(s, k))), *ending(s)])
             lines.append(f"| {signature(s)} | {shell_of(component)['idShort']} | {kind_of(s)} | – ({said}) | – |")
     lines.append("")
     for c in capabilities:
