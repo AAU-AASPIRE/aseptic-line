@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="BF_Dispensing_Execute_NeedleDown_Position" Comment="Dispensing: what NeedleDown.Position is handed, NestPosition - RimHeight + InsertDepth">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="filling" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="REQ" Type="Event" Comment="Request">
+        <With Var="NestPosition" />
+        <With Var="RimHeight" />
+        <With Var="InsertDepth" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="CNF" Type="Event" Comment="Confirmation of REQ">
+        <With Var="OUT" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="NestPosition" Type="LREAL" Comment="Parameter NestPosition mm, 60.0 to 70.0: Where the face the container stands on is along the axis" />
+      <VarDeclaration Name="RimHeight" Type="LREAL" Comment="Parameter RimHeight mm, 20.0 to 60.0: Height of the container's rim above that face" />
+      <VarDeclaration Name="InsertDepth" Type="LREAL" Comment="Parameter InsertDepth mm, 0.0 to 10.0: How far below the rim the needle goes" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="OUT" Type="LREAL" Comment="The formula's value: what the step's input is handed (D40)" />
+    </OutputVars>
+  </InterfaceList>
+  <SimpleFB>
+    <ECState Name="REQ">
+      <ECAction Algorithm="REQ" Output="CNF" />
+    </ECState>
+    <Algorithm Name="REQ">
+      <ST>OUT := NestPosition - RimHeight + InsertDepth;</ST>
+    </Algorithm>
+  </SimpleFB>
+</FBType>

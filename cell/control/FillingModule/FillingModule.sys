@@ -233,10 +233,10 @@
         </SubAppInterfaceList>
         <SubAppNetwork>
           <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="3000" width="3750" height="3440" locked="false" />
-          <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="1000" y="6740" width="8955" height="2230" locked="false" />
-          <Group Name="Sequences" Comment="What the skill does: Execute, and Stop when it is interrupted; private skill primitives in order" x="7990" y="1000" width="5725" height="2030" locked="false" />
-          <Group Name="Results" Comment="The results published when Execute is done" x="1000" y="9270" width="3280" height="1830" locked="false" />
-          <FB Name="Control" Type="modlib::SKILL_Core" x="1200" y="500" Comment="The state machine of the skill Dispensing: checks a client's Start (occupation, module in Execute, not running, values in range), publishes State and ErrorID at /Objects/Filling/Skills/Dispensing, offers Stop, Abort and Reset there, starts Execute and runs Stop when the skill is stopped.">
+          <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="1000" y="6740" width="9475" height="6430" locked="false" />
+          <Group Name="Sequences" Comment="What the skill does: Execute, and Stop when it is interrupted; private skill primitives in order" x="7990" y="1000" width="6075" height="2230" locked="false" />
+          <Group Name="Results" Comment="The results published when Execute is done" x="10775" y="9270" width="3280" height="1830" locked="false" />
+          <FB Name="Control" Type="modlib::SKILL_Core" x="1230" y="500" Comment="The state machine of the skill Dispensing: checks a client's Start (occupation, module in Execute, not running, values in range), publishes State and ErrorID at /Objects/Filling/Skills/Dispensing, offers Stop, Abort and Reset there, starts Execute and runs Stop when the skill is stopped.">
             <Parameter Name="Module" Value="&quot;Filling&quot;" />
             <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
             <Parameter Name="UaPath" Value="&quot;/Skills/Dispensing&quot;" />
@@ -246,19 +246,37 @@
             <Parameter Name="ReleaseAll" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Core" />
           </FB>
-          <FB Name="UaStart" Type="iec61499::net::SERVER_2_2" x="1190" y="500" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers Accepted or an error code.">
+          <FB Name="UaStart" Type="iec61499::net::SERVER_2_5" x="1190" y="500" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers Accepted or an error code.">
             <Parameter Name="QI" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
-          <FB Name="Volume" Type="modlib::SKILL_Param_LREAL" x="3960" y="500" Comment="The parameter Volume of Dispensing: default 1.0 (Lower 0.5, Upper 10.0); checks a client's value, then holds it for the run and hands it to the steps.">
+          <FB Name="Volume" Type="modlib::SKILL_Param_LREAL" x="4200" y="500" Comment="The parameter Volume of Dispensing: default 1.0 (Lower 0.5, Upper 10.0); checks a client's value, then holds it for the run and hands it to the steps.">
             <Parameter Name="Default" Value="1.0" />
             <Parameter Name="Lower" Value="0.5" />
             <Parameter Name="Upper" Value="10.0" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
-          <FB Name="PubParams" Type="iec61499::net::PUBLISH_1" x="7875" y="500" Comment="Writes the parameters of the run to OPC UA: /Objects/Filling/Skills/Dispensing/Parameters/Volume">
+          <FB Name="NestPosition" Type="modlib::SKILL_Param_LREAL" x="1230" y="1900" Comment="The parameter NestPosition of Dispensing: default 70.0 (Lower 60.0, Upper 70.0); checks a client's value, then holds it for the run and hands it to the steps.">
+            <Parameter Name="Default" Value="70.0" />
+            <Parameter Name="Lower" Value="60.0" />
+            <Parameter Name="Upper" Value="70.0" />
+            <Attribute Name="GroupName" Type="STRING" Value="Start" />
+          </FB>
+          <FB Name="RimHeight" Type="modlib::SKILL_Param_LREAL" x="1270" y="3300" Comment="The parameter RimHeight of Dispensing: default 35.0 (Lower 20.0, Upper 60.0); checks a client's value, then holds it for the run and hands it to the steps.">
+            <Parameter Name="Default" Value="35.0" />
+            <Parameter Name="Lower" Value="20.0" />
+            <Parameter Name="Upper" Value="60.0" />
+            <Attribute Name="GroupName" Type="STRING" Value="Start" />
+          </FB>
+          <FB Name="InsertDepth" Type="modlib::SKILL_Param_LREAL" x="1230" y="4700" Comment="The parameter InsertDepth of Dispensing: default 5.0 (Lower 0.0, Upper 10.0); checks a client's value, then holds it for the run and hands it to the steps.">
+            <Parameter Name="Default" Value="5.0" />
+            <Parameter Name="Lower" Value="0.0" />
+            <Parameter Name="Upper" Value="10.0" />
+            <Attribute Name="GroupName" Type="STRING" Value="Start" />
+          </FB>
+          <FB Name="PubParams" Type="iec61499::net::PUBLISH_4" x="8395" y="500" Comment="Writes the parameters of the run to OPC UA: /Objects/Filling/Skills/Dispensing/Parameters/Volume, /Objects/Filling/Skills/Dispensing/Parameters/NestPosition, /Objects/Filling/Skills/Dispensing/Parameters/RimHeight, /Objects/Filling/Skills/Dispensing/Parameters/InsertDepth">
             <Parameter Name="QI" Value="TRUE" />
-            <Parameter Name="ID" Value="&quot;opc_ua[WRITE;/Objects/Filling/Skills/Dispensing/Parameters/Volume]&quot;" />
+            <Parameter Name="ID" Value="&quot;opc_ua[WRITE;/Objects/Filling/Skills/Dispensing/Parameters/Volume;/Objects/Filling/Skills/Dispensing/Parameters/NestPosition;/Objects/Filling/Skills/Dispensing/Parameters/RimHeight;/Objects/Filling/Skills/Dispensing/Parameters/InsertDepth]&quot;" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
           <FB Name="PubResults" Type="iec61499::net::PUBLISH_1" x="1700" y="500" Comment="Writes the results of the run to OPC UA: /Objects/Filling/Skills/Dispensing/Results/Weight">
@@ -266,7 +284,7 @@
             <Parameter Name="ID" Value="&quot;opc_ua[WRITE;/Objects/Filling/Skills/Dispensing/Results/Weight]&quot;" />
             <Attribute Name="GroupName" Type="STRING" Value="Results" />
           </FB>
-          <SubApp Name="Execute" x="1030" y="500" Comment="Dispensing: execute sequence">
+          <SubApp Name="Execute" x="1110" y="500" Comment="Dispensing: execute sequence">
             <SubAppInterfaceList>
               <SubAppEventInputs>
                 <SubAppEvent Name="INIT" Type="EInit" />
@@ -282,6 +300,9 @@
               </SubAppEventOutputs>
               <InputVars>
                 <VarDeclaration Name="Volume" Type="LREAL" />
+                <VarDeclaration Name="NestPosition" Type="LREAL" />
+                <VarDeclaration Name="RimHeight" Type="LREAL" />
+                <VarDeclaration Name="InsertDepth" Type="LREAL" />
               </InputVars>
               <OutputVars>
                 <VarDeclaration Name="ErrorID" Type="UINT" />
@@ -289,7 +310,7 @@
               </OutputVars>
             </SubAppInterfaceList>
             <SubAppNetwork>
-              <FB Name="NeedleDown" Type="filling::SK_MoveAxis" x="2500" y="1000" Comment="Step 1 of Dispensing / Execute: runs the skill MoveAxis with Position = 40.0. Its State and ErrorID are at /Objects/Filling/Skills/Dispensing/Execute/NeedleDown; it keeps the equipment under the name Dispensing.">
+              <FB Name="NeedleDown" Type="filling::SK_MoveAxis" x="2500" y="1000" Comment="Step 1 of Dispensing / Execute: runs the skill MoveAxis. Its State and ErrorID are at /Objects/Filling/Skills/Dispensing/Execute/NeedleDown; it keeps the equipment under the name Dispensing.">
                 <Parameter Name="Module" Value="&quot;Filling&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
                 <Parameter Name="UaPath" Value="&quot;/Skills/Dispensing/Execute/NeedleDown&quot;" />
@@ -297,8 +318,8 @@
                 <Parameter Name="Methods" Value="FALSE" />
                 <Parameter Name="Holder" Value="&quot;Dispensing&quot;" />
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
-                <Parameter Name="Position" Value="40.0" />
               </FB>
+              <FB Name="NeedleDown_Position" Type="filling::BF_Dispensing_Execute_NeedleDown_Position" x="12125" y="1000" />
               <FB Name="Dispense" Type="filling::SK_Dispense" x="5965" y="1000" Comment="Step 2 of Dispensing / Execute: runs the skill Dispense with FlowRate = 1.0; Volume from Dispensing's Volume. Its State and ErrorID are at /Objects/Filling/Skills/Dispensing/Execute/Dispense; it keeps the equipment under the name Dispensing.">
                 <Parameter Name="Module" Value="&quot;Filling&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
@@ -331,6 +352,9 @@
               <FB Name="Fail2" Type="modlib::SKILL_FailMerge" x="8030" y="2900" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
               <FB Name="Fail3" Type="modlib::SKILL_FailMerge" x="1100" y="4600" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
               <EventConnections>
+                <Connection Source="NeedleDown_Position.CNF" Destination="NeedleDown.START">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
                 <Connection Source="NeedleDown.SUCCESS" Destination="Dispense.START">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
@@ -340,7 +364,7 @@
                 <Connection Source="Home.SUCCESS" Destination="Weigh.START">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="START" Destination="NeedleDown.START">
+                <Connection Source="START" Destination="NeedleDown_Position.REQ">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="Weigh.SUCCESS" Destination="DONE">
@@ -420,6 +444,18 @@
                 </Connection>
               </EventConnections>
               <DataConnections>
+                <Connection Source="NestPosition" Destination="NeedleDown_Position.NestPosition">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="RimHeight" Destination="NeedleDown_Position.RimHeight">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="InsertDepth" Destination="NeedleDown_Position.InsertDepth">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="NeedleDown_Position.OUT" Destination="NeedleDown.Position">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
                 <Connection Source="Volume" Destination="Dispense.Volume">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
@@ -451,7 +487,7 @@
             </SubAppNetwork>
             <Attribute Name="GroupName" Type="STRING" Value="Sequences" />
           </SubApp>
-          <SubApp Name="Stop" x="3895" y="500" Comment="Dispensing: stop sequence">
+          <SubApp Name="Stop" x="4245" y="500" Comment="Dispensing: stop sequence">
             <SubAppInterfaceList>
               <SubAppEventInputs>
                 <SubAppEvent Name="INIT" Type="EInit" />
@@ -523,10 +559,28 @@
             <Connection Source="Control.RUN" Destination="Volume.LATCH">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.CHECKED" Destination="Control.START_REQ">
+            <Connection Source="Volume.CHECKED" Destination="NestPosition.CHECK">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.LATCHED" Destination="PubParams.REQ">
+            <Connection Source="Volume.LATCHED" Destination="NestPosition.LATCH">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="NestPosition.CHECKED" Destination="RimHeight.CHECK">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="NestPosition.LATCHED" Destination="RimHeight.LATCH">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="RimHeight.CHECKED" Destination="InsertDepth.CHECK">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="RimHeight.LATCHED" Destination="InsertDepth.LATCH">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="InsertDepth.CHECKED" Destination="Control.START_REQ">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="InsertDepth.LATCHED" Destination="PubParams.REQ">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="PubParams.INITO" Destination="PubParams.REQ">
@@ -535,7 +589,7 @@
             <Connection Source="Execute.DONE" Destination="PubResults.REQ">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.LATCHED" Destination="Execute.START">
+            <Connection Source="InsertDepth.LATCHED" Destination="Execute.START">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Control.HALT_SEQ" Destination="Execute.HALT">
@@ -577,7 +631,16 @@
             <Connection Source="UaStart.INITO" Destination="Volume.INIT">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.INITO" Destination="PubParams.INIT">
+            <Connection Source="Volume.INITO" Destination="NestPosition.INIT">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="NestPosition.INITO" Destination="RimHeight.INIT">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="RimHeight.INITO" Destination="InsertDepth.INIT">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="InsertDepth.INITO" Destination="PubParams.INIT">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="PubParams.INITO" Destination="PubResults.INIT">
@@ -615,13 +678,58 @@
             <Connection Source="Volume.Value" Destination="PubParams.SD_1">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.AllInRange" Destination="Control.ParamsInRange">
+            <Connection Source="UaStart.RD_3" Destination="NestPosition.Requested">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Control.CalledByClient" Destination="NestPosition.CalledByClient">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="NestPosition.Value" Destination="PubParams.SD_2">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="UaStart.RD_4" Destination="RimHeight.Requested">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Control.CalledByClient" Destination="RimHeight.CalledByClient">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="RimHeight.Value" Destination="PubParams.SD_3">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="UaStart.RD_5" Destination="InsertDepth.Requested">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Control.CalledByClient" Destination="InsertDepth.CalledByClient">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="InsertDepth.Value" Destination="PubParams.SD_4">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Volume.AllInRange" Destination="NestPosition.PreviousInRange">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="NestPosition.AllInRange" Destination="RimHeight.PreviousInRange">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="RimHeight.AllInRange" Destination="InsertDepth.PreviousInRange">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="InsertDepth.AllInRange" Destination="Control.ParamsInRange">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Execute.Weight" Destination="PubResults.SD_1">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Volume.Value" Destination="Execute.Volume">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="NestPosition.Value" Destination="Execute.NestPosition">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="RimHeight.Value" Destination="Execute.RimHeight">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="InsertDepth.Value" Destination="Execute.InsertDepth">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Execute.ErrorID" Destination="Control.ExecuteError">
@@ -921,10 +1029,10 @@
         </SubAppInterfaceList>
         <SubAppNetwork>
           <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="-1500" y="400" width="3750" height="3033.33" locked="false" />
-          <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="-1246.67" y="3733.33" width="9132" height="1900" locked="false" />
-          <Group Name="Sequences" Comment="What the skill does: Execute, and Stop when it is interrupted; private skill primitives in order" x="2550" y="1400" width="5725" height="1926.67" locked="false" />
-          <Group Name="Results" Comment="The results published when Execute is done" x="8300" y="3000" width="3280" height="1500" locked="false" />
-          <FB Name="Control" Type="modlib::SKILL_Core" x="1200" y="0.33" Comment="The state machine of the skill Dispensing: checks a client's Start (occupation, module in Execute, not running, values in range), publishes State and ErrorID at /Objects/Filling/Skills/Dispensing, offers Stop, Abort and Reset there, starts Execute and runs Stop when the skill is stopped.">
+          <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="-1246.67" y="3733.33" width="9475" height="6097" locked="false" />
+          <Group Name="Sequences" Comment="What the skill does: Execute, and Stop when it is interrupted; private skill primitives in order" x="2550" y="1400" width="6075" height="1926.67" locked="false" />
+          <Group Name="Results" Comment="The results published when Execute is done" x="8925" y="3000" width="3280" height="1500" locked="false" />
+          <FB Name="Control" Type="modlib::SKILL_Core" x="1230" y="0.33" Comment="The state machine of the skill Dispensing: checks a client's Start (occupation, module in Execute, not running, values in range), publishes State and ErrorID at /Objects/Filling/Skills/Dispensing, offers Stop, Abort and Reset there, starts Execute and runs Stop when the skill is stopped.">
             <Parameter Name="Module" Value="&quot;Filling&quot;" />
             <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
             <Parameter Name="UaPath" Value="&quot;/Skills/Dispensing&quot;" />
@@ -934,19 +1042,37 @@
             <Parameter Name="ReleaseAll" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Core" />
           </FB>
-          <FB Name="UaStart" Type="iec61499::net::SERVER_2_2" x="1190" y="166.67" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers Accepted or an error code.">
+          <FB Name="UaStart" Type="iec61499::net::SERVER_2_5" x="1190" y="166.67" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers Accepted or an error code.">
             <Parameter Name="QI" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
-          <FB Name="Volume" Type="modlib::SKILL_Param_LREAL" x="4137" y="160" Comment="The parameter Volume of Dispensing: default 1.0 (Lower 0.5, Upper 10.0); checks a client's value, then holds it for the run and hands it to the steps.">
+          <FB Name="Volume" Type="modlib::SKILL_Param_LREAL" x="4200" y="160" Comment="The parameter Volume of Dispensing: default 1.0 (Lower 0.5, Upper 10.0); checks a client's value, then holds it for the run and hands it to the steps.">
             <Parameter Name="Default" Value="1.0" />
             <Parameter Name="Lower" Value="0.5" />
             <Parameter Name="Upper" Value="10.0" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
-          <FB Name="PubParams" Type="iec61499::net::PUBLISH_1" x="8052" y="260" Comment="Writes the parameters of the run to OPC UA: /Objects/Filling/Skills/Dispensing/Parameters/Volume">
+          <FB Name="NestPosition" Type="modlib::SKILL_Param_LREAL" x="1230" y="1567" Comment="The parameter NestPosition of Dispensing: default 70.0 (Lower 60.0, Upper 70.0); checks a client's value, then holds it for the run and hands it to the steps.">
+            <Parameter Name="Default" Value="70.0" />
+            <Parameter Name="Lower" Value="60.0" />
+            <Parameter Name="Upper" Value="70.0" />
+            <Attribute Name="GroupName" Type="STRING" Value="Start" />
+          </FB>
+          <FB Name="RimHeight" Type="modlib::SKILL_Param_LREAL" x="1270" y="2967" Comment="The parameter RimHeight of Dispensing: default 35.0 (Lower 20.0, Upper 60.0); checks a client's value, then holds it for the run and hands it to the steps.">
+            <Parameter Name="Default" Value="35.0" />
+            <Parameter Name="Lower" Value="20.0" />
+            <Parameter Name="Upper" Value="60.0" />
+            <Attribute Name="GroupName" Type="STRING" Value="Start" />
+          </FB>
+          <FB Name="InsertDepth" Type="modlib::SKILL_Param_LREAL" x="1230" y="4367" Comment="The parameter InsertDepth of Dispensing: default 5.0 (Lower 0.0, Upper 10.0); checks a client's value, then holds it for the run and hands it to the steps.">
+            <Parameter Name="Default" Value="5.0" />
+            <Parameter Name="Lower" Value="0.0" />
+            <Parameter Name="Upper" Value="10.0" />
+            <Attribute Name="GroupName" Type="STRING" Value="Start" />
+          </FB>
+          <FB Name="PubParams" Type="iec61499::net::PUBLISH_4" x="8395" y="260" Comment="Writes the parameters of the run to OPC UA: /Objects/Filling/Skills/Dispensing/Parameters/Volume, /Objects/Filling/Skills/Dispensing/Parameters/NestPosition, /Objects/Filling/Skills/Dispensing/Parameters/RimHeight, /Objects/Filling/Skills/Dispensing/Parameters/InsertDepth">
             <Parameter Name="QI" Value="TRUE" />
-            <Parameter Name="ID" Value="&quot;opc_ua[WRITE;/Objects/Filling/Skills/Dispensing/Parameters/Volume]&quot;" />
+            <Parameter Name="ID" Value="&quot;opc_ua[WRITE;/Objects/Filling/Skills/Dispensing/Parameters/Volume;/Objects/Filling/Skills/Dispensing/Parameters/NestPosition;/Objects/Filling/Skills/Dispensing/Parameters/RimHeight;/Objects/Filling/Skills/Dispensing/Parameters/InsertDepth]&quot;" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
           <FB Name="PubResults" Type="iec61499::net::PUBLISH_1" x="1700" y="167" Comment="Writes the results of the run to OPC UA: /Objects/Filling/Skills/Dispensing/Results/Weight">
@@ -954,7 +1080,7 @@
             <Parameter Name="ID" Value="&quot;opc_ua[WRITE;/Objects/Filling/Skills/Dispensing/Results/Weight]&quot;" />
             <Attribute Name="GroupName" Type="STRING" Value="Results" />
           </FB>
-          <SubApp Name="Execute" x="1030" y="93.33" Comment="Dispensing: execute sequence">
+          <SubApp Name="Execute" x="1110" y="93.33" Comment="Dispensing: execute sequence">
             <SubAppInterfaceList>
               <SubAppEventInputs>
                 <SubAppEvent Name="INIT" Type="EInit" />
@@ -970,6 +1096,9 @@
               </SubAppEventOutputs>
               <InputVars>
                 <VarDeclaration Name="Volume" Type="LREAL" />
+                <VarDeclaration Name="NestPosition" Type="LREAL" />
+                <VarDeclaration Name="RimHeight" Type="LREAL" />
+                <VarDeclaration Name="InsertDepth" Type="LREAL" />
               </InputVars>
               <OutputVars>
                 <VarDeclaration Name="ErrorID" Type="UINT" />
@@ -977,7 +1106,7 @@
               </OutputVars>
             </SubAppInterfaceList>
             <SubAppNetwork>
-              <FB Name="NeedleDown" Type="filling::SK_MoveAxis" x="2173.33" y="33.33" Comment="Step 1 of Dispensing / Execute: runs the skill MoveAxis with Position = 40.0. Its State and ErrorID are at /Objects/Filling/Skills/Dispensing/Execute/NeedleDown; it keeps the equipment under the name Dispensing.">
+              <FB Name="NeedleDown" Type="filling::SK_MoveAxis" x="2173.33" y="33.33" Comment="Step 1 of Dispensing / Execute: runs the skill MoveAxis. Its State and ErrorID are at /Objects/Filling/Skills/Dispensing/Execute/NeedleDown; it keeps the equipment under the name Dispensing.">
                 <Parameter Name="Module" Value="&quot;Filling&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
                 <Parameter Name="UaPath" Value="&quot;/Skills/Dispensing/Execute/NeedleDown&quot;" />
@@ -985,8 +1114,8 @@
                 <Parameter Name="Methods" Value="FALSE" />
                 <Parameter Name="Holder" Value="&quot;Dispensing&quot;" />
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
-                <Parameter Name="Position" Value="40.0" />
               </FB>
+              <FB Name="NeedleDown_Position" Type="filling::BF_Dispensing_Execute_NeedleDown_Position" x="14210" y="33" />
               <FB Name="Dispense" Type="filling::SK_Dispense" x="4500" y="1800" Comment="Step 2 of Dispensing / Execute: runs the skill Dispense with FlowRate = 1.0; Volume from Dispensing's Volume. Its State and ErrorID are at /Objects/Filling/Skills/Dispensing/Execute/Dispense; it keeps the equipment under the name Dispensing.">
                 <Parameter Name="Module" Value="&quot;Filling&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
@@ -1019,6 +1148,9 @@
               <FB Name="Fail2" Type="modlib::SKILL_FailMerge" x="8166.67" y="1780" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
               <FB Name="Fail3" Type="modlib::SKILL_FailMerge" x="10700" y="2313.33" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
               <EventConnections>
+                <Connection Source="NeedleDown_Position.CNF" Destination="NeedleDown.START">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
                 <Connection Source="NeedleDown.SUCCESS" Destination="Dispense.START" dx1="133.33">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
@@ -1028,7 +1160,7 @@
                 <Connection Source="Home.SUCCESS" Destination="Weigh.START" dx1="200">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="START" Destination="NeedleDown.START" dx1="66.67">
+                <Connection Source="START" Destination="NeedleDown_Position.REQ">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="Weigh.SUCCESS" Destination="DONE" dx1="66.67" dx2="66.67" dy="-2380">
@@ -1108,6 +1240,18 @@
                 </Connection>
               </EventConnections>
               <DataConnections>
+                <Connection Source="NestPosition" Destination="NeedleDown_Position.NestPosition">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="RimHeight" Destination="NeedleDown_Position.RimHeight">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="InsertDepth" Destination="NeedleDown_Position.InsertDepth">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="NeedleDown_Position.OUT" Destination="NeedleDown.Position">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
                 <Connection Source="Volume" Destination="Dispense.Volume" dx1="3406.67">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
@@ -1139,7 +1283,7 @@
             </SubAppNetwork>
             <Attribute Name="GroupName" Type="STRING" Value="Sequences" />
           </SubApp>
-          <SubApp Name="Stop" x="3895" y="193.33" Comment="Dispensing: stop sequence">
+          <SubApp Name="Stop" x="4245" y="193.33" Comment="Dispensing: stop sequence">
             <SubAppInterfaceList>
               <SubAppEventInputs>
                 <SubAppEvent Name="INIT" Type="EInit" />
@@ -1211,10 +1355,28 @@
             <Connection Source="Control.RUN" Destination="Volume.LATCH" dx1="466.67">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.CHECKED" Destination="Control.START_REQ" dx1="80" dx2="80" dy="-1546.67">
+            <Connection Source="Volume.CHECKED" Destination="NestPosition.CHECK">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.LATCHED" Destination="PubParams.REQ" dx1="733.33">
+            <Connection Source="Volume.LATCHED" Destination="NestPosition.LATCH">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="NestPosition.CHECKED" Destination="RimHeight.CHECK">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="NestPosition.LATCHED" Destination="RimHeight.LATCH">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="RimHeight.CHECKED" Destination="InsertDepth.CHECK">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="RimHeight.LATCHED" Destination="InsertDepth.LATCH">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="InsertDepth.CHECKED" Destination="Control.START_REQ">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="InsertDepth.LATCHED" Destination="PubParams.REQ">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="PubParams.INITO" Destination="PubParams.REQ" dx1="80" dx2="80" dy="53.33">
@@ -1223,7 +1385,7 @@
             <Connection Source="Execute.DONE" Destination="PubResults.REQ" dx1="80" dx2="80" dy="1100">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.LATCHED" Destination="Execute.START" dx1="80" dx2="80" dy="-1553.33">
+            <Connection Source="InsertDepth.LATCHED" Destination="Execute.START">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Control.HALT_SEQ" Destination="Execute.HALT" dx1="2053.33">
@@ -1265,7 +1427,16 @@
             <Connection Source="UaStart.INITO" Destination="Volume.INIT" dx1="1093.33">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.INITO" Destination="PubParams.INIT" dx1="1013.33">
+            <Connection Source="Volume.INITO" Destination="NestPosition.INIT">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="NestPosition.INITO" Destination="RimHeight.INIT">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="RimHeight.INITO" Destination="InsertDepth.INIT">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="InsertDepth.INITO" Destination="PubParams.INIT">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="PubParams.INITO" Destination="PubResults.INIT" dx1="1326.67">
@@ -1303,13 +1474,58 @@
             <Connection Source="Volume.Value" Destination="PubParams.SD_1" dx1="873.33">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.AllInRange" Destination="Control.ParamsInRange" dx1="80" dx2="80" dy="-853.33">
+            <Connection Source="UaStart.RD_3" Destination="NestPosition.Requested">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Control.CalledByClient" Destination="NestPosition.CalledByClient">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="NestPosition.Value" Destination="PubParams.SD_2">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="UaStart.RD_4" Destination="RimHeight.Requested">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Control.CalledByClient" Destination="RimHeight.CalledByClient">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="RimHeight.Value" Destination="PubParams.SD_3">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="UaStart.RD_5" Destination="InsertDepth.Requested">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Control.CalledByClient" Destination="InsertDepth.CalledByClient">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="InsertDepth.Value" Destination="PubParams.SD_4">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Volume.AllInRange" Destination="NestPosition.PreviousInRange">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="NestPosition.AllInRange" Destination="RimHeight.PreviousInRange">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="RimHeight.AllInRange" Destination="InsertDepth.PreviousInRange">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="InsertDepth.AllInRange" Destination="Control.ParamsInRange">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Execute.Weight" Destination="PubResults.SD_1" dx1="80" dx2="80" dy="993.33">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Volume.Value" Destination="Execute.Volume" dx1="80" dx2="80" dy="-1386.67">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="NestPosition.Value" Destination="Execute.NestPosition">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="RimHeight.Value" Destination="Execute.RimHeight">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="InsertDepth.Value" Destination="Execute.InsertDepth">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Execute.ErrorID" Destination="Control.ExecuteError" dx1="80" dx2="80" dy="2113.33">

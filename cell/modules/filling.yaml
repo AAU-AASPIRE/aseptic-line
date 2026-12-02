@@ -128,9 +128,20 @@ composites:
     description: Needle down, dispense the volume, needle up, weigh (runFillingCycle)
     parameters:
       Volume: {unit: mL, minimum: 0.5, maximum: 10.0, default: 1.0, description: Fill volume}
-    # The filling position and the flow rate are the station's: constants of the steps, changed by
-    # reconfiguration. The needle goes back up by homing, so every cycle starts from the switch again.
-    execute: [{MoveAxis: {Position: 40.0}, as: NeedleDown}, {Dispense: {Volume: Volume, FlowRate: 1.0}}, Home, Weigh]
+      # The needle goes InsertDepth below the container's rim (D40): where the face the container stands on is
+      # on the axis, the rim's height above it (the product's), and the depth below the rim. 70 - 35 + 5 = 40 mm
+      # for the 2 mL vial. Each is bound by what it means: the unit's RimHeight, the station's NestPosition and
+      # InsertDepth (its capabilities' values). The limits keep the depth within the axis's 0 to 60 mm.
+      NestPosition: {unit: mm, minimum: 60.0, maximum: 70.0, default: 70.0, meaning: NestPosition,
+                     description: Where the face the container stands on is along the axis}
+      RimHeight: {unit: mm, minimum: 20.0, maximum: 60.0, default: 35.0, meaning: RimHeight,
+                  description: Height of the container's rim above that face}
+      InsertDepth: {unit: mm, minimum: 0.0, maximum: 10.0, default: 5.0, meaning: InsertDepth,
+                    description: How far below the rim the needle goes}
+    # The flow rate is the station's: a constant of the step, changed by reconfiguration. The needle goes back
+    # up by homing, so every cycle starts from the switch again.
+    execute: [{MoveAxis: {Position: "NestPosition - RimHeight + InsertDepth"}, as: NeedleDown},
+              {Dispense: {Volume: Volume, FlowRate: 1.0}}, Home, Weigh]
     stop: [Home]                     # after an interruption the switch is what is certain
     results: {Weight: Weigh.Weight}
 
