@@ -1,11 +1,12 @@
-"""Write docs/aas-examples.md: the class diagram of a resource AAS and of a product AAS, and what
+"""Write the site's docs/reference/aas-examples.md (in aaspire, beside this repository): the class diagram of a resource AAS and of a product AAS, and what
 each AAS of the example line holds, read from the AASs ``example_line.build`` gives.
 
-    python cell/examples/describe.py [--out docs/aas-examples.md]
+    python cell/examples/describe.py [--out ../aaspire/docs/reference/aas-examples.md]
 """
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 import sys
 
@@ -531,7 +532,12 @@ def ran(envs: list[dict], command: dict | None) -> list[str]:
         skill = resolve(envs, at(step, "Skill")["value"])
         wired = []
         for bound in children(at(step, "Bindings")):
-            constant, handed = at(bound, "Value"), at(bound, "SourceElement")
+            constant, handed, formula = at(bound, "Value"), at(bound, "SourceElement"), at(bound, "Formula")
+            if formula is not None:                     # D40: a formula over the skill's inputs, its Arguments by name
+                names = [((a.get("displayName") or [{}])[0].get("text") or f"${i}") for i, a in enumerate(children(at(formula, "Arguments")))]
+                text = re.sub(r"\$(\d+)", lambda m: names[int(m.group(1))], at(formula, "Text")["value"])
+                wired.append(f"{at(bound, 'Name')['value']} = {text}")
+                continue
             wired.append(f"{at(bound, 'Name')['value']} " + (f"= {constant['value']}" if constant else f"← {last(handed['value'])}"))
         for given in children(at(step, "Outputs")):
             wired.append(f"{last(at(given, 'ResultReference')['value'])} → {at(given, 'OutputId')['value']}")
@@ -812,7 +818,7 @@ def document() -> str:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--out", default=str(HERE.parents[1] / "docs" / "aas-examples.md"))
+    parser.add_argument("--out", default=str(HERE.parents[2] / "aaspire" / "docs" / "reference" / "aas-examples.md"))
     args = parser.parse_args(argv)
     Path(args.out).write_text(document(), encoding="utf-8", newline="\n")
     print(f"written: {args.out}")
