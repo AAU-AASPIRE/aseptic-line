@@ -130,8 +130,9 @@ composites:
       Volume: {unit: mL, minimum: 0.5, maximum: 10.0, default: 1.0, description: Fill volume}
       # The needle goes InsertDepth below the container's rim (D40): where the face the container stands on is
       # on the axis, the rim's height above it (the product's), and the depth below the rim. 70 - 35 + 5 = 40 mm
-      # for the 2 mL vial. Each is bound by what it means: the unit's RimHeight, the station's NestPosition and
-      # InsertDepth (its capabilities' values). The limits keep the depth within the axis's 0 to 60 mm.
+      # for the 2 mL vial. Each is bound by what it means: the unit's RimHeight, the pump's InsertDepth, and
+      # NestPosition through the frames, the axis's origin less the mount of the shuttle holding the unit, which the
+      # planner resolves (100 - 30 on the lab's shuttles). The limits keep the depth within the axis's 0 to 60 mm.
       NestPosition: {unit: mm, minimum: 60.0, maximum: 70.0, default: 70.0, meaning: NestPosition,
                      description: Where the face the container stands on is along the axis}
       RimHeight: {unit: mm, minimum: 20.0, maximum: 60.0, default: 35.0, meaning: RimHeight,
