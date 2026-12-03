@@ -498,6 +498,12 @@
     "exported": true
   },
   {
+    "type": "filling::BF_Dispensing_Execute_Result_ContentVolume",
+    "kind": "SimpleFB",
+    "file": "Skills/Bindings/BF_Dispensing_Execute_Result_ContentVolume.fbt",
+    "exported": true
+  },
+  {
     "type": "iec61499::net::PUBLISH_0",
     "kind": "GenericComm",
     "file": "Generic/PUBLISH_0.fbt",
@@ -552,9 +558,9 @@
     "exported": false
   },
   {
-    "type": "iec61499::net::SERVER_2_5",
+    "type": "iec61499::net::SERVER_2_6",
     "kind": "GenericComm",
-    "file": "Generic/SERVER_2_5.fbt",
+    "file": "Generic/SERVER_2_6.fbt",
     "exported": false
   },
   {

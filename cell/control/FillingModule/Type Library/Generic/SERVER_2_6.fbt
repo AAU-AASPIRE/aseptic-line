@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<FBType Name="SERVER_2_5" Comment="Generic server (2 SD, 5 RD); instantiated from GEN_SERVER">
+<FBType Name="SERVER_2_6" Comment="Generic server (2 SD, 6 RD); instantiated from GEN_SERVER">
   <Identification Standard="61499-2" />
   <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
   <CompilerInfo packageName="iec61499::net" />
@@ -28,6 +28,7 @@
         <With Var="RD_3" />
         <With Var="RD_4" />
         <With Var="RD_5" />
+        <With Var="RD_6" />
       </Event>
     </EventOutputs>
     <InputVars>
@@ -44,6 +45,7 @@
       <VarDeclaration Name="RD_3" Type="ANY" />
       <VarDeclaration Name="RD_4" Type="ANY" />
       <VarDeclaration Name="RD_5" Type="ANY" />
+      <VarDeclaration Name="RD_6" Type="ANY" />
     </OutputVars>
   </InterfaceList>
   <Attribute Name="eclipse4diac::core::GenericClassName" Value="'GEN_SERVER'" />

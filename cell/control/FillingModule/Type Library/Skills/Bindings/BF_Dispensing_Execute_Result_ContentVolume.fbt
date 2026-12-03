@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="BF_Dispensing_Execute_Result_ContentVolume" Comment="Dispensing: its result ContentVolume, Weigh.Weight / Density">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="filling" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="REQ" Type="Event" Comment="Request">
+        <With Var="Weigh_Weight" />
+        <With Var="Density" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="CNF" Type="Event" Comment="Confirmation of REQ">
+        <With Var="OUT" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Weigh_Weight" Type="LREAL" Comment="Result Weight of the step Weigh" />
+      <VarDeclaration Name="Density" Type="LREAL" Comment="Parameter Density g/mL, 0.5 to 2.0: Density of the liquid filled" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="OUT" Type="LREAL" Comment="The formula's value: what a step's input is handed, or a result of the skill (D40)" />
+    </OutputVars>
+  </InterfaceList>
+  <SimpleFB>
+    <ECState Name="REQ">
+      <ECAction Algorithm="REQ" Output="CNF" />
+    </ECState>
+    <Algorithm Name="REQ">
+      <ST>OUT := Weigh_Weight / Density;</ST>
+    </Algorithm>
+  </SimpleFB>
+</FBType>

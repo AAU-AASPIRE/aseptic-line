@@ -254,7 +254,7 @@ def test_filling_module_dispenses_and_weighs(request, tmp_path):
         ready(sim, ua, a)                                     # Resetting: the needle finds its limit switch
         assert ua.call("Skills/Dispensing/Start", a, 1.0) == [True, 0]
         ua.expect("Skills/Dispensing/State", S["Succeeded"], timeout=10)
-        assert ua.value("Skills/Dispensing/Results/Weight") == pytest.approx(2.0)
+        assert ua.value("Skills/Dispensing/Results/FillWeight") == pytest.approx(2.0)
         assert ua.value("Equipment/LinearAxis/ActualPosition") == 0.0
         # Down to the filling position and back: stepping twice, the direction output on for the way down.
         assert [v for n, v in outputs(sim, "LinearAxis.Step")] == [50.0, None, 50.0, None]

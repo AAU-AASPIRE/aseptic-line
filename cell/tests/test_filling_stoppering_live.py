@@ -305,7 +305,7 @@ def test_filling_dispensing_runs_its_steps_in_order_and_holds_the_needle(filling
     assert ua.call("Skills/Dispensing/Start", a, 1.0) == [False, E["Busy"]]
     ua.expect("Skills/Dispensing/State", S["Succeeded"], timeout=8)
     assert all(in_order(h, S["Running"], S["Succeeded"]) for h in steps.values()), steps
-    assert ua.value("Skills/Dispensing/Results/Weight") == pytest.approx(2.0)
+    assert ua.value("Skills/Dispensing/Results/FillWeight") == pytest.approx(2.0)
     assert at(sim, ua, 0.0)
     assert ua.value("Module/State") == M["Execute"]                         # the module stays in Execute
     # The needle is free again, and the skill runs a second time.

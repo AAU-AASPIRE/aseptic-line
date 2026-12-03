@@ -273,4 +273,4 @@ def test_every_component_has_an_aas_of_its_own_and_the_line_names_its_modules(li
     envs = [*resources.values(), *components.values()]
     dispensing = at(next(s for s in resources["FillingModuleAAS"]["submodels"] if s["idShort"] == "Skills"), "Dispensing")
     ran = [resolve(envs, at(step, "Skill")["value"]) for step in children(at(dispensing, "Start", "Steps"))]
-    assert [s["idShort"] for s in ran] == ["MoveAxis", "Dispense", "Home", "Weigh"]
+    assert [s["idShort"] for s in ran] == ["Tare", "MoveAxis", "Dispense", "Home", "Weigh"]

@@ -199,7 +199,7 @@ def test_a_skill_of_the_aas_runs_on_the_module_and_its_values_reach_the_database
             found = _check(latest("FillingModuleAAS", "state_dispensing", started), Dispensing_Parameter_Volume=1.5)
             # Each value is a monitored item of its own, each change a row: the result may come a row later.
             assert found["Dispensing_State"] in (SKILL_STATES["Succeeded"], SKILL_STATES["Idle"]), found
-            assert found["Dispensing_Result_Weight"] > 0 and found["Dispensing_ErrorID"] == 0, found
+            assert found["Dispensing_Result_FillWeight"] > 0 and found["Dispensing_ErrorID"] == 0, found
             return found
         until(done)
 
