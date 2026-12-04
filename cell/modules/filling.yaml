@@ -176,6 +176,7 @@ points:
 capabilities:
   Filling:
     description: Fill a liquid into an open container (vial, syringe, cartridge) under the needle and weigh it
+    at: Fill                         # the vial under the needle: on the shuttle at the fill point
     properties:
       ContainerType: {values: [vial, syringe, cartridge]}
       GraspDiameter: {minimum: 6.0, maximum: 30.0, unit: mm}
