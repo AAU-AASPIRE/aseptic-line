@@ -246,7 +246,7 @@
             <Parameter Name="ReleaseAll" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Core" />
           </FB>
-          <FB Name="UaStart" Type="iec61499::net::SERVER_2_6" x="1190" y="500" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers Accepted or an error code.">
+          <FB Name="UaStart" Type="iec61499::net::SERVER_4_6" x="1190" y="500" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers: an error code at once when it refuses, else the outcome and the results when the run ends.">
             <Parameter Name="QI" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
@@ -736,6 +736,12 @@
             <Connection Source="Control.StartError" Destination="UaStart.SD_2">
               <Attribute Name="Visible" Value="false" />
             </Connection>
+            <Connection Source="Execute.FillWeight" Destination="UaStart.SD_3">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Execute.ContentVolume" Destination="UaStart.SD_4">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
             <Connection Source="UaStart.RD_2" Destination="Volume.Requested">
               <Attribute Name="Visible" Value="false" />
             </Connection>
@@ -1127,7 +1133,7 @@
             <Parameter Name="ReleaseAll" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Core" />
           </FB>
-          <FB Name="UaStart" Type="iec61499::net::SERVER_2_6" x="1190" y="166.67" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers Accepted or an error code.">
+          <FB Name="UaStart" Type="iec61499::net::SERVER_4_6" x="1190" y="166.67" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers: an error code at once when it refuses, else the outcome and the results when the run ends.">
             <Parameter Name="QI" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
@@ -1615,6 +1621,12 @@
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Control.StartError" Destination="UaStart.SD_2" dx1="80" dx2="80" dy="1226.67">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Execute.FillWeight" Destination="UaStart.SD_3">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Execute.ContentVolume" Destination="UaStart.SD_4">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="UaStart.RD_2" Destination="Volume.Requested" dx1="240">

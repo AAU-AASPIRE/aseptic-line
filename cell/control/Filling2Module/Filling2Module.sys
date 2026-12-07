@@ -246,7 +246,7 @@
             <Parameter Name="ReleaseAll" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Core" />
           </FB>
-          <FB Name="UaStart" Type="iec61499::net::SERVER_2_5" x="1190" y="150" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers Accepted or an error code.">
+          <FB Name="UaStart" Type="iec61499::net::SERVER_3_5" x="1190" y="150" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers: an error code at once when it refuses, else the outcome and the results when the run ends.">
             <Parameter Name="QI" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
@@ -667,6 +667,9 @@
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Control.StartError" Destination="UaStart.SD_2">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Execute.Weight" Destination="UaStart.SD_3">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="UaStart.RD_2" Destination="Volume.Requested">
@@ -1042,7 +1045,7 @@
             <Parameter Name="ReleaseAll" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Core" />
           </FB>
-          <FB Name="UaStart" Type="iec61499::net::SERVER_2_5" x="1190" y="150" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers Accepted or an error code.">
+          <FB Name="UaStart" Type="iec61499::net::SERVER_3_5" x="1190" y="150" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers: an error code at once when it refuses, else the outcome and the results when the run ends.">
             <Parameter Name="QI" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
@@ -1463,6 +1466,9 @@
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Control.StartError" Destination="UaStart.SD_2">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Execute.Weight" Destination="UaStart.SD_3">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="UaStart.RD_2" Destination="Volume.Requested">

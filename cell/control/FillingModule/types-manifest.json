@@ -228,6 +228,12 @@
     "exported": false
   },
   {
+    "type": "modlib::SKILL_StartAnswer",
+    "kind": "BasicFB",
+    "file": "Skills/Base/SKILL_StartAnswer.fbt",
+    "exported": false
+  },
+  {
     "type": "modlib::SKILL_Control",
     "kind": "BasicFB",
     "file": "Skills/Base/SKILL_Control.fbt",
@@ -558,9 +564,15 @@
     "exported": false
   },
   {
-    "type": "iec61499::net::SERVER_2_6",
+    "type": "iec61499::net::SERVER_3_1",
     "kind": "GenericComm",
-    "file": "Generic/SERVER_2_6.fbt",
+    "file": "Generic/SERVER_3_1.fbt",
+    "exported": false
+  },
+  {
+    "type": "iec61499::net::SERVER_4_6",
+    "kind": "GenericComm",
+    "file": "Generic/SERVER_4_6.fbt",
     "exported": false
   },
   {

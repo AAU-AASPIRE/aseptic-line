@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<FBType Name="SK_Dispense" Comment="A skill primitive: one action of one piece of equipment (move the axis, run the pump, weigh). It can be called on its own over OPC UA, or be a step of a bigger skill. Inside: SKILL_Core (state machine and OPC UA methods), a parameter block per parameter, SC_ (its contract: what this skill does and when it is done), SKILL_Run (one run, the same for every primitive) and EP_ (the equipment as the skill sees it). Technical: Skill primitive Dispense: Dispense a volume at the station's flow rate (open loop, by time, until a pump is wired) (parameters: Volume [mL] 0.5..10.0, default 1.0; FlowRate [mL/s] 0.1..5.0, default 1.0). OPC UA Start(Session, parameters...)/Stop/Abort/Reset(Session) -&gt; [Accepted, ErrorID]; START/HALT/ABORT/RESET from a parent -&gt; SUCCESS or FAILURE(ErrorID)">
+<FBType Name="SK_Dispense" Comment="A skill primitive: one action of one piece of equipment (move the axis, run the pump, weigh). It can be called on its own over OPC UA, or be a step of a bigger skill. Inside: SKILL_Core (state machine and OPC UA methods), a parameter block per parameter, SC_ (its contract: what this skill does and when it is done), SKILL_Run (one run, the same for every primitive) and EP_ (the equipment as the skill sees it). Technical: Skill primitive Dispense: Dispense a volume at the station's flow rate (open loop, by time, until a pump is wired) (parameters: Volume [mL] 0.5..10.0, default 1.0; FlowRate [mL/s] 0.1..5.0, default 1.0). OPC UA Start(Session, parameters...) -&gt; [Accepted, ErrorID, results...] when refused or when the run ends; Stop/Abort/Reset(Session) -&gt; [Accepted, ErrorID]; START/HALT/ABORT/RESET from a parent -&gt; SUCCESS or FAILURE(ErrorID)">
   <Identification Standard="61499-2" />
   <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
   <CompilerInfo packageName="filling" />
@@ -57,7 +57,7 @@
     <FB Name="Contract" Type="filling::SC_Dispense" x="1150" y="150" Comment="What this skill is (its SC_ type): the command it sends, how long it may run, and when it may start, is done, and must stop.">
       <Attribute Name="GroupName" Type="STRING" Value="Execution" />
     </FB>
-    <FB Name="UaStart" Type="iec61499::net::SERVER_2_3" x="4810" y="150" Comment="The OPC UA method Start: a client's call arrives here with its session id and the parameters; Control's answer (Accepted, ErrorID) goes back to the client.">
+    <FB Name="UaStart" Type="iec61499::net::SERVER_2_3" x="4810" y="150" Comment="The OPC UA method Start: a client's call arrives here with its session id and the parameters; Control's answer (Accepted, ErrorID, the results) goes back to the client: at once when the Start is refused, when the run ends when it is accepted.">
       <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
     </FB>
     <FB Name="Par_Volume" Type="modlib::SKILL_Param_LREAL" x="7820" y="150" Comment="The parameter Volume: its default, the check of a client's value against its limits, and the value held for the run.">
