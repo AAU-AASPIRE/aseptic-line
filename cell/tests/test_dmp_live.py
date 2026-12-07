@@ -189,9 +189,14 @@ def test_a_skill_of_the_aas_runs_on_the_module_and_its_values_reach_the_database
         assert invoke(env, "Start.Start.Start", Session=session)["Accepted"] == "true"
         ua.expect("Module/State", STATES["Execute"])
         # Refused by the module, and said so: someone else's session.
-        assert invoke(env, "Dispensing.Start.Start", Session="someone else", Volume=1.5) == {"Accepted": "false", "ErrorID": "5"}
-        assert invoke(env, "Dispensing.Start.Start", Session=session, Volume=1.5) == {"Accepted": "true", "ErrorID": "0"}
-        ua.expect("Skills/Dispensing/State", SKILL_STATES["Succeeded"], timeout=30)
+        # Volume, then Density and where the needle goes in (NestPosition, RimHeight, InsertDepth).
+        place = dict(Density=1.0, NestPosition=70.0, RimHeight=35.0, InsertDepth=5.0)
+        assert invoke(env, "Dispensing.Start.Start", Session="someone else", Volume=1.5, **place) == {"Accepted": "false", "ErrorID": "5"}
+        # Answered when the run has ended (an action, D9), with its results.
+        answer = invoke(env, "Dispensing.Start.Start", Session=session, Volume=1.5, **place)
+        assert {k: answer[k] for k in ("Accepted", "ErrorID")} == {"Accepted": "true", "ErrorID": "0"}, answer
+        assert float(answer["FillWeight"]) > 0 and float(answer["ContentVolume"]) == float(answer["FillWeight"]), answer
+        assert ua.value("Skills/Dispensing/State") == SKILL_STATES["Succeeded"]
 
         # The rows: the module's state and occupation, the skill's run with its parameter and result.
         until(lambda: _check(latest("FillingModuleAAS", "state_module", started), PackMLState=STATES["Execute"], OccupationState=1))

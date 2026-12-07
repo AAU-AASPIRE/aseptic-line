@@ -184,7 +184,7 @@ class Bench:
 
     def run(self, skill: str, *args, timeout: float = 60.0) -> float:
         started = time.perf_counter()
-        assert self.ua.call(f"Skills/{skill}/Start", SESSION, *args) == [True, 0], skill
+        assert self.ua.call(f"Skills/{skill}/Start", SESSION, *args)[:2] == [True, 0], skill   # answers at the end
         self.ua.expect(f"Skills/{skill}/State", SKILL_STATES["Succeeded"], timeout=timeout)
         return time.perf_counter() - started
 
@@ -270,7 +270,8 @@ def change(bench: Bench, scenario: str, module: dict, components: list[dict]) ->
         bench.idle()                                   # values are written while the module is Idle
         down_started = time.perf_counter()
     else:
-        assert bench.ua.call("Skills/Dispensing/Start", SESSION, 1.0) == [True, 0]   # a run goes on meanwhile
+        run = bench.ua.start("Skills/Dispensing/Start", SESSION, 1.0)          # a run goes on meanwhile
+        bench.ua.expect("Skills/Dispensing/State", SKILL_STATES["Running"], timeout=5)
     started = time.perf_counter()
     done, after = reconfigure(bench.client, bench.host, bench.port, wanted, components)
     change_s = time.perf_counter() - started
@@ -282,6 +283,7 @@ def change(bench: Bench, scenario: str, module: dict, components: list[dict]) ->
         bench.execute()
         down_s, kept = time.perf_counter() - down_started, False
     else:
+        assert run.result(timeout=60)[:2] == [True, 0]
         bench.ua.expect("Skills/Dispensing/State", SKILL_STATES["Succeeded"], timeout=60)
         down_s, kept = 0.0, True
     args = (1.0,) if scenario != "planned" else ()
@@ -338,7 +340,8 @@ def changeover(filling: Bench, stoppering: Bench, delivered_aas: dict) -> dict:
     for bench in (filling, stoppering):
         bench.start(bench.boot())
         bench.execute()
-    assert filling.ua.call("Skills/Dispensing/Start", SESSION, 1.0) == [True, 0]
+    run = filling.ua.start("Skills/Dispensing/Start", SESSION, 1.0)
+    filling.ua.expect("Skills/Dispensing/State", SKILL_STATES["Running"], timeout=5)
     started = time.perf_counter()
     f_done, f_after = reconfigure(filling.client, filling.host, filling.port, f_wanted, fc)
     stoppering.idle()
@@ -352,6 +355,7 @@ def changeover(filling: Bench, stoppering: Bench, delivered_aas: dict) -> dict:
     assert read(filling.client, filling.host, filling.port, f_wanted, fc).differences.empty
     assert read(stoppering.client, stoppering.host, stoppering.port, s_wanted, scs).differences.empty
     verify_s = time.perf_counter() - started
+    assert run.result(timeout=60)[:2] == [True, 0]
     filling.ua.expect("Skills/Dispensing/State", SKILL_STATES["Succeeded"], timeout=60)
     ran = {"filling_s": filling.run(WRITTEN, 1.0), "stoppering_s": stoppering.run("Stoppering")}
     for bench in (filling, stoppering):

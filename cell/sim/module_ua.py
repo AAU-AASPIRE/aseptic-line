@@ -2,11 +2,14 @@
 
     ua = ModuleUa(4840, "Filling", host="192.168.0.203")
     ua.call("Occupation/Occupy", "session-1")          # -> [Accepted, ErrorID]
+    ua.call("Skills/Weigh/Start", "session-1")         # -> [Accepted, ErrorID, Weight] when the run has ended
+    run = ua.start("Skills/Fill/Start", "session-1", 30.0)   # the same, answered later: run.result()
     ua.expect("Module/State", 2)
 """
 from __future__ import annotations
 
 import time
+from concurrent.futures import Future, ThreadPoolExecutor
 
 
 class ModuleUa:
@@ -16,7 +19,9 @@ class ModuleUa:
         from asyncua import ua
         from asyncua.sync import Client as UaClient
         self.ua, self.module = ua, module
-        self.client = UaClient(f"opc.tcp://{host}:{port}", timeout=10)
+        # A skill's Start answers when its run has ended: the timeout covers the longest run.
+        self.client = UaClient(f"opc.tcp://{host}:{port}", timeout=120)
+        self.pool = ThreadPoolExecutor(4)
         deadline = time.monotonic() + 10
         while True:
             try:
@@ -32,18 +37,26 @@ class ModuleUa:
         return self.client.nodes.objects.get_child([f"1:{self.module}"] + [f"1:{p}" for p in path.split("/")])
 
     def call(self, path, session, *args):
-        """Call a method with a session ID and Double arguments; return [Accepted, ErrorID].
+        """Call a method with a session ID and Double arguments; return its outputs: [Accepted, ErrorID],
+        and a skill's results after them.
 
-        The module's methods only accept or refuse and answer at once; a call that takes more
-        than 2 s means FORTE is blocked, which is reported as an error."""
+        A skill's Start answers when it refuses, or when the run it started has ended (succeeded: ErrorID
+        0; failed: why; aborted: Interrupted), with the run's results. Every other method only accepts or
+        refuses and answers at once: one that takes more than 2 s means FORTE is blocked, an error."""
         parent, method = path.rsplit("/", 1)
         variants = [self.ua.Variant(session, self.ua.VariantType.String)]
         variants += [self.ua.Variant(float(a), self.ua.VariantType.Double) for a in args]
         started = time.monotonic()
-        accepted, error = self.node(parent).call_method(f"1:{method}", *variants)
-        if time.monotonic() - started >= 2.0:
+        outputs = self.node(parent).call_method(f"1:{method}", *variants)
+        outputs = outputs if isinstance(outputs, list) else [outputs]
+        if not (path.startswith("Skills/") and method == "Start") and time.monotonic() - started >= 2.0:
             raise TimeoutError(f"{path} took {time.monotonic() - started:.1f} s to answer")
-        return [accepted, error]
+        return outputs
+
+    def start(self, path, session, *args) -> Future:
+        """Call a skill's Start without waiting for its answer (the run's end): the answer is the
+        future's result, as call returns it."""
+        return self.pool.submit(self.call, path, session, *args)
 
     def value(self, path):
         """Read a variable."""
@@ -76,4 +89,5 @@ class ModuleUa:
 
     def close(self):
         """Disconnect."""
+        self.pool.shutdown(wait=False, cancel_futures=True)
         self.client.disconnect()

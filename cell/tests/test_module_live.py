@@ -157,18 +157,21 @@ def test_skill_primitive_with_parameters(filler):
     assert ua.value(f"{skill}/Parameters/Distance") == 50.0                 # the instance's default
     assert ua.call(f"{skill}/Start", b, 20.0) == [False, E["NotPermitted"]]
     assert ua.call(f"{skill}/Start", a, 80.0) == [False, E["OutOfRange"]]
-    assert ua.call(f"{skill}/Start", a, 20.0) == [True, 0]
+    run = ua.start(f"{skill}/Start", a, 20.0)
     ua.expect(f"{skill}/State", S["Running"], timeout=1)
-    assert ua.call(f"{skill}/Start", a, 30.0) == [False, E["Busy"]]
-    ua.expect(f"{skill}/State", S["Succeeded"], timeout=3)
+    # Start answers when its run has ended; one Start at a time: a second while it runs is refused by the server.
+    with pytest.raises(Exception, match="BadInvalidState"):
+        ua.call(f"{skill}/Start", a, 30.0)
+    assert run.result(timeout=5) == [True, 0]
+    assert ua.value(f"{skill}/State") == S["Succeeded"]
     ua.expect(f"{skill}/Parameters/Distance", 20.0)
     assert 20.0 <= sim.position("NeedleAxis") * 50 <= 20.8                 # 10 ms poll, 10 ms simulator step
     # Start again from Succeeded without Reset; already at the target: succeeds without driving.
     assert ua.call(f"{skill}/Start", a, 20.0) == [True, 0]
-    ua.expect(f"{skill}/State", S["Succeeded"])
+    assert ua.value(f"{skill}/State") == S["Succeeded"]
     assert outputs(sim) == [("NeedleAxis.Down", True), ("NeedleAxis.Down", False)]
     assert ua.call("Skills/MoveNeedleUp/Start", a) == [True, 0]
-    ua.expect("Skills/MoveNeedleUp/State", S["Succeeded"], timeout=3)
+    assert ua.value("Skills/MoveNeedleUp/State") == S["Succeeded"]
     assert ua.value("Equipment/NeedleAxis/AtTop") is True
 
 
@@ -176,18 +179,19 @@ def test_module_level_skill_holds_its_equipment(filler):
     sim, ua = filler
     a = str(uuid.uuid4())
     ready(sim, ua, a)
-    assert ua.call("Skills/Fill/Start", a, 30.0) == [True, 0]
+    run = ua.start("Skills/Fill/Start", a, 30.0)
     ua.expect("Skills/Fill/State", S["Running"], timeout=1)
     time.sleep(0.3)
     # The needle belongs to Fill between its children: other skills are refused.
     assert ua.call("Skills/MoveNeedleUp/Start", a) == [False, E["Busy"]]
-    ua.expect("Skills/Fill/State", S["Succeeded"], timeout=6)
+    assert run.result(timeout=6)[:2] == [True, 0]
+    assert ua.value("Skills/Fill/State") == S["Succeeded"]
     assert ua.value("Skills/Fill/Parameters/Depth") == 30.0
     assert outputs(sim) == [("NeedleAxis.Down", True), ("NeedleAxis.Down", False),
                             ("NeedleAxis.Up", True), ("NeedleAxis.Up", False)]
     # Released at the end.
     assert ua.call("Skills/MoveNeedleDown/Start", a, 10.0) == [True, 0]
-    ua.expect("Skills/MoveNeedleDown/State", S["Succeeded"], timeout=3)
+    assert ua.value("Skills/MoveNeedleDown/State") == S["Succeeded"]
     assert sim.shoot_through == 0
 
 
@@ -195,9 +199,10 @@ def test_stop_interrupts_a_module_level_skill_and_runs_its_stop_sequence(filler)
     sim, ua = filler
     a = str(uuid.uuid4())
     ready(sim, ua, a)
-    assert ua.call("Skills/Fill/Start", a, 50.0) == [True, 0]
+    run = ua.start("Skills/Fill/Start", a, 50.0)
     time.sleep(0.8)
     assert ua.call("Skills/Fill/Stop", a) == [True, 0]
+    assert run.result(timeout=5)[:2] == [True, E["Interrupted"]]           # the Start answers how its run ended
     ua.expect("Skills/Fill/State", S["Failed"], timeout=5)
     assert ua.value("Skills/Fill/ErrorID") == E["Interrupted"]
     assert ua.value("Skills/Fill/Execute/MoveNeedleDown/ErrorID") == E["Interrupted"]
@@ -209,9 +214,10 @@ def test_module_stop_halts_running_skills_and_runs_the_stopping_procedure(filler
     sim, ua = filler
     a = str(uuid.uuid4())
     ready(sim, ua, a)
-    assert ua.call("Skills/MoveNeedleDown/Start", a, 50.0) == [True, 0]
+    run = ua.start("Skills/MoveNeedleDown/Start", a, 50.0)
     time.sleep(0.8)
     assert ua.call("Module/Stop", a) == [True, 0]
+    assert run.result(timeout=6) == [True, E["Interrupted"]]
     ua.expect("Module/State", M["Stopped"], timeout=6)
     assert ua.value("Skills/MoveNeedleDown/State") == S["Failed"]
     assert ua.value("Skills/MoveNeedleDown/ErrorID") == E["Interrupted"]
@@ -226,13 +232,14 @@ def test_timeout_fails_the_skill_and_abort_switches_everything_off(filler):
     a = str(uuid.uuid4())
     ready(sim, ua, a)
     sim.axes["NeedleAxis"].travel_s = 1e9                                  # the needle never arrives
-    assert ua.call("Skills/MoveNeedleDown/Start", a, 50.0) == [True, 0]
-    ua.expect("Skills/MoveNeedleDown/State", S["Failed"], timeout=5)
+    assert ua.call("Skills/MoveNeedleDown/Start", a, 50.0) == [True, E["Timeout"]]
+    assert ua.value("Skills/MoveNeedleDown/State") == S["Failed"]
     assert ua.value("Skills/MoveNeedleDown/ErrorID") == E["Timeout"]
     assert ua.value("Module/State") == M["Execute"]                        # a failed skill does not stop the module
-    assert ua.call("Skills/MoveNeedleDown/Start", a, 50.0) == [True, 0]      # again, from Failed
+    run = ua.start("Skills/MoveNeedleDown/Start", a, 50.0)                  # again, from Failed
     ua.expect("Skills/MoveNeedleDown/State", S["Running"], timeout=1)
     assert ua.call("Module/Abort", a) == [True, 0]
+    assert run.result(timeout=5) == [True, E["Interrupted"]]
     ua.expect("Module/State", M["Aborted"])
     ua.expect("Skills/MoveNeedleDown/State", S["Aborted"])
     ua.expect("Skills/MoveNeedleUp/State", S["Aborted"])
@@ -252,15 +259,18 @@ def test_filling_module_dispenses_and_weighs(request, tmp_path):
     with running(request, tmp_path, "filling") as (sim, ua):
         a = str(uuid.uuid4())
         ready(sim, ua, a)                                     # Resetting: the needle finds its limit switch
-        assert ua.call("Skills/Dispensing/Start", a, 1.0) == [True, 0]
-        ua.expect("Skills/Dispensing/State", S["Succeeded"], timeout=10)
+        # Volume, Density, NestPosition, RimHeight, InsertDepth: the needle 70 - 35 + 5 = 40 mm down.
+        answer = ua.call("Skills/Dispensing/Start", a, 1.0, 1.0, 70.0, 35.0, 5.0)
+        assert ua.value("Skills/Dispensing/State") == S["Succeeded"]
         assert ua.value("Skills/Dispensing/Results/FillWeight") == pytest.approx(2.0)
+        # The answer carries the results: FillWeight and ContentVolume (the weight over the Density).
+        assert answer == [True, 0, pytest.approx(2.0), pytest.approx(2.0)]
         assert ua.value("Equipment/LinearAxis/ActualPosition") == 0.0
         # Down to the filling position and back: stepping twice, the direction output on for the way down.
         assert [v for n, v in outputs(sim, "LinearAxis.Step")] == [50.0, None, 50.0, None]
         assert outputs(sim, "LinearAxis.Down") == [("LinearAxis.Down", True), ("LinearAxis.Down", False)]
         assert ua.call("Skills/Tare/Start", a) == [True, 0]
-        ua.expect("Skills/Tare/State", S["Succeeded"], timeout=4)
+        assert ua.value("Skills/Tare/State") == S["Succeeded"]
 
 
 def test_stoppering_module_homes_and_stoppers(request, tmp_path):
@@ -276,7 +286,7 @@ def test_stoppering_module_homes_and_stoppers(request, tmp_path):
         ua.expect("Module/State", M["Execute"])
         sim.trace.clear()
         assert ua.call("Skills/Stoppering/Start", a) == [True, 0]
-        ua.expect("Skills/Stoppering/State", S["Succeeded"], timeout=15)
+        assert ua.value("Skills/Stoppering/State") == S["Succeeded"]
         # Head down, piston out and back in, head up.
         order = [n for n, v in outputs(sim, "Piston.Extend", "Piston.Retract", "LinearAxis.Step") if v]
         assert order == ["LinearAxis.Step", "Piston.Extend", "Piston.Retract", "LinearAxis.Step"]
@@ -291,7 +301,7 @@ def test_capping_module_homes_and_crimps(request, tmp_path):
         a = str(uuid.uuid4())
         ready(sim, ua, a)                                     # Resetting: the head finds its limit switch
         assert ua.call("Skills/Capping/Start", a) == [True, 0]
-        ua.expect("Skills/Capping/State", S["Succeeded"], timeout=20)
+        assert ua.value("Skills/Capping/State") == S["Succeeded"]
         # Head down to the cap, the crimper closed for its Duration and open again, head up.
         assert outputs(sim, "LinearAxis.Down", "Crimper.Close") == [
             ("LinearAxis.Down", True), ("LinearAxis.Down", False), ("Crimper.Close", True), ("Crimper.Close", False)]

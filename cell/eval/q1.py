@@ -241,10 +241,12 @@ def dispense_once(bench, meanwhile=None) -> tuple[float | None, str, object, lis
     clock = Clock(bench.ua, "Skills/Dispensing/State")
     try:
         clock.first()
-        assert bench.ua.call("Skills/Dispensing/Start", sc.SESSION, 1.0) == [True, 0]
+        run = bench.ua.start("Skills/Dispensing/Start", sc.SESSION, 1.0)     # answered when the run ends
+        bench.ua.expect("Skills/Dispensing/State", SKILL_STATES["Running"], timeout=5)
         result = meanwhile() if meanwhile else None
         seconds, how = clock.wait(SKILL_STATES["Running"], SKILL_STATES["Succeeded"],
                                   give_up=(SKILL_STATES["Failed"], SKILL_STATES["Aborted"]))
+        run.result(timeout=60)
         return seconds, how, result, clock.trace()
     finally:
         clock.close()
