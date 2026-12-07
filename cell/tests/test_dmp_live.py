@@ -125,6 +125,18 @@ def installed(env: dict, timeout: float = 90) -> list[dict]:
     raise AssertionError(f"{len(stuck)} of {len(found)} mappings do not run: {json.dumps(stuck, indent=1)[:3000]}")
 
 
+def settled(*envs: dict, timeout: float = 90) -> None:
+    """Once the DMP has seen a publication (the module's values arrive from its new interface): every change it
+    accepted applied, and each AAS's mappings running. Until then an Operation may still call the previous one."""
+    deadline = time.monotonic() + timeout
+    while json.loads(get(f"{DMP}/management/status", timeout=5))["repairPending"]:
+        if time.monotonic() > deadline:
+            raise AssertionError("the DMP is still applying a change")
+        time.sleep(0.5)
+    for env in envs:
+        installed(env)
+
+
 def invoke(env: dict, path: str, **inputs) -> dict:
     """Invoke an Operation of the module's Skills at the AAS environment; its outputs by idShort."""
     skills = next(sm for sm in env["submodels"] if sm["idShort"] == "Skills")
@@ -180,6 +192,7 @@ def test_a_skill_of_the_aas_runs_on_the_module_and_its_values_reach_the_database
         # The DMP reads this module: a row of its state, written since the module started, Stopped and free.
         until(lambda: _check(latest("FillingModuleAAS", "state_module", started), PackMLState=STATES["Stopped"],
                              OccupationState=0), timeout=60)
+        settled(env)
 
         # Through the AAS: the Operation's answer is the method's.
         assert invoke(env, "Occupy.Start.Start", Session=session) == {"Accepted": "true", "ErrorID": "0"}
@@ -267,6 +280,7 @@ def test_a_shuttle_of_the_planar_table_moves_through_its_aas(stack):
             installed(env)
         table, shuttle = envs["PlanarTableAAS"], envs["PlanarShuttle1AAS"]
         until(lambda: _check(latest("PlanarTableAAS", "state_module", started), PackMLState=STATES["Stopped"]), timeout=60)
+        settled(*envs.values())
 
         # The table to Execute, the shuttles with it; then a move, all through the AAS.
         assert invoke(table, "Occupy.Start.Start", Session=session) == {"Accepted": "true", "ErrorID": "0"}
