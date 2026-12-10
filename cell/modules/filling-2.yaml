@@ -12,8 +12,8 @@ modbus: {host: 127.0.0.1, port: 1508, unit: 1, poll_ms: 10}   # cell/sim/module_
 targets:
   pc: {host: localhost, io: modbus}
   # 192.168.0.173 until the lab network (its Wi-Fi; Ethernet .172), then its name filling-module-2.
-  pi: {host: 192.168.0.173, user: admin, io: gpio, board: pi5,
-       pwm_root: /hostsys/class/pwm}   # its Pi, a Raspberry Pi 5, by its name on the lab network
+  pi: {host: 172.20.100.153, user: admin, io: gpio, board: pi5,
+       pwm_root: /hostsys/class/pwm}   # filling-module-2 on the lab network (172.20.100.x; its name once the router resolves it)
 
 equipment:
   LinearAxis:

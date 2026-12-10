@@ -12,8 +12,8 @@ modbus: {host: 127.0.0.1, port: 1504, unit: 1, poll_ms: 10}   # cell/sim/module_
 
 targets:
   pc: {host: localhost, io: modbus}
-  pi: {host: 192.168.0.243, user: admin, io: gpio, board: pi5,
-       pwm_root: /hostsys/class/pwm}   # the capping Pi, a Raspberry Pi 5
+  pi: {host: 172.20.100.152, user: admin, io: gpio, board: pi5,
+       pwm_root: /hostsys/class/pwm}   # capping-module on the lab network (172.20.100.x; its name once the router resolves it)
 
 equipment:
   LinearAxis:
