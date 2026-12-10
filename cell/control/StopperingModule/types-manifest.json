@@ -402,6 +402,36 @@
     "exported": true
   },
   {
+    "type": "stoppering::EL_Arm",
+    "kind": "BasicFB",
+    "file": "Equipment/Base/EL_Arm.fbt",
+    "exported": true
+  },
+  {
+    "type": "stoppering::EQ_Arm",
+    "kind": "CompositeFB",
+    "file": "Equipment/EQ_Arm.fbt",
+    "exported": true
+  },
+  {
+    "type": "stoppering::EC_Arm",
+    "kind": "BasicFB",
+    "file": "Equipment/Commands/EC_Arm.fbt",
+    "exported": true
+  },
+  {
+    "type": "stoppering::EV_Arm",
+    "kind": "SimpleFB",
+    "file": "Equipment/Base/EV_Arm.fbt",
+    "exported": true
+  },
+  {
+    "type": "stoppering::EP_Arm",
+    "kind": "CompositeFB",
+    "file": "Equipment/Ports/EP_Arm.fbt",
+    "exported": true
+  },
+  {
     "type": "stoppering::SC_Home",
     "kind": "BasicFB",
     "file": "Skills/Contract/SC_Home.fbt",
@@ -450,6 +480,18 @@
     "exported": true
   },
   {
+    "type": "stoppering::SC_TurnArm",
+    "kind": "BasicFB",
+    "file": "Skills/Contract/SC_TurnArm.fbt",
+    "exported": true
+  },
+  {
+    "type": "stoppering::SK_TurnArm",
+    "kind": "CompositeFB",
+    "file": "Skills/SK_TurnArm.fbt",
+    "exported": true
+  },
+  {
     "type": "iec61499::net::PUBLISH_0",
     "kind": "GenericComm",
     "file": "Generic/PUBLISH_0.fbt",
@@ -495,6 +537,12 @@
     "type": "iec61499::net::SERVER_2_2",
     "kind": "GenericComm",
     "file": "Generic/SERVER_2_2.fbt",
+    "exported": false
+  },
+  {
+    "type": "iec61499::net::SERVER_2_3",
+    "kind": "GenericComm",
+    "file": "Generic/SERVER_2_3.fbt",
     "exported": false
   },
   {

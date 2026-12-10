@@ -1,7 +1,10 @@
 # Stoppering module. It began as a port of the ESP32-S3 station (StopperingModule.cpp: a piston on a
 # DC motor, a servo arm and a plunger); since 8 Oct 2026 it is built like the other modules of the
 # line: a linear axis that brings the head down onto the vial (a stepper motor with a limit switch,
-# moved to a position) and one small linear actuator that presses the stopper in.
+# moved to a position) and one small linear actuator that presses the stopper in. Since 19 Nov a servo arm
+# loads the stopper: the program then running on the Pi (a filling project with a servo, never committed;
+# boot file of 19 Nov) swung the arm out, brought the head down to 50 mm and up, and swung the arm back,
+# without the piston (a filling project has none). Taken over here on 10 Dec, with the piston still pressing.
 # Regenerate: python -m modgen
 module: Stoppering
 project: StopperingModule
@@ -57,6 +60,19 @@ equipment:
       # placeholders until the actuator is measured.
       Back: [{Retract: true, for: 3s}, {}]
     sim: {axis: {forward: Extend, backward: Retract, travel_s: 3.0, start: 0.0}}
+  Arm:
+    kind: StopperArm
+    description: Servo arm that loads the stopper, a hobby servo on a 50 Hz PWM channel (0 degrees back, 180 out under the head)
+    outputs:
+      # PWM1 as a Pi 4 numbers it, GPIO19 (Pi pin 35; the Pi 5's channel 3). The program of 19 Nov drove the
+      # Pi 5's channel 1, which reaches no pin there (GPIO13 is not set to PWM). A pulse of 0.5 ms at 0 degrees
+      # to 2.5 ms at 180 (a hobby servo's usual range) of the 20 ms period: raw = 1638.4 + angle * 36.408 of
+      # 65535. Both are assumed until the arm is checked at the bench; the old program's are not known.
+      Angle: {type: LREAL, modbus: h1, pwm: {channel: 1, period_ns: 20000000}, gain: 36.408, bias: 1638.4,
+              minimum: 0, maximum: 180, unit: deg}
+    commands:
+      Detach: {}                 # no pulses: the servo holds nothing
+      Turn: {Angle: Arg}
 
 skills:
   Home:
@@ -79,10 +95,10 @@ skills:
     stop: Back
     after: 3.0
     # What holds on this module of the Pressing it realizes (the vocabulary says the rest): the
-    # piston presses with the head down on the vial, a placeholder until the station is measured,
+    # piston presses with the head down on the vial (50 mm, where the program of 19 Nov brought it down),
     # and the head stays put meanwhile.
     capability:
-      values: {PressPosition: {value: 40.0, unit: mm}}
+      values: {PressPosition: {value: 50.0, unit: mm}}
       precondition: {LinearAxis.Position: "= PressPosition"}
       invariant: {LinearAxis.Position: unchanged}
   RetractPiston:
@@ -90,16 +106,35 @@ skills:
     equipment: Piston
     command: Retract
     after: 3.0
+  TurnArm:
+    description: Arm to Angle and wait Settle seconds for it to get there (open loop, a servo reports nothing); it holds the angle afterwards
+    equipment: Arm
+    command: Turn
+    arg: Angle
+    stop: Turn                   # keeps the angle (and its pulses) when the skill ends
+    after: Settle
+    parameters:
+      Angle: {unit: deg, minimum: 0.0, maximum: 180.0, default: 0.0, description: Where to turn the arm to}
+      Settle: {unit: s, minimum: 0.0, maximum: 20.0, default: 1.0, description: How long the turn may take}
+    timeout: 25s
 
 composites:
   Stoppering:
-    description: Head down onto the vial, press the stopper in, head up again
-    # The working position is the station's: a constant of the step, changed by reconfiguration.
-    execute: [{MoveAxis: {Position: 40.0}, as: HeadDown}, PressStopper, Home]    # up again by homing
+    description: Arm out with a stopper, head down onto it and the vial, press the stopper in, head up again, arm back
+    # The arm's moves and the head's position as in the Pi's program of 19 Nov (50 mm; 15 s for the arm
+    # each way, its Duration then); the press by the piston as before. The positions are the station's:
+    # constants of the steps, changed by reconfiguration.
+    execute:
+      - {TurnArm: {Angle: 180.0, Settle: 15.0}, as: ArmOut}
+      - {MoveAxis: {Position: 50.0}, as: HeadDown}
+      - PressStopper
+      - Home                     # up again by homing
+      - {TurnArm: {Angle: 0.0, Settle: 15.0}, as: ArmBack}
     stop: [Home]
 
 procedures:
-  Resetting: [RetractPiston, Home]     # the piston in before the head moves
+  # The piston in before the head moves, the head up before the arm turns.
+  Resetting: [RetractPiston, Home, {TurnArm: {Angle: 0.0, Settle: 2.0}, as: ArmBack}]
   Stopping: [Home]
 
 # Where things are (ARSO 0.12, docs/locations-and-layout.md): poses in the module's frame, its origin
@@ -110,7 +145,7 @@ procedures:
 # does (planar-controller/tests/line_scenario.py).
 points:
   Transfer: {meaning: TransferPoint, location: {y: 60.0, rz: -90.0}, description: Where a shuttle stands with the vial under the head}
-  Press: {meaning: ProcessingPoint, location: {y: 60.0, z: 60.0}, description: The head on the stopper at the press position (40 mm down)}
+  Press: {meaning: ProcessingPoint, location: {y: 60.0, z: 50.0}, description: The head on the stopper at the press position (50 mm down)}
 
 # What the module offers (see filling.yaml): illustrative values, as the vial stoppering station of
 # the process planner's pharma example, until the station is measured.
