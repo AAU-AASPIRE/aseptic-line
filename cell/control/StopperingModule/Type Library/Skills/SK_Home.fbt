@@ -35,7 +35,7 @@
       <VarDeclaration Name="Methods" Type="BOOL" Comment="Offer the OPC UA methods Start, Stop, Abort, Reset (FALSE: a step, run by its parent)" />
       <VarDeclaration Name="Holder" Type="WSTRING" Comment="The name the equipment is held under: the skill's own, or for a step the skill it belongs to" />
       <VarDeclaration Name="ReleaseAfter" Type="BOOL" InitialValue="TRUE" Comment="Give up the equipment when the run ends (FALSE: the next step keeps it)" />
-      <VarDeclaration Name="Timeout" Type="TIME" InitialValue="T#8000ms" Comment="How long the run may take before it fails with Timeout (3)" />
+      <VarDeclaration Name="Timeout" Type="TIME" InitialValue="T#60000ms" Comment="How long the run may take before it fails with Timeout (3)" />
     </InputVars>
     <OutputVars>
       <VarDeclaration Name="State" Type="USINT" Comment="Skill state: 0 Idle, 1 Running, 2 Stopping, 3 Succeeded, 4 Failed, 5 Aborted" />
