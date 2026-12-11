@@ -135,7 +135,7 @@ def cartridge_3ml() -> Product:
                     ProcessId=pp.ProcessId(value="Stoppering"),
                     ProcessName=pp.ProcessName(value="Stoppering"),
                     ProcessDescription=pp.ProcessDescription(value={"en": "Place the plunger stopper in the filled cartridge and press it in"}),
-                    PlannedProcessTime=pp.PlannedProcessTime(value="PT5S"),
+                    PlannedProcessTime=pp.PlannedProcessTime(value="PT20S"),
                     ProductParameters=pp.ProductParameters(Parameter={
                         "ContainerType": pp.Parameter(id_short="ContainerType", semantic_id=f"{MEANS}/ContainerType",
                                                       value="cartridge"),
