@@ -274,3 +274,17 @@ def test_every_component_has_an_aas_of_its_own_and_the_line_names_its_modules(li
     dispensing = at(next(s for s in resources["FillingModuleAAS"]["submodels"] if s["idShort"] == "Skills"), "Dispensing")
     ran = [resolve(envs, at(step, "Skill")["value"]) for step in children(at(dispensing, "Start", "Steps"))]
     assert [s["idShort"] for s in ran] == ["MoveAxis", "Dispense", "Home", "Weigh"]
+
+
+
+def test_the_line_on_the_labs_table_fits_and_its_stations_are_on_its_flyways():
+    """On the lab's 3 x 4 table (720 x 960 mm) every process still fits, and a shuttle (120 mm) at
+    each station is on the table."""
+    resources, products = example_line.build(kind="lab")
+    assert len(example_line.processes(resources, products)) == len(example_line.PROCESSES)
+    envs = [example_line.table("lab"), example_line.line(resources, "lab"), *resources.values()]
+    stations = example_line.stations(envs)
+    assert stations["Stoppering"] == (60.0, 120.0, -180.0)
+    assert stations["Capping"] == (360.0, 120.0, -90.0)
+    for name, (x, y, _) in stations.items():
+        assert 60 <= x <= 720 - 60 and 60 <= y <= 960 - 60, name

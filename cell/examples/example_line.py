@@ -1,7 +1,7 @@
 """Build the AASs of the example line, the lab's reference models: the line, the planar table and
 its shuttles, the modules and their components, three products and the process of each on the line.
 
-    python cell/examples/example_line.py --out <folder> [--publish http://<host>:8081] [--target pi]
+    python cell/examples/example_line.py --out <folder> [--publish http://<host>:8081] [--target pi] [--table lab]
 
 Every AAS is an instance of aas-model's types (``Module``, ``Component``, ``ProductionSystem``,
 ``Product``, ``Process``):
@@ -81,12 +81,31 @@ LAYOUT = {
     "InspectionModule": Location(x=960.0, y=120.0, rz=90.0),
     "UnloadingModule": Location(x=660.0, y=0.0),
 }
+# The lab's own table (14 Dec 2026): 3 x 4 flyways, 720 x 960 mm, none missing. Its modules stand where
+# their switch ports put them (deploy's places.yaml, which register.py reads on each Pi): filling west of
+# flyway 1, stoppering west of flyway 0, capping south of flyway 1 (the second stoppering module, beside
+# the line, south of flyway 0). The inspection module is only planned: east of flyway 1 until it has a port.
+LAB_LAYOUT = {
+    "FillingModule": Location(x=0.0, y=360.0, rz=-90.0),
+    "StopperingModule": Location(x=0.0, y=120.0, rz=-90.0),
+    "CappingModule": Location(x=360.0, y=0.0, rz=0.0),
+    "InspectionModule": Location(x=720.0, y=360.0, rz=90.0),
+}
 # Points of the line itself: where the loading robot places a vial on a shuttle and where the
 # unloading robot picks it (the robots' modules are not described yet), on the table.
 POINTS = {"Infeed": Point(meaning="PlacePoint", location=Location(x=60.0, y=180.0),
                           description="Where the loading robot places a vial on a shuttle"),
           "Outfeed": Point(meaning="PickPoint", location=Location(x=660.0, y=60.0),
                            description="Where the unloading robot picks a vial from a shuttle")}
+# On the lab's table the infeed is in the north-west corner, clear of the stoppering module's flyway.
+LAB_POINTS = {"Infeed": Point(meaning="PlacePoint", location=Location(x=60.0, y=900.0),
+                              description="Where the loading robot places a vial on a shuttle"),
+              "Outfeed": Point(meaning="PickPoint", location=Location(x=660.0, y=60.0),
+                               description="Where the unloading robot picks a vial from a shuttle")}
+# The tables the line can be described on (``--table``): the planar controller's simulated one (the
+# default, which the tests and the line scenario use) or the lab's; (columns, rows, module places, points).
+TABLES = {"sim": (4, 3, LAYOUT, POINTS), "lab": (3, 4, LAB_LAYOUT, LAB_POINTS)}
+
 # The stations a shuttle stops at on its way through the line, in order, each a point of the line or
 # a module's transfer point (planar-controller/tests/line_scenario.py names them so): (AAS, coordinate).
 STATIONS = {"Infeed": (f"{LINE}AAS", "Infeed"), "Filling": ("FillingModuleAAS", "Transfer"),
@@ -115,21 +134,22 @@ def components(target: str | None = None) -> dict[str, dict]:
 
 
 @functools.lru_cache(maxsize=None)
-def planar_table() -> tuple[dict, ...]:
-    """The AASs of the planar table (4 x 3 flyways), whose base is the root of the line's
-    coordinates, and of its shuttles, as the controller would describe them (``modreg profile
-    planar``). The table's is the first."""
-    return tuple(model.build(found) for found in planar.describe_all(planar.Table(columns=4, rows=3, shuttles=SHUTTLES)))
+def planar_table(kind: str = "sim") -> tuple[dict, ...]:
+    """The AASs of the planar table (``kind``: the simulated 4 x 3 flyways or the lab's 3 x 4), whose
+    base is the root of the line's coordinates, and of its shuttles, as the controller would describe
+    them (``modreg profile planar``). The table's is the first."""
+    columns, rows, _, _ = TABLES[kind]
+    return tuple(model.build(found) for found in planar.describe_all(planar.Table(columns=columns, rows=rows, shuttles=SHUTTLES)))
 
 
-def table() -> dict:
+def table(kind: str = "sim") -> dict:
     """The AAS of the planar table."""
-    return planar_table()[0]
+    return planar_table(kind)[0]
 
 
-def shuttles() -> dict[str, dict]:
+def shuttles(kind: str = "sim") -> dict[str, dict]:
     """The AASs of the shuttles on the table, by idShort."""
-    return {plan_check.shell_of(env)["idShort"]: env for env in planar_table()[1:]}
+    return {plan_check.shell_of(env)["idShort"]: env for env in planar_table(kind)[1:]}
 
 
 def table_base() -> tuple[str, str]:
@@ -137,7 +157,7 @@ def table_base() -> tuple[str, str]:
     return plan_check.shell_of(table())["id"], "TableBase"
 
 
-def line_profile(resources: dict[str, dict]) -> dict:
+def line_profile(resources: dict[str, dict], kind: str = "sim") -> dict:
     """The profile of the line: a system made of its modules, each found by its asset id, and the
     coordinates of its own points, relative to the table's base."""
     asset = lambda name: f"{BASE_URL}/assets/{name}"                                       # noqa: E731
@@ -153,7 +173,7 @@ def line_profile(resources: dict[str, dict]) -> dict:
                         "The planar table the shuttles move on (planar-controller)")
     base = profiles.coordinate_ref(table_base()[1], table_base()[0])
     points = {name: profiles.coordinate(name, point.meaning, point.location, base, description=point.description)
-              for name, point in POINTS.items()}
+              for name, point in TABLES[kind][3].items()}
     system = model.ProductionSystem(id_short=f"{LINE}AAS", id=f"{BASE_URL}/aas/{LINE}AAS", asset_type=f"{model.RESOURCE}/System",
                                  description="The line a vial passes: loading, filling, stoppering, capping, inspection, unloading")
     system.hierarchical_structures = model.LocatedStructures(
@@ -164,9 +184,9 @@ def line_profile(resources: dict[str, dict]) -> dict:
     return model.profile(model.ProductionSystem.model_validate(system.model_dump()), global_asset_id=asset(LINE))
 
 
-def line(resources: dict[str, dict]) -> dict:
+def line(resources: dict[str, dict], kind: str = "sim") -> dict:
     """The AAS of the line."""
-    return model.build(line_profile(resources))
+    return model.build(line_profile(resources, kind))
 
 
 def stations(envs: list[dict]) -> dict[str, tuple[float, float, float]]:
@@ -197,15 +217,16 @@ def products() -> dict[str, dict]:
     return found
 
 
-def build(target: str | None = None) -> tuple[dict[str, dict], dict[str, dict]]:
+def build(target: str | None = None, kind: str = "sim") -> tuple[dict[str, dict], dict[str, dict]]:
     """The resources and the products of the example line, each as an AAS environment by idShort;
-    the modules described for ``target`` where their spec has it (``pi``: the module on its Pi)."""
+    the modules described for ``target`` where their spec has it (``pi``: the module on its Pi), and
+    placed on the ``kind`` of table (``TABLES``)."""
     resources = {}
     for path in RESOURCES:
         env = resource(path, target)
         # Put on the line: the module reports where its base is on the table (later by RFID).
         name = plan_check.shell_of(env)["assetInformation"]["globalAssetId"].rsplit("/", 1)[-1]
-        env = place(env, "ModuleBase", table_base(), LAYOUT[name])
+        env = place(env, "ModuleBase", table_base(), TABLES[kind][2][name])
         resources[plan_check.shell_of(env)["idShort"]] = env
     return resources, products()
 
@@ -238,11 +259,13 @@ def main(argv=None) -> int:
     parser.add_argument("--publish", metavar="URL", help="AAS server to send them to, e.g. http://localhost:8081")
     parser.add_argument("--target", help="describe the modules for this target of their specs (pi: on their Pis); "
                                          "default each spec's first (pc)")
+    parser.add_argument("--table", choices=sorted(TABLES), default="sim",
+                        help="the table the line is on: the controller's simulated 4 x 3 (default) or the lab's 3 x 4")
     args = parser.parse_args(argv)
 
-    resources, made = build(args.target)
-    system = line(resources)
-    everything = {plan_check.shell_of(system)["idShort"]: system, **{plan_check.shell_of(env)["idShort"]: env for env in planar_table()},
+    resources, made = build(args.target, args.table)
+    system = line(resources, args.table)
+    everything = {plan_check.shell_of(system)["idShort"]: system, **{plan_check.shell_of(env)["idShort"]: env for env in planar_table(args.table)},
                   **resources, **components(args.target), **made, **processes(resources, made)}
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
