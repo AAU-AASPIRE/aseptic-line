@@ -246,7 +246,7 @@
             <Parameter Name="ReleaseAll" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Core" />
           </FB>
-          <FB Name="UaStart" Type="iec61499::net::SERVER_4_6" x="1190" y="500" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers: an error code at once when it refuses, else the outcome and the results when the run ends.">
+          <FB Name="UaStart" Type="iec61499::net::SERVER_3_5" x="1190" y="500" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers: an error code at once when it refuses, else the outcome and the results when the run ends.">
             <Parameter Name="QI" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
@@ -254,12 +254,6 @@
             <Parameter Name="Default" Value="1.0" />
             <Parameter Name="Lower" Value="0.5" />
             <Parameter Name="Upper" Value="10.0" />
-            <Attribute Name="GroupName" Type="STRING" Value="Start" />
-          </FB>
-          <FB Name="Density" Type="modlib::SKILL_Param_LREAL" x="1230" y="6100" Comment="The parameter Density of Dispensing: default 1.0 (Lower 0.5, Upper 2.0); checks a client's value, then holds it for the run and hands it to the steps.">
-            <Parameter Name="Default" Value="1.0" />
-            <Parameter Name="Lower" Value="0.5" />
-            <Parameter Name="Upper" Value="2.0" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
           <FB Name="NestPosition" Type="modlib::SKILL_Param_LREAL" x="1230" y="1900" Comment="The parameter NestPosition of Dispensing: default 70.0 (Lower 60.0, Upper 70.0); checks a client's value, then holds it for the run and hands it to the steps.">
@@ -280,14 +274,14 @@
             <Parameter Name="Upper" Value="10.0" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
-          <FB Name="PubParams" Type="iec61499::net::PUBLISH_5" x="8395" y="500" Comment="Writes the parameters of the run to OPC UA: /Objects/Filling/Skills/Dispensing/Parameters/Volume, /Objects/Filling/Skills/Dispensing/Parameters/Density, /Objects/Filling/Skills/Dispensing/Parameters/NestPosition, /Objects/Filling/Skills/Dispensing/Parameters/RimHeight, /Objects/Filling/Skills/Dispensing/Parameters/InsertDepth">
+          <FB Name="PubParams" Type="iec61499::net::PUBLISH_4" x="8395" y="500" Comment="Writes the parameters of the run to OPC UA: /Objects/Filling/Skills/Dispensing/Parameters/Volume, /Objects/Filling/Skills/Dispensing/Parameters/NestPosition, /Objects/Filling/Skills/Dispensing/Parameters/RimHeight, /Objects/Filling/Skills/Dispensing/Parameters/InsertDepth">
             <Parameter Name="QI" Value="TRUE" />
-            <Parameter Name="ID" Value="&quot;opc_ua[WRITE;/Objects/Filling/Skills/Dispensing/Parameters/Volume;/Objects/Filling/Skills/Dispensing/Parameters/Density;/Objects/Filling/Skills/Dispensing/Parameters/NestPosition;/Objects/Filling/Skills/Dispensing/Parameters/RimHeight;/Objects/Filling/Skills/Dispensing/Parameters/InsertDepth]&quot;" />
+            <Parameter Name="ID" Value="&quot;opc_ua[WRITE;/Objects/Filling/Skills/Dispensing/Parameters/Volume;/Objects/Filling/Skills/Dispensing/Parameters/NestPosition;/Objects/Filling/Skills/Dispensing/Parameters/RimHeight;/Objects/Filling/Skills/Dispensing/Parameters/InsertDepth]&quot;" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
-          <FB Name="PubResults" Type="iec61499::net::PUBLISH_2" x="1700" y="500" Comment="Writes the results of the run to OPC UA: /Objects/Filling/Skills/Dispensing/Results/FillWeight, /Objects/Filling/Skills/Dispensing/Results/ContentVolume">
+          <FB Name="PubResults" Type="iec61499::net::PUBLISH_1" x="1700" y="500" Comment="Writes the results of the run to OPC UA: /Objects/Filling/Skills/Dispensing/Results/FillWeight">
             <Parameter Name="QI" Value="TRUE" />
-            <Parameter Name="ID" Value="&quot;opc_ua[WRITE;/Objects/Filling/Skills/Dispensing/Results/FillWeight;/Objects/Filling/Skills/Dispensing/Results/ContentVolume]&quot;" />
+            <Parameter Name="ID" Value="&quot;opc_ua[WRITE;/Objects/Filling/Skills/Dispensing/Results/FillWeight]&quot;" />
             <Attribute Name="GroupName" Type="STRING" Value="Results" />
           </FB>
           <SubApp Name="Execute" x="1110" y="500" Comment="Dispensing: execute sequence">
@@ -306,7 +300,6 @@
               </SubAppEventOutputs>
               <InputVars>
                 <VarDeclaration Name="Volume" Type="LREAL" />
-                <VarDeclaration Name="Density" Type="LREAL" />
                 <VarDeclaration Name="NestPosition" Type="LREAL" />
                 <VarDeclaration Name="RimHeight" Type="LREAL" />
                 <VarDeclaration Name="InsertDepth" Type="LREAL" />
@@ -314,7 +307,6 @@
               <OutputVars>
                 <VarDeclaration Name="ErrorID" Type="UINT" />
                 <VarDeclaration Name="FillWeight" Type="LREAL" />
-                <VarDeclaration Name="ContentVolume" Type="LREAL" />
               </OutputVars>
             </SubAppInterfaceList>
             <SubAppNetwork>
@@ -365,7 +357,6 @@
                 <Parameter Name="Holder" Value="&quot;Dispensing&quot;" />
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
               </FB>
-              <FB Name="Result_ContentVolume" Type="filling::BF_Dispensing_Execute_Result_ContentVolume" x="20360" y="1000" />
               <FB Name="Fail1" Type="modlib::SKILL_FailMerge" x="5780" y="2900" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
               <FB Name="Fail2" Type="modlib::SKILL_FailMerge" x="8550" y="2900" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
               <FB Name="Fail3" Type="modlib::SKILL_FailMerge" x="1100" y="4600" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
@@ -389,10 +380,7 @@
                 <Connection Source="START" Destination="Tare.START">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="Weigh.SUCCESS" Destination="Result_ContentVolume.REQ">
-                  <Attribute Name="Visible" Value="false" />
-                </Connection>
-                <Connection Source="Result_ContentVolume.CNF" Destination="DONE">
+                <Connection Source="Weigh.SUCCESS" Destination="DONE">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="Tare.FAILURE" Destination="Fail1.FAIL_1">
@@ -502,15 +490,6 @@
                 <Connection Source="Volume" Destination="Dispense.Volume">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="Weigh.R_Weight" Destination="Result_ContentVolume.Weigh_Weight">
-                  <Attribute Name="Visible" Value="false" />
-                </Connection>
-                <Connection Source="Density" Destination="Result_ContentVolume.Density">
-                  <Attribute Name="Visible" Value="false" />
-                </Connection>
-                <Connection Source="Result_ContentVolume.OUT" Destination="ContentVolume">
-                  <Attribute Name="Visible" Value="false" />
-                </Connection>
                 <Connection Source="Tare.ErrorID" Destination="Fail1.Error1">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
@@ -617,16 +596,10 @@
             <Connection Source="Control.RUN" Destination="Volume.LATCH">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.CHECKED" Destination="Density.CHECK">
+            <Connection Source="Volume.CHECKED" Destination="NestPosition.CHECK">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.LATCHED" Destination="Density.LATCH">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="Density.CHECKED" Destination="NestPosition.CHECK">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="Density.LATCHED" Destination="NestPosition.LATCH">
+            <Connection Source="Volume.LATCHED" Destination="NestPosition.LATCH">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="NestPosition.CHECKED" Destination="RimHeight.CHECK">
@@ -695,10 +668,7 @@
             <Connection Source="UaStart.INITO" Destination="Volume.INIT">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.INITO" Destination="Density.INIT">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="Density.INITO" Destination="NestPosition.INIT">
+            <Connection Source="Volume.INITO" Destination="NestPosition.INIT">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="NestPosition.INITO" Destination="RimHeight.INIT">
@@ -739,9 +709,6 @@
             <Connection Source="Execute.FillWeight" Destination="UaStart.SD_3">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Execute.ContentVolume" Destination="UaStart.SD_4">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
             <Connection Source="UaStart.RD_2" Destination="Volume.Requested">
               <Attribute Name="Visible" Value="false" />
             </Connection>
@@ -751,46 +718,34 @@
             <Connection Source="Volume.Value" Destination="PubParams.SD_1">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="UaStart.RD_3" Destination="Density.Requested">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="Control.CalledByClient" Destination="Density.CalledByClient">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="Density.Value" Destination="PubParams.SD_2">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="UaStart.RD_4" Destination="NestPosition.Requested">
+            <Connection Source="UaStart.RD_3" Destination="NestPosition.Requested">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Control.CalledByClient" Destination="NestPosition.CalledByClient">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="NestPosition.Value" Destination="PubParams.SD_3">
+            <Connection Source="NestPosition.Value" Destination="PubParams.SD_2">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="UaStart.RD_5" Destination="RimHeight.Requested">
+            <Connection Source="UaStart.RD_4" Destination="RimHeight.Requested">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Control.CalledByClient" Destination="RimHeight.CalledByClient">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="RimHeight.Value" Destination="PubParams.SD_4">
+            <Connection Source="RimHeight.Value" Destination="PubParams.SD_3">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="UaStart.RD_6" Destination="InsertDepth.Requested">
+            <Connection Source="UaStart.RD_5" Destination="InsertDepth.Requested">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Control.CalledByClient" Destination="InsertDepth.CalledByClient">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="InsertDepth.Value" Destination="PubParams.SD_5">
+            <Connection Source="InsertDepth.Value" Destination="PubParams.SD_4">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.AllInRange" Destination="Density.PreviousInRange">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="Density.AllInRange" Destination="NestPosition.PreviousInRange">
+            <Connection Source="Volume.AllInRange" Destination="NestPosition.PreviousInRange">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="NestPosition.AllInRange" Destination="RimHeight.PreviousInRange">
@@ -805,13 +760,7 @@
             <Connection Source="Execute.FillWeight" Destination="PubResults.SD_1">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Execute.ContentVolume" Destination="PubResults.SD_2">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
             <Connection Source="Volume.Value" Destination="Execute.Volume">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="Density.Value" Destination="Execute.Density">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="NestPosition.Value" Destination="Execute.NestPosition">
@@ -1133,7 +1082,7 @@
             <Parameter Name="ReleaseAll" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Core" />
           </FB>
-          <FB Name="UaStart" Type="iec61499::net::SERVER_4_6" x="1190" y="166.67" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers: an error code at once when it refuses, else the outcome and the results when the run ends.">
+          <FB Name="UaStart" Type="iec61499::net::SERVER_3_5" x="1190" y="166.67" Comment="The OPC UA method Start of Dispensing: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers: an error code at once when it refuses, else the outcome and the results when the run ends.">
             <Parameter Name="QI" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
@@ -1141,12 +1090,6 @@
             <Parameter Name="Default" Value="1.0" />
             <Parameter Name="Lower" Value="0.5" />
             <Parameter Name="Upper" Value="10.0" />
-            <Attribute Name="GroupName" Type="STRING" Value="Start" />
-          </FB>
-          <FB Name="Density" Type="modlib::SKILL_Param_LREAL" x="1230" y="5767" Comment="The parameter Density of Dispensing: default 1.0 (Lower 0.5, Upper 2.0); checks a client's value, then holds it for the run and hands it to the steps.">
-            <Parameter Name="Default" Value="1.0" />
-            <Parameter Name="Lower" Value="0.5" />
-            <Parameter Name="Upper" Value="2.0" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
           <FB Name="NestPosition" Type="modlib::SKILL_Param_LREAL" x="1230" y="1567" Comment="The parameter NestPosition of Dispensing: default 70.0 (Lower 60.0, Upper 70.0); checks a client's value, then holds it for the run and hands it to the steps.">
@@ -1167,14 +1110,14 @@
             <Parameter Name="Upper" Value="10.0" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
-          <FB Name="PubParams" Type="iec61499::net::PUBLISH_5" x="8395" y="260" Comment="Writes the parameters of the run to OPC UA: /Objects/Filling/Skills/Dispensing/Parameters/Volume, /Objects/Filling/Skills/Dispensing/Parameters/Density, /Objects/Filling/Skills/Dispensing/Parameters/NestPosition, /Objects/Filling/Skills/Dispensing/Parameters/RimHeight, /Objects/Filling/Skills/Dispensing/Parameters/InsertDepth">
+          <FB Name="PubParams" Type="iec61499::net::PUBLISH_4" x="8395" y="260" Comment="Writes the parameters of the run to OPC UA: /Objects/Filling/Skills/Dispensing/Parameters/Volume, /Objects/Filling/Skills/Dispensing/Parameters/NestPosition, /Objects/Filling/Skills/Dispensing/Parameters/RimHeight, /Objects/Filling/Skills/Dispensing/Parameters/InsertDepth">
             <Parameter Name="QI" Value="TRUE" />
-            <Parameter Name="ID" Value="&quot;opc_ua[WRITE;/Objects/Filling/Skills/Dispensing/Parameters/Volume;/Objects/Filling/Skills/Dispensing/Parameters/Density;/Objects/Filling/Skills/Dispensing/Parameters/NestPosition;/Objects/Filling/Skills/Dispensing/Parameters/RimHeight;/Objects/Filling/Skills/Dispensing/Parameters/InsertDepth]&quot;" />
+            <Parameter Name="ID" Value="&quot;opc_ua[WRITE;/Objects/Filling/Skills/Dispensing/Parameters/Volume;/Objects/Filling/Skills/Dispensing/Parameters/NestPosition;/Objects/Filling/Skills/Dispensing/Parameters/RimHeight;/Objects/Filling/Skills/Dispensing/Parameters/InsertDepth]&quot;" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
-          <FB Name="PubResults" Type="iec61499::net::PUBLISH_2" x="1700" y="167" Comment="Writes the results of the run to OPC UA: /Objects/Filling/Skills/Dispensing/Results/FillWeight, /Objects/Filling/Skills/Dispensing/Results/ContentVolume">
+          <FB Name="PubResults" Type="iec61499::net::PUBLISH_1" x="1700" y="167" Comment="Writes the results of the run to OPC UA: /Objects/Filling/Skills/Dispensing/Results/FillWeight">
             <Parameter Name="QI" Value="TRUE" />
-            <Parameter Name="ID" Value="&quot;opc_ua[WRITE;/Objects/Filling/Skills/Dispensing/Results/FillWeight;/Objects/Filling/Skills/Dispensing/Results/ContentVolume]&quot;" />
+            <Parameter Name="ID" Value="&quot;opc_ua[WRITE;/Objects/Filling/Skills/Dispensing/Results/FillWeight]&quot;" />
             <Attribute Name="GroupName" Type="STRING" Value="Results" />
           </FB>
           <SubApp Name="Execute" x="1110" y="93.33" Comment="Dispensing: execute sequence">
@@ -1193,7 +1136,6 @@
               </SubAppEventOutputs>
               <InputVars>
                 <VarDeclaration Name="Volume" Type="LREAL" />
-                <VarDeclaration Name="Density" Type="LREAL" />
                 <VarDeclaration Name="NestPosition" Type="LREAL" />
                 <VarDeclaration Name="RimHeight" Type="LREAL" />
                 <VarDeclaration Name="InsertDepth" Type="LREAL" />
@@ -1201,7 +1143,6 @@
               <OutputVars>
                 <VarDeclaration Name="ErrorID" Type="UINT" />
                 <VarDeclaration Name="FillWeight" Type="LREAL" />
-                <VarDeclaration Name="ContentVolume" Type="LREAL" />
               </OutputVars>
             </SubAppInterfaceList>
             <SubAppNetwork>
@@ -1252,7 +1193,6 @@
                 <Parameter Name="Holder" Value="&quot;Dispensing&quot;" />
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
               </FB>
-              <FB Name="Result_ContentVolume" Type="filling::BF_Dispensing_Execute_Result_ContentVolume" x="22445" y="33" />
               <FB Name="Fail1" Type="modlib::SKILL_FailMerge" x="5746.67" y="1040" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
               <FB Name="Fail2" Type="modlib::SKILL_FailMerge" x="8166.67" y="1780" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
               <FB Name="Fail3" Type="modlib::SKILL_FailMerge" x="10700" y="2313.33" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
@@ -1276,10 +1216,7 @@
                 <Connection Source="START" Destination="Tare.START">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="Weigh.SUCCESS" Destination="Result_ContentVolume.REQ">
-                  <Attribute Name="Visible" Value="false" />
-                </Connection>
-                <Connection Source="Result_ContentVolume.CNF" Destination="DONE">
+                <Connection Source="Weigh.SUCCESS" Destination="DONE">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="Tare.FAILURE" Destination="Fail1.FAIL_1">
@@ -1389,15 +1326,6 @@
                 <Connection Source="Volume" Destination="Dispense.Volume" dx1="3406.67">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="Weigh.R_Weight" Destination="Result_ContentVolume.Weigh_Weight">
-                  <Attribute Name="Visible" Value="false" />
-                </Connection>
-                <Connection Source="Density" Destination="Result_ContentVolume.Density">
-                  <Attribute Name="Visible" Value="false" />
-                </Connection>
-                <Connection Source="Result_ContentVolume.OUT" Destination="ContentVolume">
-                  <Attribute Name="Visible" Value="false" />
-                </Connection>
                 <Connection Source="Tare.ErrorID" Destination="Fail1.Error1">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
@@ -1504,16 +1432,10 @@
             <Connection Source="Control.RUN" Destination="Volume.LATCH" dx1="466.67">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.CHECKED" Destination="Density.CHECK">
+            <Connection Source="Volume.CHECKED" Destination="NestPosition.CHECK">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.LATCHED" Destination="Density.LATCH">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="Density.CHECKED" Destination="NestPosition.CHECK">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="Density.LATCHED" Destination="NestPosition.LATCH">
+            <Connection Source="Volume.LATCHED" Destination="NestPosition.LATCH">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="NestPosition.CHECKED" Destination="RimHeight.CHECK">
@@ -1582,10 +1504,7 @@
             <Connection Source="UaStart.INITO" Destination="Volume.INIT" dx1="1093.33">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.INITO" Destination="Density.INIT">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="Density.INITO" Destination="NestPosition.INIT">
+            <Connection Source="Volume.INITO" Destination="NestPosition.INIT">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="NestPosition.INITO" Destination="RimHeight.INIT">
@@ -1626,9 +1545,6 @@
             <Connection Source="Execute.FillWeight" Destination="UaStart.SD_3">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Execute.ContentVolume" Destination="UaStart.SD_4">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
             <Connection Source="UaStart.RD_2" Destination="Volume.Requested" dx1="240">
               <Attribute Name="Visible" Value="false" />
             </Connection>
@@ -1638,46 +1554,34 @@
             <Connection Source="Volume.Value" Destination="PubParams.SD_1" dx1="873.33">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="UaStart.RD_3" Destination="Density.Requested">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="Control.CalledByClient" Destination="Density.CalledByClient">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="Density.Value" Destination="PubParams.SD_2">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="UaStart.RD_4" Destination="NestPosition.Requested">
+            <Connection Source="UaStart.RD_3" Destination="NestPosition.Requested">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Control.CalledByClient" Destination="NestPosition.CalledByClient">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="NestPosition.Value" Destination="PubParams.SD_3">
+            <Connection Source="NestPosition.Value" Destination="PubParams.SD_2">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="UaStart.RD_5" Destination="RimHeight.Requested">
+            <Connection Source="UaStart.RD_4" Destination="RimHeight.Requested">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Control.CalledByClient" Destination="RimHeight.CalledByClient">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="RimHeight.Value" Destination="PubParams.SD_4">
+            <Connection Source="RimHeight.Value" Destination="PubParams.SD_3">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="UaStart.RD_6" Destination="InsertDepth.Requested">
+            <Connection Source="UaStart.RD_5" Destination="InsertDepth.Requested">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Control.CalledByClient" Destination="InsertDepth.CalledByClient">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="InsertDepth.Value" Destination="PubParams.SD_5">
+            <Connection Source="InsertDepth.Value" Destination="PubParams.SD_4">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Volume.AllInRange" Destination="Density.PreviousInRange">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="Density.AllInRange" Destination="NestPosition.PreviousInRange">
+            <Connection Source="Volume.AllInRange" Destination="NestPosition.PreviousInRange">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="NestPosition.AllInRange" Destination="RimHeight.PreviousInRange">
@@ -1692,13 +1596,7 @@
             <Connection Source="Execute.FillWeight" Destination="PubResults.SD_1">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Execute.ContentVolume" Destination="PubResults.SD_2">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
             <Connection Source="Volume.Value" Destination="Execute.Volume" dx1="80" dx2="80" dy="-1386.67">
-              <Attribute Name="Visible" Value="false" />
-            </Connection>
-            <Connection Source="Density.Value" Destination="Execute.Density">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="NestPosition.Value" Destination="Execute.NestPosition">

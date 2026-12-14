@@ -12,9 +12,9 @@ import pytest
 
 from test_module_live import DONE, E, M, S, outputs, ready, running
 
-# Dispensing's parameters after the Volume: Density, NestPosition, RimHeight, InsertDepth (the needle
-# 70 - 35 + 5 = 40 mm down).
-PLACE = (1.0, 70.0, 35.0, 5.0)
+# Dispensing's parameters after the Volume: NestPosition, RimHeight, InsertDepth (the needle 70 - 35 + 5 = 40 mm
+# down).
+PLACE = (70.0, 35.0, 5.0)
 
 
 def in_order(history, *values, timeout=1.0) -> bool:
@@ -314,7 +314,7 @@ def test_filling_dispensing_runs_its_steps_in_order_and_holds_the_needle(filling
     assert ua.call("Skills/MoveAxis/Start", a, 0.0) == [False, E["Busy"]]   # Dispensing holds the needle
     with pytest.raises(Exception, match="BadInvalidState"):                  # its own Start is still open
         ua.call("Skills/Dispensing/Start", a, 1.0, *PLACE)
-    assert run.result(timeout=8) == [True, 0, pytest.approx(2.0), pytest.approx(2.0)]   # FillWeight, ContentVolume
+    assert run.result(timeout=8) == [True, 0, pytest.approx(2.0)]                       # FillWeight
     ua.expect("Skills/Dispensing/State", S["Succeeded"], timeout=8)
     assert all(in_order(h, S["Running"], S["Succeeded"]) for h in steps.values()), steps
     assert ua.value("Skills/Dispensing/Results/FillWeight") == pytest.approx(2.0)
