@@ -103,12 +103,13 @@ LAYOUT = {
 }
 # The lab's own table (14 Dec 2026): 3 x 4 flyways, 720 x 960 mm, none missing. Its modules stand where
 # their switch ports put them (deploy's places.yaml, which register.py reads on each Pi), round the top
-# left corner since 15 Dec: filling west of flyway 2, stoppering west of flyway 3, capping north of
-# flyway 1 (the second stoppering module, beside the line, north of flyway 0). The inspection module is
+# left corner since 15 Dec: filling west of flyway 1, stoppering west of flyway 2 (one down since the
+# evening, so that it and the second stoppering module, beside the line north of flyway 0, do not work
+# over the same flyway), capping north of flyway 1. The inspection module is
 # only planned: east of flyway 1 until it has a port.
 LAB_LAYOUT = {
-    "FillingModule": Location(x=0.0, y=600.0, rz=-90.0),
-    "StopperingModule": Location(x=0.0, y=840.0, rz=-90.0),
+    "FillingModule": Location(x=0.0, y=360.0, rz=-90.0),
+    "StopperingModule": Location(x=0.0, y=600.0, rz=-90.0),
     "CappingModule": Location(x=360.0, y=960.0, rz=180.0),
     "InspectionModule": Location(x=720.0, y=360.0, rz=90.0),
 }
