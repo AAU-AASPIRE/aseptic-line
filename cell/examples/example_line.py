@@ -37,7 +37,7 @@ from aas_model.constants import BASE_URL                                  # noqa
 from aas_pydantic.submodel_templates.hierarchical_structures import ArcheType      # noqa: E402
 from modgen.spec import Location, Point                  # noqa: E402
 from modreg import model, planar, profile as profiles   # noqa: E402
-from modreg.frames import corner, place, relative, turn  # noqa: E402
+from modreg.frames import place, relative               # noqa: E402
 from aas_model.submodel_templates.coordinates import Coordinates                 # noqa: E402
 from aas_model.submodel_templates.variables import MeasurementsGroup, Variables   # noqa: E402
 from modreg.service import AasServer, mapped_last       # noqa: E402
@@ -72,9 +72,8 @@ BEFORE, AFTER = ["LoadingModule"], ["UnloadingModule"]
 # coordinates: the table's corner, the frame its shuttles move in (4 x 3 flyways, 960 x 720 mm). Each
 # module has its front at the table's edge, facing in, so that its point is a station of the planar
 # controller's simulated table (planar-controller/tests/line_scenario.py). The layouts give the middle of
-# the module's front and how far it is turned from facing north (RZ); its base is the corner of its
-# footprint nearest the table's base, in the table's axes (module_base), and its points are turned from
-# its spec's own frame into the table's axes (modreg.frames.turn).
+# the module's front and how far it is turned from facing north (RZ); its base is its back right corner,
+# X towards the table (module_base), and its points are translations from it, as its spec gives them.
 # Placeholders until the modules report where they are (RFID).
 TABLE = "PlanarTable"
 # A module's footprint: one flyway wide and deep, until the modules are measured (mm).
@@ -82,15 +81,17 @@ MODULE_WIDTH = MODULE_DEPTH = 240.0
 
 
 def module_base(front: Location) -> Location:
-    """A module's base from the middle of its front: the corner of its footprint nearest the table's base,
-    with the table's axes, no rotation (since 15 Dec 2026; before, its outer right corner turned with the
-    module). The origin of the module's own frame, its back left corner, is (-W/2, -D) from the front's
-    middle in the module's frame, X along the front, Y towards the table."""
+    """A module's base from the middle of its front: its back right corner, seen from the module towards the
+    table, turned with the module so that X points towards the table and Y to its left (since 15 Dec 2026,
+    the user's choice). Seen from the module, the corner is W/2 to the right of the front's middle and D
+    back, and the base's yaw is the front's heading (RZ) plus 90."""
     a = math.radians(front.rz)
-    u, v = -MODULE_WIDTH / 2, -MODULE_DEPTH
-    cx, cy = corner(front.rz, MODULE_WIDTH, MODULE_DEPTH)
-    return Location(x=round(front.x + u * math.cos(a) - v * math.sin(a) + cx, 6) + 0.0,
-                    y=round(front.y + u * math.sin(a) + v * math.cos(a) + cy, 6) + 0.0, z=front.z)
+    u, v = MODULE_WIDTH / 2, -MODULE_DEPTH
+    yaw = (front.rz + 90.0) % 360.0
+    yaw = yaw - 360.0 if yaw > 180.0 else yaw                           # in (-180, 180]
+    return Location(x=round(front.x + u * math.cos(a) - v * math.sin(a), 6) + 0.0,
+                    y=round(front.y + u * math.sin(a) + v * math.cos(a), 6) + 0.0,
+                    z=front.z, rz=yaw + 0.0)
 
 
 LAYOUT = {
@@ -216,14 +217,12 @@ def line(resources: dict[str, dict], kind: str = "sim") -> dict:
 def stations(envs: list[dict]) -> dict[str, tuple[float, float, float]]:
     """Where a shuttle stops for each station, (x, y, rz) in the planar table's frame, from the AASs
     of the table, the line and its modules (``envs``): what the line scenario of the planar
-    controller drives to. The points have the table's axes, so rz is 0: how the shuttle is turned
-    there is the planner's."""
+    controller drives to. How the shuttle is turned there is the planner's: rz is 0."""
     found = {}
     for name, point in STATIONS.items():
         pose = relative(envs, (f"{TABLE}AAS", "TableBase"), point)
         x, y, _ = pose.position
-        rz = (pose.heading + 180.0) % 360.0 - 180.0                       # in [-180, 180)
-        found[name] = tuple(round(v, 3) + 0.0 for v in (x, y, rz))         # + 0.0: no -0.0
+        found[name] = tuple(round(v, 3) + 0.0 for v in (x, y, 0.0))        # + 0.0: no -0.0
     return found
 
 
@@ -249,12 +248,10 @@ def build(target: str | None = None, kind: str = "sim") -> tuple[dict[str, dict]
     resources = {}
     for path in RESOURCES:
         env = resource(path, target)
-        # Put on the line: the module reports where its base is on the table (later by RFID), and its
-        # points are given in the table's axes for the side it stands on.
+        # Put on the line: the module reports where its base is on the table (later by RFID); its points
+        # move with it.
         name = plan_check.shell_of(env)["assetInformation"]["globalAssetId"].rsplit("/", 1)[-1]
-        front = TABLES[kind][2][name]
-        env = turn(env, front.rz, MODULE_WIDTH, MODULE_DEPTH)
-        env = place(env, "ModuleBase", table_base(), module_base(front))
+        env = place(env, "ModuleBase", table_base(), module_base(TABLES[kind][2][name]))
         resources[plan_check.shell_of(env)["idShort"]] = env
     return resources, products()
 

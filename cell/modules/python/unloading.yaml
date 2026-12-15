@@ -78,7 +78,7 @@ procedures:
 stop_timeout: 120s                 # as the loading module's: the robot finishes its job
 
 points:
-  Pick: {meaning: PickPoint, location: {x: 120.0, y: 360.0}, description: Where the robot picks the container from a shuttle}
+  Pick: {meaning: PickPoint, location: {x: 360.0, y: 120.0}, description: Where the robot picks the container from a shuttle}
 
 capabilities:
   Unloading:

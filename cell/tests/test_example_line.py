@@ -291,21 +291,22 @@ def test_the_line_on_the_labs_table_fits_and_its_stations_are_on_its_flyways():
         assert 60 <= x <= 720 - 60 and 60 <= y <= 960 - 60, name
 
 
-def test_a_modules_base_has_the_tables_axes_and_its_point_only_moves_with_it():
-    """Each module's base is the corner of its footprint nearest the table's base, with no rotation, and
-    its point a translation from it (since 15 Dec 2026): the filling module west of flyway 1 has its base
-    at (-240, 240) and its fill point 300 east and 120 north of it."""
+def test_a_modules_base_turns_with_it_and_its_point_is_a_translation_from_it():
+    """Each module's base is its back right corner, X towards the table (since 15 Dec 2026), and its point a
+    translation from it as its spec gives it: the filling module west of flyway 1 has its base at
+    (-240, 240) turned 0, the capping module north of flyway 1 at (240, 1200) turned -90, the inspection
+    module east of flyway 1 at (960, 480) turned 180."""
     from modreg.frames import coordinates, pose_of, relative, rpy
     resources, _ = example_line.build(kind="lab")
     envs = [example_line.table("lab"), *resources.values()]
     table = ("PlanarTableAAS", "TableBase")
-    for name in ("FillingModuleAAS", "StopperingModuleAAS", "CappingModuleAAS", "InspectionModuleAAS"):
-        found = coordinates(resources[name])
-        assert rpy(pose_of(found["ModuleBase"])) == (0.0, 0.0, 0.0), name
-        for point, c in found.items():
+    for name, base, yaw in (("FillingModuleAAS", (-240.0, 240.0, 0.0), 0.0), ("StopperingModuleAAS", (-240.0, 480.0, 0.0), 0.0),
+                            ("CappingModuleAAS", (240.0, 1200.0, 0.0), -90.0), ("InspectionModuleAAS", (960.0, 480.0, 0.0), 180.0)):
+        pose = relative(envs, table, (name, "ModuleBase"))
+        assert pose.position == base and abs((pose.heading - yaw + 180.0) % 360.0 - 180.0) < 1e-6, name
+        for point, c in coordinates(resources[name]).items():
             if "ProcessingPoint" in str(c.get("supplementalSemanticIds")):
                 assert rpy(pose_of(c)) == (0.0, 0.0, 0.0), (name, point)
-    assert relative(envs, table, ("FillingModuleAAS", "ModuleBase")).position == (-240.0, 240.0, 0.0)
     assert pose_of(coordinates(resources["FillingModuleAAS"])["Fill"]).position == (300.0, 120.0, 60.0)
-    assert relative(envs, table, ("CappingModuleAAS", "ModuleBase")).position == (240.0, 960.0, 0.0)
-    assert relative(envs, table, ("InspectionModuleAAS", "ModuleBase")).position == (720.0, 240.0, 0.0)
+    assert relative(envs, table, ("FillingModuleAAS", "Fill")).position == (60.0, 360.0, 60.0)
+    assert relative(envs, table, ("CappingModuleAAS", "Crimp")).position == (360.0, 840.0, 0.0)

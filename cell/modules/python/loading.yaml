@@ -88,7 +88,7 @@ stop_timeout: 120s
 
 # Where the robot places the container on a shuttle (as filling.yaml says). Placeholders.
 points:
-  Place: {meaning: PlacePoint, location: {x: 120.0, y: 360.0}, description: Where the robot places the container on a shuttle}
+  Place: {meaning: PlacePoint, location: {x: 360.0, y: 120.0}, description: Where the robot places the container on a shuttle}
 
 capabilities:
   Loading:
