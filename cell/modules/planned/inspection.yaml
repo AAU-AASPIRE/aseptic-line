@@ -62,6 +62,11 @@ composites:
     execute: [CaptureTop, CaptureSide]
     results: {TopPassed: CaptureTop.Passed, SidePassed: CaptureSide.Passed}
 
+# Where things are (as filling.yaml says): the vial is looked at over the middle of the flyway the module
+# faces, 120 mm in front of it. A placeholder until the cameras are mounted.
+points:
+  Inspect: {meaning: ProcessingPoint, location: {x: 360.0, y: 120.0}, description: "Where the vial stands for the cameras, over the middle of the flyway in front of the module"}
+
 capabilities:
   Inspection:
     description: Inspect a closed container (vial, syringe, cartridge) with the camera and decide whether it passes

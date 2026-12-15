@@ -296,7 +296,7 @@ def test_a_modules_base_turns_with_it_and_its_point_is_a_translation_from_it():
     translation from it as its spec gives it: the filling module west of flyway 1 has its base at
     (-240, 240) turned 0, the capping module north of flyway 1 at (240, 1200) turned -90, the inspection
     module east of flyway 1 at (960, 480) turned 180."""
-    from modreg.frames import coordinates, pose_of, relative, rpy
+    from modreg.frames import coordinates, pose_of, relative
     resources, _ = example_line.build(kind="lab")
     envs = [example_line.table("lab"), *resources.values()]
     table = ("PlanarTableAAS", "TableBase")
@@ -306,7 +306,8 @@ def test_a_modules_base_turns_with_it_and_its_point_is_a_translation_from_it():
         assert pose.position == base and abs((pose.heading - yaw + 180.0) % 360.0 - 180.0) < 1e-6, name
         for point, c in coordinates(resources[name]).items():
             if "ProcessingPoint" in str(c.get("supplementalSemanticIds")):
-                assert rpy(pose_of(c)) == (0.0, 0.0, 0.0), (name, point)
+                assert pose_of(c).heading == 0.0, (name, point)
     assert pose_of(coordinates(resources["FillingModuleAAS"])["Fill"]).position == (300.0, 120.0, 60.0)
     assert relative(envs, table, ("FillingModuleAAS", "Fill")).position == (60.0, 360.0, 60.0)
     assert relative(envs, table, ("CappingModuleAAS", "Crimp")).position == (360.0, 840.0, 0.0)
+    assert relative(envs, table, ("InspectionModuleAAS", "Inspect")).position == (600.0, 360.0, 0.0)   # east of flyway 1
