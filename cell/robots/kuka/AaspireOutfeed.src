@@ -70,14 +70,17 @@ SPTP XHOME WITH $VEL_AXIS[1] = SVEL_JOINT(30.0), $TOOL = STOOL2(FHOME), $BASE = 
 END
 
 DEF PICK_FROM_SHUTTLE ( )
-  ; To teach: the approach, grasp and leave points over the shuttle at the transfer point, per product
-  ; (AAS_PRODUCT) and gripper (AAS_GRIPPER), shifted by AAS_OFFSET_X/Y/Z; the gripper on the robot's own
-  ; outputs. Until then the job reports error 90 and moves nothing.
+  ; To teach: the approach and grasp points over the shuttle at the pick point, per product
+  ; (AAS_PRODUCT) and gripper (AAS_GRIPPER), shifted by AAS_OFFSET_X/Y/Z. The job ends with the open
+  ; gripper around the container: the module closes it (its ESP32), not this program. Until then the
+  ; job reports error 90 and moves nothing.
   AAS_ERROR_CODE=90
 END
 
 DEF PLACE_IN_TRAY ( )
-  ; To teach: the approach, place and leave points over the tray, the slot from AAS_SLOT (0: the program
-  ; counts the slots), per product and gripper. Until then the job reports error 90.
+  ; To teach: up from the shuttle, the approach and place points over the tray, the slot from AAS_SLOT
+  ; (0: the program counts the slots), per product and gripper. The job ends with the container in the
+  ; slot: the module opens the gripper, and Home (job 1) leaves upwards. Until then the job reports
+  ; error 90.
   AAS_ERROR_CODE=90
 END

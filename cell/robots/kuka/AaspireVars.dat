@@ -2,9 +2,10 @@
 &REL 1
 &PARAM DISKPATH = KRC:\R1\Program
 DEFDAT  AASPIREVARS PUBLIC
-; The contract between an AASPIRE module (loading or unloading, modpy on the robot's Pi) and the robot
-; program (AaspireInfeed or AaspireOutfeed), read and written over the C3 Bridge (docs/demo-modules.md,
-; section 3.1). The module sets AAS_JOB with AAS_START off, then AAS_START; the program answers AAS_BUSY,
+; The contract between an AASPIRE module (loading, unloading or scrapping, run by modpy) and the robot
+; program (AaspireInfeed, AaspireOutfeed or AaspireScrap), read and written over the C3 Bridge
+; (docs/demo-modules.md, section 3.1). The gripper is not the program's: the module opens and closes it
+; over its ESP32 between the jobs. The module sets AAS_JOB with AAS_START off, then AAS_START; the program answers AAS_BUSY,
 ; then AAS_DONE with AAS_JOB_DONE (or AAS_ERROR with AAS_ERROR_CODE); the module drops AAS_START and the
 ; program clears AAS_DONE, AAS_JOB_DONE and AAS_ERROR.
 
