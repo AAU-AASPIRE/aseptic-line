@@ -84,12 +84,14 @@ def test_what_a_parameter_means_is_a_property_of_the_vocabulary_in_its_unit(voca
 
 
 def test_a_product_can_require_only_process_capabilities(vocabulary):
-    process, auxiliary = set(vocabulary.subjects(RDFS.subClassOf, LAB.ProcessCapability)), \
-        set(vocabulary.subjects(RDFS.subClassOf, LAB.AuxiliaryCapability))
+    # Of a kind through its subclasses too: Loading and Unloading are logistics capabilities, auxiliary ones (0.22).
+    kinds = {LAB.ProcessCapability, LAB.AuxiliaryCapability, LAB.LogisticsCapability}
+    process, auxiliary = (set(vocabulary.transitive_subjects(RDFS.subClassOf, kind)) - kinds
+                          for kind in (LAB.ProcessCapability, LAB.AuxiliaryCapability))
     assert not process & auxiliary
-    assert {LAB.Filling, LAB.Stoppering} <= process and {LAB.Positioning, LAB.Weighing} <= auxiliary
-    every = set(vocabulary.subjects(RDFS.subClassOf, CSS.Capability)) - {LAB.ProcessCapability, LAB.AuxiliaryCapability}
-    assert every == process | auxiliary, f"capabilities of neither kind: {every - process - auxiliary}"
+    assert {LAB.Filling, LAB.Stoppering} <= process and {LAB.Positioning, LAB.Weighing, LAB.Loading} <= auxiliary
+    every = set(vocabulary.subjects(RDFS.subClassOf, CSS.Capability)) - kinds
+    assert every <= process | auxiliary, f"capabilities of neither kind: {every - process - auxiliary}"
 
 
 def test_the_fill_volume_is_set_by_a_skill_parameter(vocabulary):
