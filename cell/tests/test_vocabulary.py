@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 rdflib = pytest.importorskip("rdflib")
-from rdflib import Namespace, RDFS  # noqa: E402
+from rdflib import OWL, Namespace, RDFS  # noqa: E402
 
 from modgen import SPECS, load, specs  # noqa: E402
 
@@ -89,6 +89,11 @@ def test_a_product_can_require_only_process_capabilities(vocabulary):
     assert not process & auxiliary
     assert {LAB.Filling, LAB.Stoppering} <= process and {LAB.Positioning, LAB.Weighing} <= auxiliary
     every = set(vocabulary.subjects(RDFS.subClassOf, CSS.Capability)) - {LAB.ProcessCapability, LAB.AuxiliaryCapability}
+    # a capability equivalent to one of a kind is of that kind (Occupying is Receiving, vocabulary 0.11)
+    for a, b in vocabulary.subject_objects(OWL.equivalentClass):
+        for kind in (process, auxiliary):
+            if a in kind or b in kind:
+                kind |= {a, b}
     assert every == process | auxiliary, f"capabilities of neither kind: {every - process - auxiliary}"
 
 
