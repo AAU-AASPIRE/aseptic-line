@@ -1,0 +1,35 @@
+&ACCESS RV
+&REL 1
+&PARAM DISKPATH = KRC:\R1\Program
+DEFDAT  AASPIREVARS PUBLIC
+; The contract between an AASPIRE module (loading or unloading, modpy on the robot's Pi) and the robot
+; program (AaspireInfeed or AaspireOutfeed), read and written over the C3 Bridge (docs/demo-modules.md,
+; section 3.1). The module sets AAS_JOB with AAS_START off, then AAS_START; the program answers AAS_BUSY,
+; then AAS_DONE with AAS_JOB_DONE (or AAS_ERROR with AAS_ERROR_CODE); the module drops AAS_START and the
+; program clears AAS_DONE, AAS_JOB_DONE and AAS_ERROR.
+
+;FOLD The module to the robot
+DECL GLOBAL INT AAS_JOB=0
+DECL GLOBAL BOOL AAS_START=FALSE
+;ENDFOLD
+
+;FOLD The robot to the module
+DECL GLOBAL BOOL AAS_READY=FALSE
+DECL GLOBAL BOOL AAS_BUSY=FALSE
+DECL GLOBAL BOOL AAS_DONE=FALSE
+DECL GLOBAL INT AAS_JOB_DONE=0
+DECL GLOBAL BOOL AAS_ERROR=FALSE
+DECL GLOBAL INT AAS_ERROR_CODE=0
+;ENDFOLD
+
+;FOLD The parameters of a product and gripper change, written by the module between jobs
+DECL GLOBAL INT AAS_PRODUCT=0
+DECL GLOBAL INT AAS_GRIPPER=0
+DECL GLOBAL INT AAS_SLOT=0
+DECL GLOBAL REAL AAS_OFFSET_X=0.0
+DECL GLOBAL REAL AAS_OFFSET_Y=0.0
+DECL GLOBAL REAL AAS_OFFSET_Z=0.0
+;ENDFOLD
+
+; AAS_ERROR_CODE: 1 no such job, 90 the job's points are not taught yet.
+ENDDAT
