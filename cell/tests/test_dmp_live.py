@@ -202,8 +202,8 @@ def test_a_skill_of_the_aas_runs_on_the_module_and_its_values_reach_the_database
         assert invoke(env, "Start.Start.Start", Session=session)["Accepted"] == "true"
         ua.expect("Module/State", STATES["Execute"])
         # Refused by the module, and said so: someone else's session.
-        # Volume, then where the needle goes in (NestPosition, RimHeight, InsertDepth).
-        place = dict(NestPosition=70.0, RimHeight=35.0, InsertDepth=5.0)
+        # Volume, then where the needle goes in (InsertPosition, the planner's).
+        place = dict(InsertPosition=40.0)
         assert invoke(env, "Dispensing.Start.Start", Session="someone else", Volume=1.5, **place) == {"Accepted": "false", "ErrorID": "5"}
         # Answered when the run has ended (an action, D9), with its results.
         answer = invoke(env, "Dispensing.Start.Start", Session=session, Volume=1.5, **place)

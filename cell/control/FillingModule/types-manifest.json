@@ -498,12 +498,6 @@
     "exported": true
   },
   {
-    "type": "filling::BF_Dispensing_Execute_NeedleDown_Position",
-    "kind": "SimpleFB",
-    "file": "Skills/Bindings/BF_Dispensing_Execute_NeedleDown_Position.fbt",
-    "exported": true
-  },
-  {
     "type": "iec61499::net::PUBLISH_0",
     "kind": "GenericComm",
     "file": "Generic/PUBLISH_0.fbt",
@@ -564,9 +558,9 @@
     "exported": false
   },
   {
-    "type": "iec61499::net::SERVER_3_5",
+    "type": "iec61499::net::SERVER_3_3",
     "kind": "GenericComm",
-    "file": "Generic/SERVER_3_5.fbt",
+    "file": "Generic/SERVER_3_3.fbt",
     "exported": false
   },
   {

@@ -259,8 +259,8 @@ def test_filling_module_dispenses_and_weighs(request, tmp_path):
     with running(request, tmp_path, "filling") as (sim, ua):
         a = str(uuid.uuid4())
         ready(sim, ua, a)                                     # Resetting: the needle finds its limit switch
-        # Volume, NestPosition, RimHeight, InsertDepth: the needle 70 - 35 + 5 = 40 mm down.
-        answer = ua.call("Skills/Dispensing/Start", a, 1.0, 70.0, 35.0, 5.0)
+        # Volume, InsertPosition: the needle 40 mm down (the planner's 100 - 30 - 35 + 5 for the 2 mL vial).
+        answer = ua.call("Skills/Dispensing/Start", a, 1.0, 40.0)
         assert ua.value("Skills/Dispensing/State") == S["Succeeded"]
         assert ua.value("Skills/Dispensing/Results/FillWeight") == pytest.approx(2.0)
         # The answer carries the result: FillWeight (what it means of the product is the execution model's).

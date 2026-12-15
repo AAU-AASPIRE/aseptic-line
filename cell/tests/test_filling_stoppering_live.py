@@ -12,9 +12,8 @@ import pytest
 
 from test_module_live import DONE, E, M, S, outputs, ready, running
 
-# Dispensing's parameters after the Volume: NestPosition, RimHeight, InsertDepth (the needle 70 - 35 + 5 = 40 mm
-# down).
-PLACE = (70.0, 35.0, 5.0)
+# Dispensing's parameter after the Volume: InsertPosition (the needle 40 mm down, the planner's 100 - 30 - 35 + 5).
+PLACE = (40.0,)
 
 
 def in_order(history, *values, timeout=1.0) -> bool:
