@@ -37,7 +37,7 @@ from aas_model.constants import BASE_URL                                  # noqa
 from aas_pydantic.submodel_templates.hierarchical_structures import ArcheType      # noqa: E402
 from modgen.spec import Location, Point                  # noqa: E402
 from modreg import model, planar, profile as profiles   # noqa: E402
-from modreg.frames import place, relative               # noqa: E402
+from modreg.frames import corner, place, relative, turn  # noqa: E402
 from aas_model.submodel_templates.coordinates import Coordinates                 # noqa: E402
 from aas_model.submodel_templates.variables import MeasurementsGroup, Variables   # noqa: E402
 from modreg.service import AasServer, mapped_last       # noqa: E402
@@ -70,9 +70,11 @@ LINE = "FillingLine"
 BEFORE, AFTER = ["LoadingModule"], ["UnloadingModule"]
 # Where each module stands relative to the planar table's base (ARSO 0.13), the root of the line's
 # coordinates: the table's corner, the frame its shuttles move in (4 x 3 flyways, 960 x 720 mm). Each
-# module has its front at the table's edge, facing in, so that its transfer point is a station of the
-# planar controller's simulated table (planar-controller/tests/line_scenario.py). The layouts give the
-# middle of the module's front and its heading; its base is at its outer right corner (module_base).
+# module has its front at the table's edge, facing in, so that its point is a station of the planar
+# controller's simulated table (planar-controller/tests/line_scenario.py). The layouts give the middle of
+# the module's front and how far it is turned from facing north (RZ); its base is the corner of its
+# footprint nearest the table's base, in the table's axes (module_base), and its points are turned from
+# its spec's own frame into the table's axes (modreg.frames.turn).
 # Placeholders until the modules report where they are (RFID).
 TABLE = "PlanarTable"
 # A module's footprint: one flyway wide and deep, until the modules are measured (mm).
@@ -80,14 +82,15 @@ MODULE_WIDTH = MODULE_DEPTH = 240.0
 
 
 def module_base(front: Location) -> Location:
-    """A module's base from the middle of its front: its outer right corner, seen from the module towards
-    the table (since 15 Dec 2026, the user's choice; before, the base was the front's middle). In the
-    module's frame, X to the right and Y towards the table, the corner is at (W/2, -D) from the front."""
+    """A module's base from the middle of its front: the corner of its footprint nearest the table's base,
+    with the table's axes, no rotation (since 16 Dec 2026; before, its outer right corner turned with the
+    module). The origin of the module's own frame, its back left corner, is (-W/2, -D) from the front's
+    middle in the module's frame, X along the front, Y towards the table."""
     a = math.radians(front.rz)
-    u, v = MODULE_WIDTH / 2, -MODULE_DEPTH
-    return Location(x=round(front.x + u * math.cos(a) - v * math.sin(a), 6) + 0.0,
-                    y=round(front.y + u * math.sin(a) + v * math.cos(a), 6) + 0.0,
-                    z=front.z, rx=front.rx, ry=front.ry, rz=front.rz)
+    u, v = -MODULE_WIDTH / 2, -MODULE_DEPTH
+    cx, cy = corner(front.rz, MODULE_WIDTH, MODULE_DEPTH)
+    return Location(x=round(front.x + u * math.cos(a) - v * math.sin(a) + cx, 6) + 0.0,
+                    y=round(front.y + u * math.sin(a) + v * math.cos(a) + cy, 6) + 0.0, z=front.z)
 
 
 LAYOUT = {
@@ -126,9 +129,10 @@ LAB_POINTS = {"Infeed": Point(meaning="PlacePoint", location=Location(x=60.0, y=
 TABLES = {"sim": (4, 3, LAYOUT, POINTS), "lab": (3, 4, LAB_LAYOUT, LAB_POINTS)}
 
 # The stations a shuttle stops at on its way through the line, in order, each a point of the line or
-# a module's transfer point (planar-controller/tests/line_scenario.py names them so): (AAS, coordinate).
-STATIONS = {"Infeed": (f"{LINE}AAS", "Infeed"), "Filling": ("FillingModuleAAS", "Transfer"),
-            "Stoppering": ("StopperingModuleAAS", "Transfer"), "Capping": ("CappingModuleAAS", "Transfer"),
+# a module's one point, where it works on the product (planar-controller/tests/line_scenario.py names
+# them so): (AAS, coordinate).
+STATIONS = {"Infeed": (f"{LINE}AAS", "Infeed"), "Filling": ("FillingModuleAAS", "Fill"),
+            "Stoppering": ("StopperingModuleAAS", "Press"), "Capping": ("CappingModuleAAS", "Crimp"),
             "Outfeed": (f"{LINE}AAS", "Outfeed")}
 
 
@@ -211,7 +215,8 @@ def line(resources: dict[str, dict], kind: str = "sim") -> dict:
 def stations(envs: list[dict]) -> dict[str, tuple[float, float, float]]:
     """Where a shuttle stops for each station, (x, y, rz) in the planar table's frame, from the AASs
     of the table, the line and its modules (``envs``): what the line scenario of the planar
-    controller drives to."""
+    controller drives to. The points have the table's axes, so rz is 0: how the shuttle is turned
+    there is the planner's."""
     found = {}
     for name, point in STATIONS.items():
         pose = relative(envs, (f"{TABLE}AAS", "TableBase"), point)
@@ -243,9 +248,12 @@ def build(target: str | None = None, kind: str = "sim") -> tuple[dict[str, dict]
     resources = {}
     for path in RESOURCES:
         env = resource(path, target)
-        # Put on the line: the module reports where its base is on the table (later by RFID).
+        # Put on the line: the module reports where its base is on the table (later by RFID), and its
+        # points are given in the table's axes for the side it stands on.
         name = plan_check.shell_of(env)["assetInformation"]["globalAssetId"].rsplit("/", 1)[-1]
-        env = place(env, "ModuleBase", table_base(), module_base(TABLES[kind][2][name]))
+        front = TABLES[kind][2][name]
+        env = turn(env, front.rz, MODULE_WIDTH, MODULE_DEPTH)
+        env = place(env, "ModuleBase", table_base(), module_base(front))
         resources[plan_check.shell_of(env)["idShort"]] = env
     return resources, products()
 

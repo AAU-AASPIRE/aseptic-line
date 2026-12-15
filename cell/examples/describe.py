@@ -174,7 +174,7 @@ classDiagram
   }
   class Coordinate {
     <<Variables: Measurements/Coordinates>>
-    meaning: ModuleBase, Mount, EndEffector, TransferPoint ...
+    meaning: ModuleBase, Mount, EndEffector, ProcessingPoint ...
     RelativeTo: another coordinate
     X Y Z mm, Roll Pitch Yaw deg
     XSource ... YawSource: a field

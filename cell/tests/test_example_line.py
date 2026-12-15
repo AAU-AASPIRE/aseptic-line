@@ -284,8 +284,28 @@ def test_the_line_on_the_labs_table_fits_and_its_stations_are_on_its_flyways():
     assert len(example_line.processes(resources, products)) == len(example_line.PROCESSES)
     envs = [example_line.table("lab"), example_line.line(resources, "lab"), *resources.values()]
     stations = example_line.stations(envs)
-    assert stations["Stoppering"] == (60.0, 840.0, -180.0)     # west of flyway 3 (top left)
-    assert stations["Capping"] == (360.0, 840.0, 90.0)         # north of flyway 1
+    assert stations["Stoppering"] == (60.0, 840.0, 0.0)        # west of flyway 3 (top left)
+    assert stations["Capping"] == (360.0, 840.0, 0.0)          # north of flyway 1
     assert stations["Infeed"] == (60.0, 60.0, 0.0)             # by KUKA1, bottom left
     for name, (x, y, _) in stations.items():
         assert 60 <= x <= 720 - 60 and 60 <= y <= 960 - 60, name
+
+
+def test_a_modules_base_has_the_tables_axes_and_its_point_only_moves_with_it():
+    """Each module's base is the corner of its footprint nearest the table's base, with no rotation, and
+    its point a translation from it (since 16 Dec 2026): the filling module west of flyway 2 has its base
+    at (-240, 480) and its fill point 300 east and 120 north of it."""
+    from modreg.frames import coordinates, pose_of, relative, rpy
+    resources, _ = example_line.build(kind="lab")
+    envs = [example_line.table("lab"), *resources.values()]
+    table = ("PlanarTableAAS", "TableBase")
+    for name in ("FillingModuleAAS", "StopperingModuleAAS", "CappingModuleAAS", "InspectionModuleAAS"):
+        found = coordinates(resources[name])
+        assert rpy(pose_of(found["ModuleBase"])) == (0.0, 0.0, 0.0), name
+        for point, c in found.items():
+            if "ProcessingPoint" in str(c.get("supplementalSemanticIds")):
+                assert rpy(pose_of(c)) == (0.0, 0.0, 0.0), (name, point)
+    assert relative(envs, table, ("FillingModuleAAS", "ModuleBase")).position == (-240.0, 480.0, 0.0)
+    assert pose_of(coordinates(resources["FillingModuleAAS"])["Fill"]).position == (300.0, 120.0, 60.0)
+    assert relative(envs, table, ("CappingModuleAAS", "ModuleBase")).position == (240.0, 960.0, 0.0)
+    assert relative(envs, table, ("InspectionModuleAAS", "ModuleBase")).position == (720.0, 240.0, 0.0)

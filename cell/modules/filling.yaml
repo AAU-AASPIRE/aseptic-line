@@ -47,7 +47,7 @@ equipment:
     # pulses per turn, SW1 on, SW2 and SW3 off): 160 pulses per mm, so 12.5 mm/s at the 2 kHz above. The
     # travel is still a placeholder. What error remains is taken out by homing after every operation.
     position: {unit: mm, speed: 12.5, increase: Down, decrease: Up, home: AtHome, minimum: 0.0, maximum: 60.0}
-    location: {x: -120.0, y: 300.0, z: 100.0, rx: 180.0}   # the needle's tip at home, over the transfer point; Z down the stroke
+    location: {x: 120.0, y: 300.0, z: 100.0, rx: 180.0}    # the needle's tip at home, over the fill point; Z down the stroke
     sim: {stepper: {step: Step, direction: Down, enable: Enable, speed: 12.5, travel: 60.0, start: 15.0,
                     switches: {AtHome: 0.0}}}
   Pump:
@@ -138,17 +138,17 @@ procedures:
   Resetting: [Home, Tare]          # find the reference, tare the scale
   Stopping: [Home]
 
-# Where things are (ARSO 0.12, docs/locations-and-layout.md): poses in the module's frame, its origin
-# at the module's outer right corner (seen from the module towards the table; since 15 Dec 2026, before
-# the middle of its front) at the height of the planar table, Y towards the table, Z up; mm and degrees.
-# The module is one flyway (240 mm) wide and deep with its front at the table's edge, so the front's
-# middle is at X -120, Y 240, and a shuttle that serves it stands half its width (60 mm) in front of
-# that. Placeholders until the module is
-# measured; the transfer point's RZ turns the shuttle as the simulated table's station of this module
-# does (planar-controller/tests/line_scenario.py).
+# Where things are (ARSO 0.12, docs/locations-and-layout.md): poses in the module's own frame, its origin
+# at the module's back left corner (seen from the module towards the table; since 16 Dec 2026, before its
+# outer right corner) at the height of the planar table, X along its front to the right, Y towards the
+# table, Z up; mm and degrees. The line's AASs give them in the table's axes instead, from the corner of
+# the module's footprint nearest the table's base, for the side it stands on (modreg.frames.turn), so a
+# module plugged in elsewhere keeps its points. The module is one flyway (240 mm) wide and deep with its
+# front at the table's edge, so its front's middle is at X 120, Y 240. Its one point is where it works on
+# the product, over the shuttle that serves it (the shuttle's place and turn are the planner's).
+# Placeholders until the module is measured.
 points:
-  Transfer: {meaning: TransferPoint, location: {x: -120.0, y: 300.0, rz: 180.0}, description: Where a shuttle stands with the vial under the needle}
-  Fill: {meaning: ProcessingPoint, location: {x: -120.0, y: 300.0, z: 60.0}, description: The needle's tip in the vial at the fill position (40 mm down)}
+  Fill: {meaning: ProcessingPoint, location: {x: 120.0, y: 300.0, z: 60.0}, description: The needle's tip in the vial at the fill position (40 mm down)}
 
 # What the module offers to a product's processes: its AAS's Capability Description (IDTA 02020,
 # role Offered). Which capability a skill offers and the properties its parameters set are derived
