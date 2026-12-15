@@ -83,7 +83,7 @@ MODULE_WIDTH = MODULE_DEPTH = 240.0
 
 def module_base(front: Location) -> Location:
     """A module's base from the middle of its front: the corner of its footprint nearest the table's base,
-    with the table's axes, no rotation (since 16 Dec 2026; before, its outer right corner turned with the
+    with the table's axes, no rotation (since 15 Dec 2026; before, its outer right corner turned with the
     module). The origin of the module's own frame, its back left corner, is (-W/2, -D) from the front's
     middle in the module's frame, X along the front, Y towards the table."""
     a = math.radians(front.rz)

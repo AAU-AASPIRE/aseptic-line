@@ -293,7 +293,7 @@ def test_the_line_on_the_labs_table_fits_and_its_stations_are_on_its_flyways():
 
 def test_a_modules_base_has_the_tables_axes_and_its_point_only_moves_with_it():
     """Each module's base is the corner of its footprint nearest the table's base, with no rotation, and
-    its point a translation from it (since 16 Dec 2026): the filling module west of flyway 2 has its base
+    its point a translation from it (since 15 Dec 2026): the filling module west of flyway 2 has its base
     at (-240, 480) and its fill point 300 east and 120 north of it."""
     from modreg.frames import coordinates, pose_of, relative, rpy
     resources, _ = example_line.build(kind="lab")

@@ -139,7 +139,7 @@ procedures:
   Stopping: [Home]
 
 # Where things are (ARSO 0.12, docs/locations-and-layout.md): poses in the module's own frame, its origin
-# at the module's back left corner (seen from the module towards the table; since 16 Dec 2026, before its
+# at the module's back left corner (seen from the module towards the table; since 15 Dec 2026, before its
 # outer right corner) at the height of the planar table, X along its front to the right, Y towards the
 # table, Z up; mm and degrees. The line's AASs give them in the table's axes instead, from the corner of
 # the module's footprint nearest the table's base, for the side it stands on (modreg.frames.turn), so a
