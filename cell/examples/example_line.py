@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import functools
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -67,12 +68,28 @@ SHUTTLES = (1, 2, 3)
 # Kuka robot and a gripper, and a Raspberry Pi of its own).
 LINE = "FillingLine"
 BEFORE, AFTER = ["LoadingModule"], ["UnloadingModule"]
-# Where each module's base is relative to the planar table's base (ARSO 0.13), the root of the
-# line's coordinates: the table's corner, the frame its shuttles move in (4 x 3 flyways, 960 x 720
-# mm). Each module has its front at the table's edge, facing in, so that its transfer point is a
-# station of the planar controller's simulated table (planar-controller/tests/line_scenario.py).
+# Where each module stands relative to the planar table's base (ARSO 0.13), the root of the line's
+# coordinates: the table's corner, the frame its shuttles move in (4 x 3 flyways, 960 x 720 mm). Each
+# module has its front at the table's edge, facing in, so that its transfer point is a station of the
+# planar controller's simulated table (planar-controller/tests/line_scenario.py). The layouts give the
+# middle of the module's front and its heading; its base is at its outer right corner (module_base).
 # Placeholders until the modules report where they are (RFID).
 TABLE = "PlanarTable"
+# A module's footprint: one flyway wide and deep, until the modules are measured (mm).
+MODULE_WIDTH = MODULE_DEPTH = 240.0
+
+
+def module_base(front: Location) -> Location:
+    """A module's base from the middle of its front: its outer right corner, seen from the module towards
+    the table (since 15 Dec 2026, the user's choice; before, the base was the front's middle). In the
+    module's frame, X to the right and Y towards the table, the corner is at (W/2, -D) from the front."""
+    a = math.radians(front.rz)
+    u, v = MODULE_WIDTH / 2, -MODULE_DEPTH
+    return Location(x=round(front.x + u * math.cos(a) - v * math.sin(a), 6) + 0.0,
+                    y=round(front.y + u * math.sin(a) + v * math.cos(a), 6) + 0.0,
+                    z=front.z, rx=front.rx, ry=front.ry, rz=front.rz)
+
+
 LAYOUT = {
     "LoadingModule": Location(x=0.0, y=180.0, rz=-90.0),
     "FillingModule": Location(x=240.0, y=720.0, rz=180.0),
@@ -82,13 +99,14 @@ LAYOUT = {
     "UnloadingModule": Location(x=660.0, y=0.0),
 }
 # The lab's own table (14 Dec 2026): 3 x 4 flyways, 720 x 960 mm, none missing. Its modules stand where
-# their switch ports put them (deploy's places.yaml, which register.py reads on each Pi): filling west of
-# flyway 1, stoppering west of flyway 0, capping south of flyway 1 (the second stoppering module, beside
-# the line, south of flyway 0). The inspection module is only planned: east of flyway 1 until it has a port.
+# their switch ports put them (deploy's places.yaml, which register.py reads on each Pi), round the top
+# left corner since 15 Dec: filling west of flyway 2, stoppering west of flyway 3, capping north of
+# flyway 1 (the second stoppering module, beside the line, north of flyway 0). The inspection module is
+# only planned: east of flyway 1 until it has a port.
 LAB_LAYOUT = {
-    "FillingModule": Location(x=0.0, y=360.0, rz=-90.0),
-    "StopperingModule": Location(x=0.0, y=120.0, rz=-90.0),
-    "CappingModule": Location(x=360.0, y=0.0, rz=0.0),
+    "FillingModule": Location(x=0.0, y=600.0, rz=-90.0),
+    "StopperingModule": Location(x=0.0, y=840.0, rz=-90.0),
+    "CappingModule": Location(x=360.0, y=960.0, rz=180.0),
     "InspectionModule": Location(x=720.0, y=360.0, rz=90.0),
 }
 # Points of the line itself: where the loading robot places a vial on a shuttle and where the
@@ -97,8 +115,9 @@ POINTS = {"Infeed": Point(meaning="PlacePoint", location=Location(x=60.0, y=180.
                           description="Where the loading robot places a vial on a shuttle"),
           "Outfeed": Point(meaning="PickPoint", location=Location(x=660.0, y=60.0),
                            description="Where the unloading robot picks a vial from a shuttle")}
-# On the lab's table the infeed is in the north-west corner, clear of the stoppering module's flyway.
-LAB_POINTS = {"Infeed": Point(meaning="PlacePoint", location=Location(x=60.0, y=900.0),
+# On the lab's table the infeed is in the south-west corner, by KUKA1 (the infeed robot) in the bottom
+# left corner; the outfeed in the south-east, by KUKA4 in the bottom right corner.
+LAB_POINTS = {"Infeed": Point(meaning="PlacePoint", location=Location(x=60.0, y=60.0),
                               description="Where the loading robot places a vial on a shuttle"),
               "Outfeed": Point(meaning="PickPoint", location=Location(x=660.0, y=60.0),
                                description="Where the unloading robot picks a vial from a shuttle")}
@@ -226,7 +245,7 @@ def build(target: str | None = None, kind: str = "sim") -> tuple[dict[str, dict]
         env = resource(path, target)
         # Put on the line: the module reports where its base is on the table (later by RFID).
         name = plan_check.shell_of(env)["assetInformation"]["globalAssetId"].rsplit("/", 1)[-1]
-        env = place(env, "ModuleBase", table_base(), TABLES[kind][2][name])
+        env = place(env, "ModuleBase", table_base(), module_base(TABLES[kind][2][name]))
         resources[plan_check.shell_of(env)["idShort"]] = env
     return resources, products()
 

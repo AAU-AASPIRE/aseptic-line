@@ -88,7 +88,7 @@ stop_timeout: 120s
 
 # Where a shuttle stands to be served (as filling.yaml says). Placeholders.
 points:
-  Transfer: {meaning: TransferPoint, location: {y: 120.0, rz: -90.0}, description: Where a shuttle stands for the robot to place the container on it}
+  Transfer: {meaning: TransferPoint, location: {x: -120.0, y: 360.0, rz: -90.0}, description: Where a shuttle stands for the robot to place the container on it}
 
 capabilities:
   Loading:

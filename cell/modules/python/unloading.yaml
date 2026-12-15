@@ -78,7 +78,7 @@ procedures:
 stop_timeout: 120s                 # as the loading module's: the robot finishes its job
 
 points:
-  Transfer: {meaning: TransferPoint, location: {y: 120.0, rz: -90.0}, description: Where a shuttle stands for the robot to take the container off it}
+  Transfer: {meaning: TransferPoint, location: {x: -120.0, y: 360.0, rz: -90.0}, description: Where a shuttle stands for the robot to take the container off it}
 
 capabilities:
   Unloading:
