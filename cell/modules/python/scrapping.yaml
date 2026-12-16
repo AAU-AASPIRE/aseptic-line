@@ -57,12 +57,10 @@ equipment:
       Keep: {}                  # tells it nothing: a container held stays held when the module aborts
       Open: [{Open: true}]
       Close: [{Close: true}]
-    # The ESP32 at 172.20.100.167:9001 switches each gripper's valve with a pair of pins, a line
-    # SET <pin> <0|1> each, the one off before the other on (the students' gripper_interface.py, 16 Dec
-    # 2026). KUKA5's gripper is gripper 1 or 2 of the ESP32 (the students' code is not clear: to be
-    # confirmed); gripper 1 would be:
+    # The ESP32 at 172.20.100.167:9001 drives each gripper (electric, Schunk) through optocouplers with a
+    # pair of pins, a line SET <pin> <0|1> each, the one off before the other on (the students'
+    # gripper_interface.py; which gripper is on which robot seen in the lab, 16 Dec 2026). KUKA5's is gripper 1:
     # device: {tcp: {host: 172.20.100.167, port: 9001, messages: {Open: "SET 11 0\nSET 2 1\n", Close: "SET 2 0\nSET 11 1\n"}, settle: 0.5}}
-    # (gripper 2: Open: "SET 0 0\nSET 8 1\n", Close: "SET 8 0\nSET 0 1\n")
     # Simulated until the user says to send to it.
     sim: {gripper: {seconds: 0.5}}
 
