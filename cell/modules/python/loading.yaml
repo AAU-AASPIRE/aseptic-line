@@ -49,7 +49,7 @@ equipment:
     kind: Gripper
     description: The robot's gripper, opened and closed by its ESP32 over TCP, not by the robot program
     # An output sends its message when it turns on; an input is TRUE once its message was the last
-    # sent and the gripper has had the time to move (the ESP32 answers nothing).
+    # sent, answered and the gripper has had the time to move (the ESP32 answers each line).
     inputs:
       Opened: {var: Open}
       Closed: {var: Close}
@@ -60,9 +60,13 @@ equipment:
       Keep: {}                  # tells it nothing: a container held stays held when the module aborts
       Open: [{Open: true}]
       Close: [{Close: true}]
-    # The ESP32 that serves TCP on the line is 172.20.100.167:9001; which robot's gripper it is and
-    # what it is sent are to be confirmed, so the gripper is simulated until then:
-    # device: {tcp: {host: 172.20.100.167, port: 9001, messages: {Open: "?", Close: "?"}, settle: 0.5}}
+    # The ESP32 at 172.20.100.167:9001 switches each gripper's valve with a pair of pins, a line
+    # SET <pin> <0|1> each, the one off before the other on (the students' gripper_interface.py, 16 Dec
+    # 2026). KUKA1's gripper is gripper 1 or 2 of the ESP32 (the students' code is not clear: to be
+    # confirmed); gripper 1 would be:
+    # device: {tcp: {host: 172.20.100.167, port: 9001, messages: {Open: "SET 11 0\nSET 2 1\n", Close: "SET 2 0\nSET 11 1\n"}, settle: 0.5}}
+    # (gripper 2: Open: "SET 0 0\nSET 8 1\n", Close: "SET 8 0\nSET 0 1\n")
+    # Simulated until the user says to send to it.
     sim: {gripper: {seconds: 0.5}}
 
 skills:
