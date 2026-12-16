@@ -63,8 +63,8 @@ equipment:
     # The ESP32 at 172.20.100.167:9001 drives each gripper (electric, Schunk) through optocouplers with a
     # pair of pins, a line SET <pin> <0|1> each, the one off before the other on (the students'
     # gripper_interface.py; which gripper is on which robot seen in the lab, 16 Dec 2026). KUKA1's is gripper 2:
-    # device: {tcp: {host: 172.20.100.167, port: 9001, messages: {Open: "SET 0 0\nSET 8 1\n", Close: "SET 8 0\nSET 0 1\n"}, settle: 0.5}}
-    # Simulated until the user says to send to it.
+    device: {tcp: {host: 172.20.100.167, port: 9001, messages: {Open: "SET 0 0\nSET 8 1\n", Close: "SET 8 0\nSET 0 1\n"}, settle: 0.5}}
+    # Live with --live Gripper (the user's go, 16 Dec 2026); simulated without it.
     sim: {gripper: {seconds: 0.5}}
 
 skills:
