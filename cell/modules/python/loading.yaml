@@ -106,7 +106,7 @@ skills:
     postcondition: Closed
     timeout: 5s
   TestMove:
-    description: A bring-up test, nothing taught needed (job 9 of AaspireBringup) - from home 30 mm up and back, three times, slowly
+    description: A bring-up test, nothing taught needed (job 9 of AaspireTrial) - from home 30 mm up and back, three times, slowly
     equipment: Robot
     command: TestMove
     precondition: Ready AND NOT Busy

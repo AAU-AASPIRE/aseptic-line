@@ -1,8 +1,8 @@
 &ACCESS RVO1
 &REL 1
 &PARAM DISKPATH = KRC:\R1\Program
-DEF  AaspireBringup ( )
-; A robot's bring-up program (16 Dec 2026): the job loop of AaspireInfeed (AaspireVars), with only the jobs
+DEF  AaspireTrial ( )
+; A robot's trial program (16 Dec 2026): the job loop of AaspireInfeed (AaspireVars), with only the jobs
 ; that need nothing taught: 1 Home, and 9 TestMove (from HOME 30 mm straight up and back, three times,
 ; slowly), so that the robot module can be tried from its side. Any other job answers error 1.
 ;FOLD INI;%{PE}
