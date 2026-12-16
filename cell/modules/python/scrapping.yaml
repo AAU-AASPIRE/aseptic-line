@@ -39,9 +39,10 @@ equipment:
       Home:      [{Job: 1, for: 200ms}, {Job: 1, Start: true}]
       PickReject: [{Job: 2, for: 200ms}, {Job: 2, Start: true}]
       CarryToBin: [{Job: 3, for: 200ms}, {Job: 3, Start: true}]
+      TestMove:  [{Job: 9, for: 200ms}, {Job: 9, Start: true}]
     device: {c3bridge: {host: 172.20.100.16, port: 7000}}
     # Seconds per job (modpy's SimPoints).
-    sim: {robot: {seconds: {1: 2.0, 2: 3.0, 3: 2.0}}}
+    sim: {robot: {seconds: {1: 2.0, 2: 3.0, 3: 2.0, 9: 10.0}}}
   Gripper:
     kind: Gripper
     description: The robot's gripper, opened and closed by its ESP32 over TCP, not by the robot program
@@ -101,6 +102,14 @@ skills:
     command: Close
     postcondition: Closed
     timeout: 5s
+  TestMove:
+    description: A bring-up test, nothing taught needed (job 9 of AaspireTrial) - from home 30 mm up and back, three times, slowly
+    equipment: Robot
+    command: TestMove
+    precondition: Ready AND NOT Busy
+    postcondition: Done AND JobDone = 9
+    invariant: NOT Error
+    timeout: 120s
   AwaitJob:
     description: Wait until the robot has ended the job it runs; a module stopped during a job lets the robot finish it
     equipment: Robot
