@@ -70,10 +70,15 @@ SPTP XHOME WITH $VEL_AXIS[1] = SVEL_JOINT(30.0), $TOOL = STOOL2(FHOME), $BASE = 
 END
 
 DEF PICK_FROM_TRAY ( )
-  ; To teach: the approach and grasp points over the tray, per product (AAS_PRODUCT) and gripper
-  ; (AAS_GRIPPER), the slot from AAS_SLOT (0: the program counts the slots), shifted by AAS_OFFSET_X/Y/Z.
-  ; The job ends with the open gripper around the container: the module closes it (its ESP32), not
-  ; this program. Until then the job reports error 90 and moves nothing.
+  ; The slot first (TRAY_SLOT: error 91 if there is no such nest or slot), then, to teach: the approach
+  ; and grasp points over slot 1 of the tray (P_TRAY_ABOVE, P_TRAY; tray base 6), per gripper
+  ; (AAS_GRIPPER), moved to the slot by TRAY_DX and TRAY_DY and shifted by AAS_OFFSET_X/Y/Z. The job
+  ; ends with the open gripper around the container: the module closes it (its ESP32), not this
+  ; program. Until then the job reports error 90 and moves nothing.
+  IF NOT TRAY_SLOT ( ) THEN
+    AAS_ERROR_CODE=91
+    RETURN
+  ENDIF
   AAS_ERROR_CODE=90
 END
 
@@ -83,3 +88,37 @@ DEF PLACE_ON_SHUTTLE ( )
   ; and Home (job 1) leaves upwards. Until then the job reports error 90.
   AAS_ERROR_CODE=90
 END
+
+DEFFCT BOOL TRAY_SLOT ( )
+  ; The slot of this pick from AAS_SLOT (the nest times 100 plus the slot): TRAY_NEST, TRAY_SLOT and
+  ; the shift from slot 1 in the tray base, TRAY_DX and TRAY_DY (AaspireVars' nests). AAS_SLOT 0: the
+  ; next slot this program counts itself, in the nest last given (nest 1 at first). FALSE: no such
+  ; nest or slot. KRL evaluates every operand of a condition, so the nest is checked before it indexes.
+  DECL INT N, COLS
+  IF AAS_SLOT==0 THEN
+    IF TRAY_NEST==0 THEN
+      TRAY_NEST=1
+    ENDIF
+    TRAY_COUNTED=TRAY_COUNTED+1
+    IF TRAY_COUNTED>AAS_NEST_SLOTS[TRAY_NEST] THEN
+      TRAY_COUNTED=1
+    ENDIF
+    TRAY_SLOT=TRAY_COUNTED
+  ELSE
+    TRAY_NEST=AAS_SLOT/100
+    TRAY_SLOT=AAS_SLOT-TRAY_NEST*100
+    TRAY_COUNTED=TRAY_SLOT
+  ENDIF
+  IF (TRAY_NEST<1) OR (TRAY_NEST>4) THEN
+    TRAY_NEST=0
+    RETURN FALSE
+  ENDIF
+  IF (TRAY_SLOT<1) OR (TRAY_SLOT>AAS_NEST_SLOTS[TRAY_NEST]) THEN
+    RETURN FALSE
+  ENDIF
+  COLS=AAS_NEST_COLS[TRAY_NEST]
+  N=TRAY_SLOT-1
+  TRAY_DX=(N-(N/COLS)*COLS)*AAS_NEST_PITCH_X[TRAY_NEST]
+  TRAY_DY=(N/COLS)*AAS_NEST_PITCH_Y[TRAY_NEST]
+  RETURN TRUE
+ENDFCT

@@ -26,11 +26,38 @@ DECL GLOBAL INT AAS_ERROR_CODE=0
 ;FOLD The parameters of a product and gripper change, written by the module between jobs
 DECL GLOBAL INT AAS_PRODUCT=0
 DECL GLOBAL INT AAS_GRIPPER=0
-DECL GLOBAL INT AAS_SLOT=0
+DECL GLOBAL INT AAS_SLOT=0      ; the nest times 100 plus the slot from 1 (105: nest 1, slot 5); 0: the program counts
 DECL GLOBAL REAL AAS_OFFSET_X=0.0
 DECL GLOBAL REAL AAS_OFFSET_Y=0.0
 DECL GLOBAL REAL AAS_OFFSET_Z=0.0
 ;ENDFOLD
 
-; AAS_ERROR_CODE: 1 no such job, 90 the job's points are not taught yet.
+;FOLD The nests the robot picks from and places in: the robot's own, measured (plan-points-and-teaching B.4)
+; 1: 12 vials 18 mm, 2: 21 vials 10 mm, 3: 21 prefilled syringes, 4: 21 cartridges (as aaspire-mas
+; protocols/stock.py numbers them). Slot 1 is the tray base's origin (base 6), X along a row, Y along a
+; column: slot n lies (n-1) MOD columns pitches along X and (n-1) DIV columns along Y. The rows and
+; pitches are placeholders until the nests are measured (17 Dec 2026).
+DECL GLOBAL INT AAS_NEST_SLOTS[4]
+AAS_NEST_SLOTS[1]=12
+AAS_NEST_SLOTS[2]=21
+AAS_NEST_SLOTS[3]=21
+AAS_NEST_SLOTS[4]=21
+DECL GLOBAL INT AAS_NEST_COLS[4]
+AAS_NEST_COLS[1]=4
+AAS_NEST_COLS[2]=7
+AAS_NEST_COLS[3]=7
+AAS_NEST_COLS[4]=7
+DECL GLOBAL REAL AAS_NEST_PITCH_X[4]
+AAS_NEST_PITCH_X[1]=25.0
+AAS_NEST_PITCH_X[2]=16.0
+AAS_NEST_PITCH_X[3]=16.0
+AAS_NEST_PITCH_X[4]=16.0
+DECL GLOBAL REAL AAS_NEST_PITCH_Y[4]
+AAS_NEST_PITCH_Y[1]=25.0
+AAS_NEST_PITCH_Y[2]=16.0
+AAS_NEST_PITCH_Y[3]=16.0
+AAS_NEST_PITCH_Y[4]=16.0
+;ENDFOLD
+
+; AAS_ERROR_CODE: 1 no such job, 90 the job's points are not taught yet, 91 no such nest or slot.
 ENDDAT

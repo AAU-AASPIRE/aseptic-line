@@ -28,17 +28,21 @@ equipment:
       Done:      {var: AAS_DONE}                  # the job ended well
       JobDone:   {type: LREAL, var: AAS_JOB_DONE}    # which job ended with Done; 0 none
       Error:     {var: AAS_ERROR}                 # the job failed, with ErrorCode
-      ErrorCode: {type: LREAL, var: AAS_ERROR_CODE}  # 1 no such job, 90 its points are not taught
+      ErrorCode: {type: LREAL, var: AAS_ERROR_CODE}  # 1 no such job, 90 its points are not taught, 91 no such nest or slot
     outputs:
       Job:   {type: LREAL, var: AAS_JOB, minimum: 0, maximum: 99}
       Start: {var: AAS_START}
+      # The nest and the slot of a pick or place, as the nest's number times 100 plus the slot (from 1);
+      # 0 none given: the program counts the slots. Written in the job's phases, so no other command
+      # clears it before the job starts (17 Dec 2026).
+      Slot:  {type: LREAL, var: AAS_SLOT, minimum: 0, maximum: 999}
     # A job: its number for 200 ms with Start off, so that the robot sees Start rise, then Start.
     commands:
       Stop: {}
       Await: {}
       Home:      [{Job: 1, for: 200ms}, {Job: 1, Start: true}]
       PickFromShuttle: [{Job: 2, for: 200ms}, {Job: 2, Start: true}]
-      PlaceInTray:     [{Job: 3, for: 200ms}, {Job: 3, Start: true}]
+      PlaceInTray: [{Job: 3, Slot: Arg, for: 200ms}, {Job: 3, Slot: Arg, Start: true}]
       TestMove:  [{Job: 9, for: 200ms}, {Job: 9, Start: true}]
     device: {c3bridge: {host: 172.20.100.14, port: 7001}}
     # Seconds per job (modpy's SimPoints).
@@ -83,9 +87,13 @@ skills:
     invariant: NOT Error
     timeout: 60s
   PlaceInTray:
-    description: The container up from the shuttle and down into the next free slot of the tray, for GripperOpen to let it go (job 3; the robot program counts the slots)
+    description: The container up from the shuttle and down into the next free slot of the tray, for GripperOpen to let it go (job 3; the slot and nest given, or counted by the robot program)
     equipment: Robot
     command: PlaceInTray
+    arg: Nest * 100 + Slot
+    parameters:
+      Slot: {minimum: 0, maximum: 99, default: 0, description: "The slot, from 1 (its resource agent counts them); 0: the robot program counts"}
+      Nest: {minimum: 0, maximum: 9, default: 0, description: "The nest (1 12 vials 18 mm, 2 21 vials 10 mm, 3 21 syringes, 4 21 cartridges); 0: as taught"}
     precondition: Ready AND NOT Busy
     postcondition: Done AND JobDone = 3
     invariant: NOT Error
@@ -120,7 +128,10 @@ skills:
 composites:
   Unloading:
     description: The container off the shuttle into the tray, then the robot home
-    execute: [GripperOpen, PickFromShuttle, GripperClose, PlaceInTray, {GripperOpen: {}, as: OpenInTray}, Home]
+    parameters:
+      Slot: {minimum: 0, maximum: 99, default: 0, description: "The nest's slot, from 1 (its resource agent counts them); 0: the robot program counts"}
+      Nest: {minimum: 0, maximum: 9, default: 0, description: "The nest (1 12 vials 18 mm, 2 21 vials 10 mm, 3 21 syringes, 4 21 cartridges); 0: as taught"}
+    execute: [GripperOpen, PickFromShuttle, GripperClose, {PlaceInTray: {Slot: Slot, Nest: Nest}}, {GripperOpen: {}, as: OpenInTray}, Home]
     stop: [AwaitJob]
 
 procedures:
