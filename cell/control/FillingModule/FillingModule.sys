@@ -6,7 +6,7 @@
       <Group Name="ModuleLevel" Comment="Module level: occupation, PackML state manager, start-up and the target's IO lines" x="1000" y="1000" width="7445" height="2993.33" locked="false" />
       <Group Name="ModuleLevelSkills" Comment="Module level skills: Control, Sequences (Execute, Stop) of skill primitives and Release; OPC UA /Skills/&lt;name&gt;" x="1000" y="4100" width="2500" height="2493.33" locked="false" />
       <Group Name="Procedures" Comment="Procedures the module state manager runs while Resetting and Stopping" x="4000" y="4400" width="3193.33" height="2123" locked="false" />
-      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="6800" width="5920" height="6423" locked="false" />
+      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="6800" width="5920" height="6523" locked="false" />
       <Group Name="EquipmentIO" Comment="Equipment IO: the only owners of the IO points; skills send them output values over local channels" x="7220" y="6900" width="6710" height="3523" locked="false" />
       <FB Name="Occupation" Type="modlib::MOD_Occupation" x="2400" y="893.33" Comment="Who may command the module. A client calls Occupy(Session) at /Objects/Filling/Occupation first; until it calls Release, only commands with that session id are accepted. Every block hears the owner on loc[Filling/owner].">
         <Parameter Name="Module" Value="&quot;Filling&quot;" />
@@ -14,7 +14,7 @@
         <Parameter Name="UaEnable" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="ModuleLevel" />
       </FB>
-      <FB Name="Module" Type="modlib::MOD_StateManager" x="5090" y="293.33" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Filling/Module; State is at /Objects/Filling/Module/State and on loc[Filling/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute.">
+      <FB Name="Module" Type="modlib::MOD_StateManager" x="5090" y="293.33" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Filling/Module; State is at /Objects/Filling/Module/State and on loc[Filling/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute. The unit mode (1 Production, 2 Maintenance, 3 Manual) is at /Objects/Filling/Module/Mode and on loc[Filling/mode]; the owner changes it with SetMode while the module is Stopped, and a skill starts only in the modes it allows.">
         <Parameter Name="Module" Value="&quot;Filling&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
@@ -232,7 +232,7 @@
           </SubAppEventOutputs>
         </SubAppInterfaceList>
         <SubAppNetwork>
-          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="3000" width="3750" height="3440" locked="false" />
+          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="3000" width="3750" height="3540" locked="false" />
           <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="1000" y="6740" width="8955" height="2230" locked="false" />
           <Group Name="Sequences" Comment="What the skill does: Execute, and Stop when it is interrupted; private skill primitives in order" x="7990" y="1000" width="5725" height="2030" locked="false" />
           <Group Name="Results" Comment="The results published when Execute is done" x="1000" y="9270" width="3280" height="1830" locked="false" />
@@ -694,7 +694,7 @@
       <Group Name="ModuleLevel" Comment="Module level: occupation, PackML state manager, start-up and the target's IO lines" x="1000" y="1000" width="7093.33" height="2993.33" locked="false" />
       <Group Name="ModuleLevelSkills" Comment="Module level skills: Control, Sequences (Execute, Stop) of skill primitives and Release; OPC UA /Skills/&lt;name&gt;" x="1000" y="4100" width="2500" height="2493.33" locked="false" />
       <Group Name="Procedures" Comment="Procedures the module state manager runs while Resetting and Stopping" x="4000" y="4400" width="3193.33" height="2123" locked="false" />
-      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="6800" width="5920" height="6423" locked="false" />
+      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="6800" width="5920" height="6523" locked="false" />
       <Group Name="EquipmentIO" Comment="Equipment IO: the only owners of the IO points; skills send them output values over local channels" x="7220" y="6900" width="6120" height="3223" locked="false" />
       <FB Name="Occupation" Type="modlib::MOD_Occupation" x="1110" y="693.33" Comment="Who may command the module. A client calls Occupy(Session) at /Objects/Filling/Occupation first; until it calls Release, only commands with that session id are accepted. Every block hears the owner on loc[Filling/owner].">
         <Parameter Name="Module" Value="&quot;Filling&quot;" />
@@ -702,7 +702,7 @@
         <Parameter Name="UaEnable" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="ModuleLevel" />
       </FB>
-      <FB Name="Module" Type="modlib::MOD_StateManager" x="4610" y="393.33" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Filling/Module; State is at /Objects/Filling/Module/State and on loc[Filling/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute.">
+      <FB Name="Module" Type="modlib::MOD_StateManager" x="4610" y="393.33" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Filling/Module; State is at /Objects/Filling/Module/State and on loc[Filling/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute. The unit mode (1 Production, 2 Maintenance, 3 Manual) is at /Objects/Filling/Module/Mode and on loc[Filling/mode]; the owner changes it with SetMode while the module is Stopped, and a skill starts only in the modes it allows.">
         <Parameter Name="Module" Value="&quot;Filling&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
@@ -920,7 +920,7 @@
           </SubAppEventOutputs>
         </SubAppInterfaceList>
         <SubAppNetwork>
-          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="-1500" y="400" width="3750" height="3033.33" locked="false" />
+          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="-1500" y="400" width="3750" height="3040" locked="false" />
           <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="-1246.67" y="3733.33" width="9132" height="1900" locked="false" />
           <Group Name="Sequences" Comment="What the skill does: Execute, and Stop when it is interrupted; private skill primitives in order" x="2550" y="1400" width="5725" height="1926.67" locked="false" />
           <Group Name="Results" Comment="The results published when Execute is done" x="8300" y="3000" width="3280" height="1500" locked="false" />
@@ -987,7 +987,7 @@
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
                 <Parameter Name="Position" Value="40.0" />
               </FB>
-              <FB Name="Dispense" Type="filling::SK_Dispense" x="4500" y="1800" Comment="Step 2 of Dispensing / Execute: runs the skill Dispense with FlowRate = 1.0; Volume from Dispensing's Volume. Its State and ErrorID are at /Objects/Filling/Skills/Dispensing/Execute/Dispense; it keeps the equipment under the name Dispensing.">
+              <FB Name="Dispense" Type="filling::SK_Dispense" x="5638" y="1800" Comment="Step 2 of Dispensing / Execute: runs the skill Dispense with FlowRate = 1.0; Volume from Dispensing's Volume. Its State and ErrorID are at /Objects/Filling/Skills/Dispensing/Execute/Dispense; it keeps the equipment under the name Dispensing.">
                 <Parameter Name="Module" Value="&quot;Filling&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
                 <Parameter Name="UaPath" Value="&quot;/Skills/Dispensing/Execute/Dispense&quot;" />
@@ -997,7 +997,7 @@
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
                 <Parameter Name="FlowRate" Value="1.0" />
               </FB>
-              <FB Name="Home" Type="filling::SK_Home" x="7885" y="3026.67" Comment="Step 3 of Dispensing / Execute: runs the skill Home. Its State and ErrorID are at /Objects/Filling/Skills/Dispensing/Execute/Home; it keeps the equipment under the name Dispensing.">
+              <FB Name="Home" Type="filling::SK_Home" x="9023" y="3026.67" Comment="Step 3 of Dispensing / Execute: runs the skill Home. Its State and ErrorID are at /Objects/Filling/Skills/Dispensing/Execute/Home; it keeps the equipment under the name Dispensing.">
                 <Parameter Name="Module" Value="&quot;Filling&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
                 <Parameter Name="UaPath" Value="&quot;/Skills/Dispensing/Execute/Home&quot;" />
@@ -1006,7 +1006,7 @@
                 <Parameter Name="Holder" Value="&quot;Dispensing&quot;" />
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
               </FB>
-              <FB Name="Weigh" Type="filling::SK_Weigh" x="11270" y="4353.33" Comment="Step 4 of Dispensing / Execute: runs the skill Weigh; its Weight is Dispensing's result. Its State and ErrorID are at /Objects/Filling/Skills/Dispensing/Execute/Weigh; it keeps the equipment under the name Dispensing.">
+              <FB Name="Weigh" Type="filling::SK_Weigh" x="12408" y="4353.33" Comment="Step 4 of Dispensing / Execute: runs the skill Weigh; its Weight is Dispensing's result. Its State and ErrorID are at /Objects/Filling/Skills/Dispensing/Execute/Weigh; it keeps the equipment under the name Dispensing.">
                 <Parameter Name="Module" Value="&quot;Filling&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
                 <Parameter Name="UaPath" Value="&quot;/Skills/Dispensing/Execute/Weigh&quot;" />

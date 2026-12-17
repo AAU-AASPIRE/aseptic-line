@@ -6,7 +6,7 @@
       <Group Name="ModuleLevel" Comment="Module level: occupation, PackML state manager, start-up and the target's IO lines" x="1000" y="1000" width="6515" height="1880" locked="false" />
       <Group Name="ModuleLevelSkills" Comment="Module level skills: Control, Sequences (Execute, Stop) of skill primitives and Release; OPC UA /Skills/&lt;name&gt;" x="7815" y="1000" width="1860" height="1300" locked="false" />
       <Group Name="Procedures" Comment="Procedures the module state manager runs while Resetting and Stopping" x="1000" y="3180" width="5890" height="1380" locked="false" />
-      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="4860" width="9560" height="4280" locked="false" />
+      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="4860" width="9560" height="4380" locked="false" />
       <Group Name="EquipmentIO" Comment="Equipment IO: the only owners of the IO points; skills send them output values over local channels" x="1000" y="9440" width="9735" height="2280" locked="false" />
       <FB Name="Occupation" Type="modlib::MOD_Occupation" x="1290" y="150" Comment="Who may command the module. A client calls Occupy(Session) at /Objects/Stoppering2/Occupation first; until it calls Release, only commands with that session id are accepted. Every block hears the owner on loc[Stoppering2/owner].">
         <Parameter Name="Module" Value="&quot;Stoppering2&quot;" />
@@ -14,7 +14,7 @@
         <Parameter Name="UaEnable" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="ModuleLevel" />
       </FB>
-      <FB Name="Module" Type="modlib::MOD_StateManager" x="4160" y="150" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Stoppering2/Module; State is at /Objects/Stoppering2/Module/State and on loc[Stoppering2/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute.">
+      <FB Name="Module" Type="modlib::MOD_StateManager" x="4160" y="150" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Stoppering2/Module; State is at /Objects/Stoppering2/Module/State and on loc[Stoppering2/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute. The unit mode (1 Production, 2 Maintenance, 3 Manual) is at /Objects/Stoppering2/Module/Mode and on loc[Stoppering2/mode]; the owner changes it with SetMode while the module is Stopped, and a skill starts only in the modes it allows.">
         <Parameter Name="Module" Value="&quot;Stoppering2&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering2&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
@@ -264,7 +264,7 @@
           </SubAppEventOutputs>
         </SubAppInterfaceList>
         <SubAppNetwork>
-          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="1000" width="3520" height="3090" locked="false" />
+          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="1000" width="3520" height="3190" locked="false" />
           <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="4820" y="1000" width="2970" height="1690" locked="false" />
           <Group Name="Sequences" Comment="What the skill does: Execute, and Stop when it is interrupted; private skill primitives in order" x="1000" y="4390" width="5680" height="1580" locked="false" />
           <FB Name="Control" Type="modlib::SKILL_Core" x="1290" y="150" Comment="The state machine of the skill Stoppering: checks a client's Start (occupation, module in Execute, not running, values in range), publishes State and ErrorID at /Objects/Stoppering2/Skills/Stoppering, offers Stop, Abort and Reset there, starts Execute and runs Stop when the skill is stopped.">
@@ -697,7 +697,7 @@
       <Group Name="ModuleLevel" Comment="Module level: occupation, PackML state manager, start-up and the target's IO lines" x="1000" y="1000" width="6515" height="1880" locked="false" />
       <Group Name="ModuleLevelSkills" Comment="Module level skills: Control, Sequences (Execute, Stop) of skill primitives and Release; OPC UA /Skills/&lt;name&gt;" x="7815" y="1000" width="1860" height="1300" locked="false" />
       <Group Name="Procedures" Comment="Procedures the module state manager runs while Resetting and Stopping" x="1000" y="3180" width="5890" height="1380" locked="false" />
-      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="4860" width="9560" height="4280" locked="false" />
+      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="4860" width="9560" height="4380" locked="false" />
       <Group Name="EquipmentIO" Comment="Equipment IO: the only owners of the IO points; skills send them output values over local channels" x="1000" y="9440" width="9325" height="2280" locked="false" />
       <FB Name="Occupation" Type="modlib::MOD_Occupation" x="1290" y="150" Comment="Who may command the module. A client calls Occupy(Session) at /Objects/Stoppering2/Occupation first; until it calls Release, only commands with that session id are accepted. Every block hears the owner on loc[Stoppering2/owner].">
         <Parameter Name="Module" Value="&quot;Stoppering2&quot;" />
@@ -705,7 +705,7 @@
         <Parameter Name="UaEnable" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="ModuleLevel" />
       </FB>
-      <FB Name="Module" Type="modlib::MOD_StateManager" x="4160" y="150" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Stoppering2/Module; State is at /Objects/Stoppering2/Module/State and on loc[Stoppering2/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute.">
+      <FB Name="Module" Type="modlib::MOD_StateManager" x="4160" y="150" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Stoppering2/Module; State is at /Objects/Stoppering2/Module/State and on loc[Stoppering2/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute. The unit mode (1 Production, 2 Maintenance, 3 Manual) is at /Objects/Stoppering2/Module/Mode and on loc[Stoppering2/mode]; the owner changes it with SetMode while the module is Stopped, and a skill starts only in the modes it allows.">
         <Parameter Name="Module" Value="&quot;Stoppering2&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering2&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
@@ -955,7 +955,7 @@
           </SubAppEventOutputs>
         </SubAppInterfaceList>
         <SubAppNetwork>
-          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="1000" width="3520" height="3090" locked="false" />
+          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="1000" width="3520" height="3190" locked="false" />
           <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="4820" y="1000" width="2970" height="1690" locked="false" />
           <Group Name="Sequences" Comment="What the skill does: Execute, and Stop when it is interrupted; private skill primitives in order" x="1000" y="4390" width="5680" height="1580" locked="false" />
           <FB Name="Control" Type="modlib::SKILL_Core" x="1290" y="150" Comment="The state machine of the skill Stoppering: checks a client's Start (occupation, module in Execute, not running, values in range), publishes State and ErrorID at /Objects/Stoppering2/Skills/Stoppering, offers Stop, Abort and Reset there, starts Execute and runs Stop when the skill is stopped.">
