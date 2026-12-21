@@ -92,16 +92,16 @@ async function save () {
 }
 
 const tasks = {
-  // T1: Dispensing's dose at 2.0 mL/s instead of 1.0.
+  // T1: Filling's dose at 2.0 mL/s instead of 1.0.
   async 'value/editor' () {
-    await openSkill('Dispensing')
+    await openSkill('Filling')
     await click(card('Dispense'), 'the Dispense step')
     await type(valueOf('FlowRate'), '2.0', 'FlowRate')
     await save()
   },
-  // T2: DoubleDose, Dispensing with a second dose of the same volume, 0.5 mL by default.
+  // T2: DoubleDose, Filling with a second dose of the same volume, 0.5 mL by default.
   async 'double/editor' () {
-    await openSkill('Dispensing')
+    await openSkill('Filling')
     await newFrom('DoubleDose')
     await click(card('Dispense'), 'the Dispense step')
     await click(editor().getByRole('button', { name: 'Add step' }), 'Add step')
@@ -114,7 +114,7 @@ const tasks = {
   },
   // T3: BottomUpFilling for the syringe: needle deep, then dosing while the needle rises, home, weigh.
   async 'bottomup/editor' () {
-    await openSkill('Dispensing')
+    await openSkill('Filling')
     await newFrom('BottomUpFilling')
     await click(card('NeedleDown'), 'the NeedleDown step')
     await type(valueOf('Position'), '58', 'Position')
@@ -137,7 +137,7 @@ const tasks = {
   },
   // T4: a skill that fills 15 mL and weighs, written: the planner's two doses of 7.5 mL.
   async 'fifteen/editor' () {
-    await openSkill('Dispensing')
+    await openSkill('Filling')
     await newFrom('Filling15')
     await click(card('Dispense'), 'the Dispense step')
     await choose(select('Volume'), 'A constant', 'Volume from')
@@ -184,7 +184,7 @@ const tasks = {
     // The start: the module's Skills submodel shown (not counted).
     await page.getByText('Visualization', { exact: true }).click()
     await page.getByText(/^Skills of /).first().waitFor({ timeout: 60_000 })
-    await page.getByRole('link', { name: 'Dispensing', exact: true }).waitFor({ timeout: 60_000 })
+    await page.getByRole('link', { name: 'Filling', exact: true }).waitFor({ timeout: 60_000 })
     await run()
     if (shots) await page.screenshot({ path: `${shots}/${task}-${route}.png`, fullPage: true })
   } catch (error) {

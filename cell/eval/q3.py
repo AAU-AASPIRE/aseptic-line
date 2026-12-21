@@ -374,7 +374,7 @@ def run_one(bench, drift: dict, base: ModuleSpec, boots: dict, record_: dict, wo
 
 
 def runs(bench, dispensing: bool) -> tuple[bool, bool | None]:
-    """The added skill run (V5), and Dispensing if ``dispensing``: does the module still run what it ran?"""
+    """The added skill run (V5), and Filling if ``dispensing``: does the module still run what it ran?"""
     bench.ua.call("Occupation/Occupy", sc.SESSION)
     bench.ua.call("Module/Start", sc.SESSION)
     try:
@@ -386,7 +386,7 @@ def runs(bench, dispensing: bool) -> tuple[bool, bool | None]:
     old = None
     if dispensing:
         try:
-            bench.run("Dispensing", 1.0, timeout=120)
+            bench.run("Filling", 1.0, timeout=120)
             old = True
         except Exception:                                       # noqa: BLE001
             old = False

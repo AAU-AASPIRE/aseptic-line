@@ -176,10 +176,10 @@ def unbind(env: dict, step: str) -> None:
     (lambda v, p: required(v, "Inspection", "InspectionMethod").update(value="xray"), "InspectionMethod = xray is not covered"),
     (lambda v, p: rebind(p, "Filling", "Weigh", "FillingScaleAAS"), "FillingScaleAAS offers no capability"),
     (lambda v, p: at(bound(p, "Filling"), "Bindings", "Binding_0000", "Name").update(value="Speed"),
-     "Dispensing.Speed is not a parameter of the skill"),
+     "Filling.Speed is not a parameter of the skill"),
     (lambda v, p: at(bound(p, "Filling"), "Bindings", "Binding_0000", "InputReference")["value"]["keys"][1].update(value="Home"),
      "its InputReference is not that input"),
-    (lambda v, p: rebind(p, "Stoppering", "Dispensing", "FillingModuleAAS"), "offers no capability with the meaning"),
+    (lambda v, p: rebind(p, "Stoppering", "Filling", "FillingModuleAAS"), "offers no capability with the meaning"),
     (lambda v, p: rebind(p, "Capping", "Crimping"), "no such skill"),
     (lambda v, p: unbind(p, "Inspection"), "Inspection: not bound"),
 ])
@@ -223,7 +223,7 @@ def test_the_process_aas_binds_the_recipe_to_the_resources_by_reference(line, pr
     assert [b["idShort"] for b in children(bindings)] == ["Filling", "Stoppering", "Capping", "Inspection"]
     filling = at(bindings, "Filling")
     assert resolve(envs, at(filling, "Step")["value"])["idShort"] == "Step_0000"
-    assert resolve(envs, at(filling, "Skill")["value"])["idShort"] == "Dispensing"
+    assert resolve(envs, at(filling, "Skill")["value"])["idShort"] == "Filling"
     [volume] = children(at(filling, "Bindings"))
     given = resolve(envs, at(volume, "SourceElement")["value"])
     takes = resolve(envs, at(volume, "InputReference")["value"])
@@ -271,6 +271,6 @@ def test_every_component_has_an_aas_of_its_own_and_the_line_names_its_modules(li
     assert [assets.get(n.get("globalAssetId")) for n in nodes][1:5] == list(resources)
     # The steps of a module's skill run skills of its components.
     envs = [*resources.values(), *components.values()]
-    dispensing = at(next(s for s in resources["FillingModuleAAS"]["submodels"] if s["idShort"] == "Skills"), "Dispensing")
+    dispensing = at(next(s for s in resources["FillingModuleAAS"]["submodels"] if s["idShort"] == "Skills"), "Filling")
     ran = [resolve(envs, at(step, "Skill")["value"]) for step in children(at(dispensing, "Start", "Steps"))]
     assert [s["idShort"] for s in ran] == ["Tare", "MoveAxis", "Dispense", "Home", "Weigh"]

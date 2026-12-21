@@ -4,10 +4,10 @@ reference process AAS of ``cell/examples/processes/vial_2ml_on_filling_line.py``
 1. ``Recipe`` names the vial's sequence of the archetype Assembly.
 2. A step's path runs through the partial block: Steps / Step_0000 / Steps / Step_000n.
 
-The modules, skills and the one input binding (Dispensing's Volume is the vial's FillVolume) are the
+The modules, skills and the one input binding (Filling's Volume is the vial's FillVolume) are the
 same: the line's AASs on the server do not change.
 
-    Filling     -> FillingModule.Dispensing     Volume <- Filling.FillVolume (2 mL)
+    Filling     -> FillingModule.Filling     Volume <- Filling.FillVolume (2 mL)
     Stoppering  -> StopperingModule.Stoppering
     Capping     -> CappingModule.Capping
     Inspection  -> InspectionModule.Inspection
@@ -66,10 +66,10 @@ def vial_2ml_on_filling_line() -> Process:
                         ("SubmodelElementCollection", "Steps"), ("SubmodelElementCollection", "Step_0000"))),
                     Resource=b.Resource(value=reference(("AssetAdministrationShell", FILLING))),
                     Skill=b.BoundSkill(value=reference(
-                        ("Submodel", f"{FILLING}/submodels/Skills"), ("SubmodelElementCollection", "Dispensing"))),
+                        ("Submodel", f"{FILLING}/submodels/Skills"), ("SubmodelElementCollection", "Filling"))),
                     ExecutionMode=b.ExecutionMode(value="station"),
                     Bindings=b.InputBindings(Binding={
-                        # Dispensing's Volume is the vial's fill volume.
+                        # Filling's Volume is the vial's fill volume.
                         "Binding_0000": b.InputBinding(
                             id_short="Binding_0000",
                             Name=b.Name(value="Volume"),
@@ -78,7 +78,7 @@ def vial_2ml_on_filling_line() -> Process:
                                 ("SubmodelElementCollection", "Filling"),
                                 ("SubmodelElementCollection", "ProductParameters"), ("Property", "FillVolume"))),
                             InputReference=b.InputReference(value=reference(
-                                ("Submodel", f"{FILLING}/submodels/Skills"), ("SubmodelElementCollection", "Dispensing"),
+                                ("Submodel", f"{FILLING}/submodels/Skills"), ("SubmodelElementCollection", "Filling"),
                                 ("SubmodelElementCollection", "Start"), ("Operation", "Start"), ("Property", "Volume"))),
                         ),
                     }),

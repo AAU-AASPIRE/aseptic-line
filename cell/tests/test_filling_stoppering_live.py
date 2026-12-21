@@ -12,7 +12,7 @@ import pytest
 
 from test_module_live import DONE, E, M, S, outputs, ready, running
 
-# Dispensing's parameter after the Volume: InsertPosition (the needle 40 mm down, the planner's 100 - 30 - 35 + 5).
+# Filling's parameter after the Volume: InsertPosition (the needle 40 mm down, the planner's 100 - 30 - 35 + 5).
 PLACE = (40.0,)
 
 
@@ -270,7 +270,7 @@ def test_filling_the_pump_dispenses_on_its_own_and_for_the_volume(filling):
     started = time.monotonic()
     run = ua.start("Skills/Dispense/Start", a, 3.0, 2.0)                    # 3 mL at 2 mL/s
     ua.expect("Skills/Dispense/State", S["Running"], timeout=1)
-    meanwhile = ua.start("Skills/Dispensing/Start", a, 1.0, *PLACE)         # its needle goes down meanwhile
+    meanwhile = ua.start("Skills/Filling/Start", a, 1.0, *PLACE)         # its needle goes down meanwhile
     assert run.result(timeout=4) == [True, 0]
     assert 1.2 <= time.monotonic() - started <= 2.2
     assert (ua.value("Skills/Dispense/Parameters/Volume"), ua.value("Skills/Dispense/Parameters/FlowRate")) == (3.0, 2.0)
@@ -282,19 +282,19 @@ def test_filling_the_volume_decides_how_long_it_dispenses(filling):
     sim, ua = filling
     a = str(uuid.uuid4())
     ready(sim, ua, a)
-    assert ua.call("Skills/Dispensing/Start", a, 20.0, *PLACE)[:2] == [False, E["OutOfRange"]]   # offers 0.5 to 10 mL
-    assert ua.call("Skills/Dispensing/Start", a, 0.1, *PLACE)[:2] == [False, E["OutOfRange"]]
+    assert ua.call("Skills/Filling/Start", a, 20.0, *PLACE)[:2] == [False, E["OutOfRange"]]   # offers 0.5 to 10 mL
+    assert ua.call("Skills/Filling/Start", a, 0.1, *PLACE)[:2] == [False, E["OutOfRange"]]
     took = {}
     for volume in (1.0, 2.5):
-        run = ua.start("Skills/Dispensing/Start", a, volume, *PLACE)
-        ua.expect("Skills/Dispensing/Execute/Dispense/State", S["Running"], timeout=6)
+        run = ua.start("Skills/Filling/Start", a, volume, *PLACE)
+        ua.expect("Skills/Filling/Execute/Dispense/State", S["Running"], timeout=6)
         started = time.monotonic()
-        assert ua.value("Skills/Dispensing/Parameters/Volume") == volume
-        assert ua.value("Skills/Dispensing/Execute/Dispense/Parameters/Volume") == volume
-        ua.expect("Skills/Dispensing/Execute/Home/State", S["Running"], timeout=6)
+        assert ua.value("Skills/Filling/Parameters/Volume") == volume
+        assert ua.value("Skills/Filling/Execute/Dispense/Parameters/Volume") == volume
+        ua.expect("Skills/Filling/Execute/Home/State", S["Running"], timeout=6)
         took[volume] = time.monotonic() - started
         assert run.result(timeout=8)[:2] == [True, 0]
-        ua.expect("Skills/Dispensing/State", S["Succeeded"], timeout=8)
+        ua.expect("Skills/Filling/State", S["Succeeded"], timeout=8)
     assert 0.7 <= took[1.0] <= 1.5 and 2.2 <= took[2.5] <= 3.0, took
     assert settled(sim) == []
 
@@ -303,25 +303,25 @@ def test_filling_dispensing_runs_its_steps_in_order_and_holds_the_needle(filling
     sim, ua = filling
     a = str(uuid.uuid4())
     ready(sim, ua, a)
-    steps = {s: ua.record(f"Skills/Dispensing/Execute/{s}/State") for s in ["NeedleDown", "Dispense", "Home", "Weigh"]}
-    run = ua.start("Skills/Dispensing/Start", a, 1.0, *PLACE)
-    ua.expect("Skills/Dispensing/Execute/Dispense/State", S["Running"], timeout=6)
+    steps = {s: ua.record(f"Skills/Filling/Execute/{s}/State") for s in ["NeedleDown", "Dispense", "Home", "Weigh"]}
+    run = ua.start("Skills/Filling/Start", a, 1.0, *PLACE)
+    ua.expect("Skills/Filling/Execute/Dispense/State", S["Running"], timeout=6)
     assert at(sim, ua, 40.0)                                                # dispensing at the filling position
-    assert ua.value("Skills/Dispensing/Execute/NeedleDown/Parameters/Position") == 40.0
-    assert ua.value("Skills/Dispensing/Execute/NeedleDown/State") in DONE
-    assert ua.value("Skills/Dispensing/Execute/Home/State") == S["Idle"]
-    assert ua.call("Skills/MoveAxis/Start", a, 0.0) == [False, E["Busy"]]   # Dispensing holds the needle
+    assert ua.value("Skills/Filling/Execute/NeedleDown/Parameters/Position") == 40.0
+    assert ua.value("Skills/Filling/Execute/NeedleDown/State") in DONE
+    assert ua.value("Skills/Filling/Execute/Home/State") == S["Idle"]
+    assert ua.call("Skills/MoveAxis/Start", a, 0.0) == [False, E["Busy"]]   # Filling holds the needle
     with pytest.raises(Exception, match="BadInvalidState"):                  # its own Start is still open
-        ua.call("Skills/Dispensing/Start", a, 1.0, *PLACE)
+        ua.call("Skills/Filling/Start", a, 1.0, *PLACE)
     assert run.result(timeout=8) == [True, 0, pytest.approx(2.0)]                       # FillWeight
-    ua.expect("Skills/Dispensing/State", S["Succeeded"], timeout=8)
+    ua.expect("Skills/Filling/State", S["Succeeded"], timeout=8)
     assert all(in_order(h, S["Running"], S["Succeeded"]) for h in steps.values()), steps
-    assert ua.value("Skills/Dispensing/Results/FillWeight") == pytest.approx(2.0)
+    assert ua.value("Skills/Filling/Results/FillWeight") == pytest.approx(2.0)
     assert at(sim, ua, 0.0)
     assert ua.value("Module/State") == M["Execute"]                         # the module stays in Execute
     # The needle is free again, and the skill runs a second time.
-    assert ua.call("Skills/Dispensing/Start", a, 1.0, *PLACE)[:2] == [True, 0]
-    assert ua.value("Skills/Dispensing/State") == S["Succeeded"]
+    assert ua.call("Skills/Filling/Start", a, 1.0, *PLACE)[:2] == [True, 0]
+    assert ua.value("Skills/Filling/State") == S["Succeeded"]
     assert settled(sim) == []
 
 
@@ -329,16 +329,16 @@ def test_filling_stop_of_dispensing_homes_the_needle(filling):
     sim, ua = filling
     a = str(uuid.uuid4())
     ready(sim, ua, a)
-    states = ua.record("Skills/Dispensing/State")
-    run = ua.start("Skills/Dispensing/Start", a, 1.0, *PLACE)
-    ua.expect("Skills/Dispensing/Execute/Dispense/State", S["Running"], timeout=6)
-    assert ua.call("Skills/Dispensing/Stop", a) == [True, 0]
+    states = ua.record("Skills/Filling/State")
+    run = ua.start("Skills/Filling/Start", a, 1.0, *PLACE)
+    ua.expect("Skills/Filling/Execute/Dispense/State", S["Running"], timeout=6)
+    assert ua.call("Skills/Filling/Stop", a) == [True, 0]
     assert run.result(timeout=6)[:2] == [True, E["Interrupted"]]
-    ua.expect("Skills/Dispensing/State", S["Failed"], timeout=6)
-    assert ua.value("Skills/Dispensing/ErrorID") == E["Interrupted"]
+    ua.expect("Skills/Filling/State", S["Failed"], timeout=6)
+    assert ua.value("Skills/Filling/ErrorID") == E["Interrupted"]
     assert in_order(states, S["Running"], S["Stopping"], S["Failed"]), states
-    assert ua.value("Skills/Dispensing/Execute/Dispense/ErrorID") == E["Interrupted"]
-    assert ua.value("Skills/Dispensing/Stopping/Home/State") in DONE
+    assert ua.value("Skills/Filling/Execute/Dispense/ErrorID") == E["Interrupted"]
+    assert ua.value("Skills/Filling/Stopping/Home/State") in DONE
     assert ua.value(f"{AXIS}/AtHome") is True and sim.position("LinearAxis") == 0.0
     assert ua.value("Module/State") == M["Execute"]
     assert ua.call("Skills/MoveAxis/Start", a, 20.0) == [True, 0]           # the needle was released
@@ -350,32 +350,32 @@ def test_filling_abort_switches_off_and_the_module_recovers(filling):
     sim, ua = filling
     a = str(uuid.uuid4())
     ready(sim, ua, a)
-    run = ua.start("Skills/Dispensing/Start", a, 1.0, *PLACE)
-    ua.expect("Skills/Dispensing/Execute/NeedleDown/State", S["Running"], timeout=6)   # after the tare
+    run = ua.start("Skills/Filling/Start", a, 1.0, *PLACE)
+    ua.expect("Skills/Filling/Execute/NeedleDown/State", S["Running"], timeout=6)   # after the tare
     time.sleep(0.8)                                                          # the needle is on its way down
     assert sim.outputs_on() != []
     assert ua.call("Module/Abort", a) == [True, 0]
     assert run.result(timeout=3)[:2] == [True, E["Interrupted"]]
     ua.expect("Module/State", M["Aborted"])
-    ua.expect("Skills/Dispensing/State", S["Aborted"])
-    ua.expect("Skills/Dispensing/Execute/NeedleDown/State", S["Aborted"])
+    ua.expect("Skills/Filling/State", S["Aborted"])
+    ua.expect("Skills/Filling/Execute/NeedleDown/State", S["Aborted"])
     assert settled(sim) == []
     stopped = sim.position("LinearAxis")
     assert 5.0 < stopped < 35.0                                              # stopped where it was
     ua.expect(f"{AXIS}/Moving", False)
     assert ua.value(f"{AXIS}/ActualPosition") == pytest.approx(stopped, abs=2.0)
-    assert ua.call("Skills/Dispensing/Start", a, 1.0, *PLACE)[:2] == [False, E["NotReady"]]
+    assert ua.call("Skills/Filling/Start", a, 1.0, *PLACE)[:2] == [False, E["NotReady"]]
     # Clear, reset (the needle goes home) and run again.
     assert ua.call("Module/Clear", a) == [True, 0]
     ua.expect("Module/State", M["Stopped"])
-    ua.expect("Skills/Dispensing/State", S["Idle"])
+    ua.expect("Skills/Filling/State", S["Idle"])
     assert ua.call("Module/Reset", a) == [True, 0]
     ua.expect("Module/State", M["Idle"], timeout=10)
     assert ua.value(f"{AXIS}/AtHome") is True
     assert ua.call("Module/Start", a) == [True, 0]
     ua.expect("Module/State", M["Execute"])
-    assert ua.call("Skills/Dispensing/Start", a, 1.0, *PLACE)[:2] == [True, 0]
-    assert ua.value("Skills/Dispensing/State") == S["Succeeded"]
+    assert ua.call("Skills/Filling/Start", a, 1.0, *PLACE)[:2] == [True, 0]
+    assert ua.value("Skills/Filling/State") == S["Succeeded"]
 
 
 @pytest.mark.parametrize("filling", [{"Home.Timeout": "T#3s"}], indirect=True)

@@ -3,9 +3,9 @@
 The cartridge's recipe (``products/cartridge_3ml.py``) says what is done to it, in which order, and
 what each process requires. This AAS binds that recipe to the filling line: per step, which module
 carries it out, with which skill, and what each input of the skill is handed. Only filling hands
-anything: the Dispensing skill's Volume is the cartridge's FillVolume.
+anything: the Filling skill's Volume is the cartridge's FillVolume.
 
-    Filling     -> FillingModule.Dispensing     Volume <- Filling.FillVolume (3 mL)
+    Filling     -> FillingModule.Filling     Volume <- Filling.FillVolume (3 mL)
     Stoppering  -> StopperingModule.Stoppering
     Inspection  -> InspectionModule.Inspection
 
@@ -69,10 +69,10 @@ def cartridge_3ml_on_filling_line() -> Process:
                         ("Submodel", RECIPE), ("SubmodelElementCollection", "Steps"), ("SubmodelElementCollection", "Step_0000"))),
                     Resource=b.Resource(value=reference(("AssetAdministrationShell", FILLING))),
                     Skill=b.BoundSkill(value=reference(
-                        ("Submodel", f"{FILLING}/submodels/Skills"), ("SubmodelElementCollection", "Dispensing"))),
+                        ("Submodel", f"{FILLING}/submodels/Skills"), ("SubmodelElementCollection", "Filling"))),
                     ExecutionMode=b.ExecutionMode(value="station"),
                     Bindings=b.InputBindings(Binding={
-                        # Dispensing's Volume is the cartridge's fill volume.
+                        # Filling's Volume is the cartridge's fill volume.
                         "Binding_0000": b.InputBinding(
                             id_short="Binding_0000",
                             Name=b.Name(value="Volume"),
@@ -81,7 +81,7 @@ def cartridge_3ml_on_filling_line() -> Process:
                                 ("SubmodelElementCollection", "Filling"),
                                 ("SubmodelElementCollection", "ProductParameters"), ("Property", "FillVolume"))),
                             InputReference=b.InputReference(value=reference(
-                                ("Submodel", f"{FILLING}/submodels/Skills"), ("SubmodelElementCollection", "Dispensing"),
+                                ("Submodel", f"{FILLING}/submodels/Skills"), ("SubmodelElementCollection", "Filling"),
                                 ("SubmodelElementCollection", "Start"), ("Operation", "Start"), ("Property", "Volume"))),
                         ),
                     }),

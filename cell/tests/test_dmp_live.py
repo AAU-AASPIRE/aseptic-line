@@ -204,20 +204,20 @@ def test_a_skill_of_the_aas_runs_on_the_module_and_its_values_reach_the_database
         # Refused by the module, and said so: someone else's session.
         # Volume, then where the needle goes in (InsertPosition, the planner's).
         place = dict(InsertPosition=40.0)
-        assert invoke(env, "Dispensing.Start.Start", Session="someone else", Volume=1.5, **place) == {"Accepted": "false", "ErrorID": "5"}
+        assert invoke(env, "Filling.Start.Start", Session="someone else", Volume=1.5, **place) == {"Accepted": "false", "ErrorID": "5"}
         # Answered when the run has ended (an action, D9), with its results.
-        answer = invoke(env, "Dispensing.Start.Start", Session=session, Volume=1.5, **place)
+        answer = invoke(env, "Filling.Start.Start", Session=session, Volume=1.5, **place)
         assert {k: answer[k] for k in ("Accepted", "ErrorID")} == {"Accepted": "true", "ErrorID": "0"}, answer
         assert float(answer["FillWeight"]) > 0 and "ContentVolume" not in answer, answer
-        assert ua.value("Skills/Dispensing/State") == SKILL_STATES["Succeeded"]
+        assert ua.value("Skills/Filling/State") == SKILL_STATES["Succeeded"]
 
         # The rows: the module's state and occupation, the skill's run with its parameter and result.
         until(lambda: _check(latest("FillingModuleAAS", "state_module", started), PackMLState=STATES["Execute"], OccupationState=1))
         def done():
-            found = _check(latest("FillingModuleAAS", "state_dispensing", started), Dispensing_Parameter_Volume=1.5)
+            found = _check(latest("FillingModuleAAS", "state_filling", started), Filling_Parameter_Volume=1.5)
             # Each value is a monitored item of its own, each change a row: the result may come a row later.
-            assert found["Dispensing_State"] in (SKILL_STATES["Succeeded"], SKILL_STATES["Idle"]), found
-            assert found["Dispensing_Result_FillWeight"] > 0 and found["Dispensing_ErrorID"] == 0, found
+            assert found["Filling_State"] in (SKILL_STATES["Succeeded"], SKILL_STATES["Idle"]), found
+            assert found["Filling_Result_FillWeight"] > 0 and found["Filling_ErrorID"] == 0, found
             return found
         until(done)
 

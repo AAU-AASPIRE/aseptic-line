@@ -7,14 +7,14 @@ docs/next-steps.md).
 
 On the filling module (pc target), from its AAS:
 
-  plug        the module as delivered: verify the program against its AAS, operate it (Dispensing)
-  value       a step's constant changed in the AAS (Dispensing's FlowRate 1.0 -> 2.0)
+  plug        the module as delivered: verify the program against its AAS, operate it (Filling)
+  value       a step's constant changed in the AAS (Filling's FlowRate 1.0 -> 2.0)
   written     a new skill written in the AAS, as the skill editor saves it: BottomUpFilling, which the
               prefilled syringe needs (the needle starts deep in the barrel and rises while the pump
               doses: a parallel block of the axis and the pump)
   planned     a new skill planned from the AAS (modplan: Filling 2.0 mL with its weight)
   changeover  the line changed over to the prefilled syringe, the filling and the stoppering module
-              at once: BottomUpFilling created on the filling module while its last Dispensing runs,
+              at once: BottomUpFilling created on the filling module while its last Filling runs,
               the stoppering module's HeadDown at 52.0 mm for the syringe's plunger stopper (a value:
               that module Idle meanwhile)
 
@@ -91,9 +91,9 @@ def delivered(spec: Path = FILLING, target: str = "pc") -> tuple[dict, list[dict
 
 # The changes, in the AAS ----------------------------------------------------------------------------
 
-def with_value(module: dict, skill: str = "Dispensing", step: str = "Dispense", name: str = "FlowRate",
+def with_value(module: dict, skill: str = "Filling", step: str = "Dispense", name: str = "FlowRate",
                value: float = 2.0) -> dict:
-    """A step's constant changed: by default Dispensing's step Dispense at FlowRate 2.0 instead of 1.0."""
+    """A step's constant changed: by default Filling's step Dispense at FlowRate 2.0 instead of 1.0."""
     module = copy.deepcopy(module)
     steps = at(submodel(module, "Skills"), skill, "Start", "Steps")
     found = next(s for s in children(steps) if at(s, "NodeId")["value"] == step)
@@ -247,7 +247,7 @@ def plug(bench: Bench, module: dict, components: list[dict]) -> dict:
     verify = time.perf_counter() - started
     assert found.differences.empty, found.differences.lines()
     bench.execute()
-    ran = bench.run("Dispensing", 1.0)
+    ran = bench.run("Filling", 1.0)
     bench.stop()
     return {"verify_s": verify, "first_run_s": ran}
 
@@ -261,7 +261,7 @@ def change(bench: Bench, scenario: str, module: dict, components: list[dict]) ->
         wanted = with_written(module, components)
     else:
         wanted, plan_s = with_planned(module, components)
-    name = {"value": "Dispensing", "written": WRITTEN, "planned": "PlannedFilling"}[scenario]
+    name = {"value": "Filling", "written": WRITTEN, "planned": "PlannedFilling"}[scenario]
 
     # Online.
     bench.start(bench.boot())
@@ -270,8 +270,8 @@ def change(bench: Bench, scenario: str, module: dict, components: list[dict]) ->
         bench.idle()                                   # values are written while the module is Idle
         down_started = time.perf_counter()
     else:
-        run = bench.ua.start("Skills/Dispensing/Start", SESSION, 1.0)          # a run goes on meanwhile
-        bench.ua.expect("Skills/Dispensing/State", SKILL_STATES["Running"], timeout=5)
+        run = bench.ua.start("Skills/Filling/Start", SESSION, 1.0)          # a run goes on meanwhile
+        bench.ua.expect("Skills/Filling/State", SKILL_STATES["Running"], timeout=5)
     started = time.perf_counter()
     done, after = reconfigure(bench.client, bench.host, bench.port, wanted, components)
     change_s = time.perf_counter() - started
@@ -284,7 +284,7 @@ def change(bench: Bench, scenario: str, module: dict, components: list[dict]) ->
         down_s, kept = time.perf_counter() - down_started, False
     else:
         assert run.result(timeout=60)[:2] == [True, 0]
-        bench.ua.expect("Skills/Dispensing/State", SKILL_STATES["Succeeded"], timeout=60)
+        bench.ua.expect("Skills/Filling/State", SKILL_STATES["Succeeded"], timeout=60)
         down_s, kept = 0.0, True
     args = (1.0,) if scenario != "planned" else ()
     ran = bench.run(name, *args)
@@ -298,8 +298,8 @@ def change(bench: Bench, scenario: str, module: dict, components: list[dict]) ->
     if scenario == "value":
         changed = load(FILLING)
         composites = dict(changed.composites)
-        dispensing = composites["Dispensing"].model_copy(deep=True)
-        changed = changed.model_copy(update={"composites": {**composites, "Dispensing": _with_bound(dispensing, "Dispense", "FlowRate", 2.0)}})
+        dispensing = composites["Filling"].model_copy(deep=True)
+        changed = changed.model_copy(update={"composites": {**composites, "Filling": _with_bound(dispensing, "Dispense", "FlowRate", 2.0)}})
     else:
         changed = load(FILLING)
         changed = changed.model_copy(update={"composites": {**changed.composites, name: spec.composites[name]}})
@@ -335,13 +335,13 @@ def changeover(filling: Bench, stoppering: Bench, delivered_aas: dict) -> dict:
     f_wanted = with_written(fm, fc)
     s_wanted = with_value(sm, "Stoppering", "HeadDown", "Position", STOPPER_DEPTH)
 
-    # Online: the filling module's last Dispensing of the batch runs on; the stoppering module is
+    # Online: the filling module's last Filling of the batch runs on; the stoppering module is
     # stopped for its value (the guard) and started again.
     for bench in (filling, stoppering):
         bench.start(bench.boot())
         bench.execute()
-    run = filling.ua.start("Skills/Dispensing/Start", SESSION, 1.0)
-    filling.ua.expect("Skills/Dispensing/State", SKILL_STATES["Running"], timeout=5)
+    run = filling.ua.start("Skills/Filling/Start", SESSION, 1.0)
+    filling.ua.expect("Skills/Filling/State", SKILL_STATES["Running"], timeout=5)
     started = time.perf_counter()
     f_done, f_after = reconfigure(filling.client, filling.host, filling.port, f_wanted, fc)
     stoppering.idle()
@@ -356,7 +356,7 @@ def changeover(filling: Bench, stoppering: Bench, delivered_aas: dict) -> dict:
     assert read(stoppering.client, stoppering.host, stoppering.port, s_wanted, scs).differences.empty
     verify_s = time.perf_counter() - started
     assert run.result(timeout=60)[:2] == [True, 0]
-    filling.ua.expect("Skills/Dispensing/State", SKILL_STATES["Succeeded"], timeout=60)
+    filling.ua.expect("Skills/Filling/State", SKILL_STATES["Succeeded"], timeout=60)
     ran = {"filling_s": filling.run(WRITTEN, 1.0), "stoppering_s": stoppering.run("Stoppering")}
     for bench in (filling, stoppering):
         bench.stop()

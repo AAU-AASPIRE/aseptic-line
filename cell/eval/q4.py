@@ -53,11 +53,11 @@ RESULTS = sc.RESULTS
 
 # Q4a: the skills and the products they are written for (volume given to the skill's parameter).
 SKILLS = {
-    "Dispensing": ("Volume", Product("vial 2R", 1.0)),
+    "Filling": ("Volume", Product("vial 2R", 1.0)),
     "DoubleDose": ("Dose", Product("vial 2R", 1.0)),        # two doses of 0.5 mL
     "BottomUpFilling": ("Volume", Product("syringe 1 mL", 1.0)),
 }
-GIVEN = {"Dispensing": {"Volume": 1.0}, "DoubleDose": {"Dose": 0.5}, "BottomUpFilling": {"Volume": 1.0}}
+GIVEN = {"Filling": {"Volume": 1.0}, "DoubleDose": {"Dose": 0.5}, "BottomUpFilling": {"Volume": 1.0}}
 INSERTED = [("Home", {}), ("Tare", {}), ("Weigh", {}), ("MoveAxis", {"Position": 0.0}), ("MoveAxis", {"Position": 20.0}),
             ("MoveAxis", {"Position": 40.0}), ("MoveAxis", {"Position": 58.0}),
             ("Dispense", {"Volume": 1.0, "FlowRate": 1.0})]
@@ -99,7 +99,7 @@ def raw_spec() -> dict:
 
 def originals() -> dict[str, Composite]:
     spec = ModuleSpec.model_validate(raw_spec())
-    return {"Dispensing": spec.composites["Dispensing"], "DoubleDose": Composite(**DOUBLE_DOSE),
+    return {"Filling": spec.composites["Filling"], "DoubleDose": Composite(**DOUBLE_DOSE),
             "BottomUpFilling": sc.BOTTOM_UP}
 
 
@@ -366,7 +366,7 @@ def variant_spec(variant: str) -> tuple[dict, Composite, Hardware]:
     """The module spec of a variant, its BottomUpFilling (described, not built) and its hardware."""
     spec = raw_spec()
     bottom = dump(sc.BOTTOM_UP)
-    disp = spec["composites"]["Dispensing"]
+    disp = spec["composites"]["Filling"]
     if variant == "no scale":
         del spec["equipment"]["Scale"], spec["skills"]["Tare"], spec["skills"]["Weigh"]
         disp["execute"] = [s for s in disp["execute"] if s != "Weigh"]
@@ -509,7 +509,7 @@ def q4b() -> list[dict]:
         module, components = aas(spec, "pc")
         module = capabilities(described_skill(module, components, "BottomUpFilling", bottom), components)
         domain = read(module, components)
-        built = {"Dispensing": spec.composites["Dispensing"]}
+        built = {"Filling": spec.composites["Filling"]}
         for container, volumes in VOLUMES.items():
             for volume in volumes:
                 for weight in (True, False):
