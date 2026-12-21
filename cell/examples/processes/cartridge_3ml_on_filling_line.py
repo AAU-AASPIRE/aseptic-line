@@ -25,15 +25,15 @@ from aas_model.product_template import plan_id
 from aas_model.submodel_templates.process import bindings as b, process_information as pi, validation as v
 from aas_pydantic import Key, ModelReference
 
-AAS_ID = f"{BASE_URL}/aas/Cartridge3mLOnFillingLineAAS"
+AAS_ID = f"{BASE_URL}/aas/Cartridge3mLOnFillingLine"
 ASSET_ID = f"{BASE_URL}/assets/Cartridge3mLOnFillingLine"
-PRODUCT = f"{BASE_URL}/aas/Cartridge3mLAAS"
-LINE = f"{BASE_URL}/aas/FillingLineAAS"
+PRODUCT = f"{BASE_URL}/aas/Cartridge3mL"
+LINE = f"{BASE_URL}/aas/FillingLine"
 RECIPE = plan_id(PRODUCT)                       # the product's Production Sequence
 PROCESSES = f"{PRODUCT}/submodels/ProcessParameters"
-FILLING = f"{BASE_URL}/aas/FillingModuleAAS"
-STOPPERING = f"{BASE_URL}/aas/StopperingModuleAAS"
-INSPECTION = f"{BASE_URL}/aas/InspectionModuleAAS"
+FILLING = f"{BASE_URL}/aas/FillingModule"
+STOPPERING = f"{BASE_URL}/aas/StopperingModule"
+INSPECTION = f"{BASE_URL}/aas/InspectionModule"
 
 
 def reference(*keys: tuple[str, str]) -> ModelReference:
@@ -43,7 +43,7 @@ def reference(*keys: tuple[str, str]) -> ModelReference:
 
 def cartridge_3ml_on_filling_line() -> Process:
     return Process(
-        id_short="Cartridge3mLOnFillingLineAAS", id=AAS_ID,
+        id_short="Cartridge3mLOnFillingLine", id=AAS_ID,
         description="The process of the cartridge of 3 mL on the filling line: its recipe bound to the line's modules",
         display_name={"en": "Cartridge 3 mL on the filling line"},
         specific_asset_ids={"product": f"{BASE_URL}/assets/Cartridge3mL", "line": f"{BASE_URL}/assets/FillingLine"},

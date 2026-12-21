@@ -27,15 +27,15 @@ from aas_pydantic import Key, ModelReference
 import battery_module
 import battery_pack
 
-AAS_ID = f"{BASE_URL}/aas/BatteryPackOnDisassemblyCellAAS"
+AAS_ID = f"{BASE_URL}/aas/BatteryPackOnDisassemblyCell"
 ASSET_ID = f"{BASE_URL}/assets/BatteryPackOnDisassemblyCell"
 PRODUCT = battery_pack.AAS_ID
-LINE = f"{BASE_URL}/aas/DisassemblyCellAAS"
+LINE = f"{BASE_URL}/aas/DisassemblyCell"
 RECIPE = battery_pack.DISASSEMBLY
 PROCESSES = battery_pack.PROCESSES
-UNSCREWING = f"{BASE_URL}/aas/UnscrewingStationAAS"
-HANDLING = f"{BASE_URL}/aas/HandlingStationAAS"
-TESTING = f"{BASE_URL}/aas/TestStationAAS"
+UNSCREWING = f"{BASE_URL}/aas/UnscrewingStation"
+HANDLING = f"{BASE_URL}/aas/HandlingStation"
+TESTING = f"{BASE_URL}/aas/TestStation"
 
 
 def reference(*keys: tuple[str, str]) -> ModelReference:
@@ -102,7 +102,7 @@ def module_bindings(n: int) -> dict[str, b.ProcessStepBinding]:
 
 def battery_pack_on_disassembly_cell() -> Process:
     return Process(
-        id_short="BatteryPackOnDisassemblyCellAAS", id=AAS_ID,
+        id_short="BatteryPackOnDisassemblyCell", id=AAS_ID,
         description="The battery pack in the simulated disassembly cell: its Disassembly sequence bound to the stations",
         display_name={"en": "Battery pack in the disassembly cell"},
         specific_asset_ids={"product": battery_pack.ASSET_ID, "line": f"{BASE_URL}/assets/DisassemblyCell"},

@@ -52,8 +52,8 @@ from modsync.sources import load                                              # 
 RESULTS = Path(__file__).parent / "results"
 UI = Path(__file__).parent / "ui" / "effort-ui.cjs"
 WEB = ROOT.parent / "basyx-aas-web-ui" / "aas-web-ui"
-SHELL = "FillingModuleAAS"
-RECONFIGURE = "python -m modsync reconfigure http://localhost:8081 --shell FillingModuleAAS"
+SHELL = "FillingModule"
+RECONFIGURE = "python -m modsync reconfigure http://localhost:8081 --shell FillingModule"
 
 # The tasks: what is changed, the targets ------------------------------------------------------------
 

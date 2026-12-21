@@ -41,7 +41,7 @@ SEQ = f"{BASE_URL}/ProductionSequence"
 
 def ids(n: int) -> dict[str, str]:
     """The ids of module ``n``: its AAS, asset and submodels."""
-    aas = f"{BASE_URL}/aas/BatteryModule{n}AAS"
+    aas = f"{BASE_URL}/aas/BatteryModule{n}"
     return {"aas": aas, "asset": f"{BASE_URL}/assets/BatteryModule/SN-0042-{n}",
             "processes": f"{aas}/submodels/ProcessParameters", "bill": f"{aas}/submodels/HierarchicalStructures",
             "capabilities": f"{aas}/submodels/CapabilityDescription", "disassembly": f"{plan_id(aas)}/Disassembly"}
@@ -85,7 +85,7 @@ def order(k: int) -> m.Property:
 def battery_module(n: int) -> Product:
     i = ids(n)
     return Product(
-        id_short=f"BatteryModule{n}AAS", id=i["aas"],
+        id_short=f"BatteryModule{n}", id=i["aas"],
         description=f"Battery module {n} of pack SN-0042: twelve cells under a clipped lid",
         display_name={"en": f"Battery module {n}"},
 

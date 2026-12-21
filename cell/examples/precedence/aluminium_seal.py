@@ -10,13 +10,13 @@ from aas_pydantic.submodel_templates.nameplate import (
     NationalCode, OrderCodeOfManufacturer, Street, URIOfTheProduct, YearOfConstruction, Zipcode,
 )
 
-AAS_ID = f"{BASE_URL}/aas/AluminiumSealAAS"
+AAS_ID = f"{BASE_URL}/aas/AluminiumSeal"
 ASSET_ID = f"{BASE_URL}/assets/AluminiumSeal13mm"
 
 
 def aluminium_seal() -> Product:
     return Product(
-        id_short="AluminiumSealAAS", id=AAS_ID,
+        id_short="AluminiumSeal", id=AAS_ID,
         description="A 13 mm aluminium crimp seal",
         display_name={"en": "Aluminium seal 13 mm"},
         nameplate=Nameplate(

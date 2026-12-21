@@ -1,5 +1,5 @@
 """A product for showing Match and plan: the example line's syringe, filled from the bottom, under ids of
-its own (PrefilledSyringe1mLBottomUpAAS), next to the example line on an AAS server.
+its own (PrefilledSyringe1mLBottomUp), next to the example line on an AAS server.
 
     python cell/examples/example_line.py --out <folder> --publish <AAS server>
     python cell/examples/bottom_up_syringe.py <folder> <AAS server>
@@ -26,8 +26,8 @@ def b64(text):
     return base64.urlsafe_b64encode(text.encode()).decode().rstrip("=")
 
 
-text = open(f"{FOLDER}/{OLD}AAS.json", encoding="utf-8").read()
-old_id, new_id = f"https://smartproductionlab.aau.dk/aas/{OLD}AAS", f"https://smartproductionlab.aau.dk/aas/{NEW}AAS"
+text = open(f"{FOLDER}/{OLD}.json", encoding="utf-8").read()
+old_id, new_id = f"https://smartproductionlab.aau.dk/aas/{OLD}", f"https://smartproductionlab.aau.dk/aas/{NEW}"
 assert b64(old_id) in text, "the process plan's id is not the base64 of the product's"
 text = text.replace(b64(old_id), b64(new_id)).replace(OLD, NEW)
 env = json.loads(text)
@@ -84,6 +84,6 @@ for name, value in (("InnerDiameter", "6.35"), ("InnerBottomHeight", "11.0"), ("
     made["value"] = value
     in_mm(made)
     parameters["value"].append(made)
-json.dump(env, open(f"{FOLDER}/{NEW}AAS.json", "w", encoding="utf-8"), indent=1)
+json.dump(env, open(f"{FOLDER}/{NEW}.json", "w", encoding="utf-8"), indent=1)
 done = AasServer(REPO).publish(env)
-print(f"{NEW}AAS: {sum(d.startswith('POST') for d in done)} created, {sum(d.startswith('PUT') for d in done)} replaced")
+print(f"{NEW}: {sum(d.startswith('POST') for d in done)} created, {sum(d.startswith('PUT') for d in done)} replaced")

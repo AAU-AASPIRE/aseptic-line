@@ -11,13 +11,13 @@ from aas_pydantic.submodel_templates.nameplate import (
     NationalCode, OrderCodeOfManufacturer, Street, URIOfTheProduct, YearOfConstruction, Zipcode,
 )
 
-AAS_ID = f"{BASE_URL}/aas/CellAAS"
+AAS_ID = f"{BASE_URL}/aas/Cell"
 ASSET_ID = f"{BASE_URL}/assets/Cell/Prismatic60Ah"
 
 
 def battery_cell() -> Product:
     return Product(
-        id_short="CellAAS", id=AAS_ID,
+        id_short="Cell", id=AAS_ID,
         description="A prismatic lithium-ion cell, 60 Ah: the part the battery modules hold twelve of",
         display_name={"en": "Prismatic cell 60 Ah"},
         nameplate=Nameplate(

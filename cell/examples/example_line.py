@@ -87,9 +87,9 @@ POINTS = {"Infeed": Point(meaning="PlacePoint", location=Location(x=60.0, y=180.
                            description="Where the unloading robot picks a vial from a shuttle")}
 # The stations a shuttle stops at on its way through the line, in order, each a point of the line or
 # a module's transfer point (planar-controller/tests/line_scenario.py names them so): (AAS, coordinate).
-STATIONS = {"Infeed": (f"{LINE}AAS", "Infeed"), "Filling": ("FillingModuleAAS", "Transfer"),
-            "Stoppering": ("StopperingModuleAAS", "Transfer"), "Capping": ("CappingModuleAAS", "Transfer"),
-            "Outfeed": (f"{LINE}AAS", "Outfeed")}
+STATIONS = {"Infeed": (LINE, "Infeed"), "Filling": ("FillingModule", "Transfer"),
+            "Stoppering": ("StopperingModule", "Transfer"), "Capping": ("CappingModule", "Transfer"),
+            "Outfeed": (LINE, "Outfeed")}
 
 
 @functools.lru_cache(maxsize=None)
@@ -152,7 +152,7 @@ def line_profile(resources: dict[str, dict]) -> dict:
     base = profiles.coordinate_ref(table_base()[1], table_base()[0])
     points = {name: profiles.coordinate(name, point.meaning, point.location, base, description=point.description)
               for name, point in POINTS.items()}
-    system = model.ProductionSystem(id_short=f"{LINE}AAS", id=f"{BASE_URL}/aas/{LINE}AAS", asset_type=f"{model.RESOURCE}/System",
+    system = model.ProductionSystem(id_short=LINE, id=f"{BASE_URL}/aas/{LINE}", asset_type=f"{model.RESOURCE}/System",
                                  description="The line a vial passes: loading, filling, stoppering, capping, inspection, unloading")
     system.hierarchical_structures = model.LocatedStructures(
         id_short="HierarchicalStructures", ArcheType=ArcheType(value="OneDown"),
@@ -173,7 +173,7 @@ def stations(envs: list[dict]) -> dict[str, tuple[float, float, float]]:
     controller drives to."""
     found = {}
     for name, point in STATIONS.items():
-        pose = relative(envs, (f"{TABLE}AAS", "TableBase"), point)
+        pose = relative(envs, (TABLE, "TableBase"), point)
         x, y, _ = pose.position
         rz = (pose.heading + 180.0) % 360.0 - 180.0                       # in [-180, 180)
         found[name] = tuple(round(v, 3) + 0.0 for v in (x, y, rz))         # + 0.0: no -0.0
@@ -181,7 +181,7 @@ def stations(envs: list[dict]) -> dict[str, tuple[float, float, float]]:
 
 
 def asset_id(asset) -> str:
-    """The asset of a product or a process: ``<base>/assets/<idShort without AAS>``."""
+    """The asset of a product or a process: ``<base>/assets/<idShort>``."""
     return f"{BASE_URL}/assets/{asset.id_short.removesuffix('AAS')}"
 
 

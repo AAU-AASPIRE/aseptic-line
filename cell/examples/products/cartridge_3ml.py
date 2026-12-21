@@ -28,7 +28,7 @@ from aas_pydantic.submodel_templates.nameplate import (
     NationalCode, OrderCodeOfManufacturer, Street, URIOfTheProduct, YearOfConstruction, Zipcode,
 )
 
-AAS_ID = f"{BASE_URL}/aas/Cartridge3mLAAS"
+AAS_ID = f"{BASE_URL}/aas/Cartridge3mL"
 ASSET_ID = f"{BASE_URL}/assets/Cartridge3mL"
 PROCESSES = f"{AAS_ID}/submodels/ProcessParameters"
 BILL = f"{AAS_ID}/submodels/HierarchicalStructures"
@@ -51,7 +51,7 @@ def unit(symbol: str) -> list[Qualifier]:
 
 def cartridge_3ml() -> Product:
     return Product(
-        id_short="Cartridge3mLAAS", id=AAS_ID,
+        id_short="Cartridge3mL", id=AAS_ID,
         description="A cartridge of 3 mL, filled, stoppered and inspected",
         display_name={"en": "Cartridge 3 mL"},
 

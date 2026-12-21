@@ -8,7 +8,7 @@ project: FillingModule
 package: filling
 opcua_root: /Objects/Filling
 modbus: {host: 127.0.0.1, port: 1502, unit: 1, poll_ms: 10}   # 4diac/tools/module_sim.py
-aas: {derived_from: FillingStation}   # its AAS: of aas-model's Type AAS FillingStation (asset type its class)
+aas: {derived_from: FillingModule}   # its AAS: of aas-model's Type AAS FillingModule (asset type its class)
 
 targets:
   pc: {host: localhost, io: modbus}

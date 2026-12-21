@@ -22,7 +22,7 @@ const [task, route, out, shots] = process.argv.slice(2)
 const repo = process.env.EFFORT_REPO ?? 'http://localhost:18081'
 const service = process.env.EFFORT_SERVICE ?? 'http://127.0.0.1:18090'
 const ui = process.env.EFFORT_UI ?? 'http://127.0.0.1:4173'
-const moduleId = process.env.EFFORT_MODULE ?? 'https://smartproductionlab.aau.dk/aas/FillingModuleAAS'
+const moduleId = process.env.EFFORT_MODULE ?? 'https://smartproductionlab.aau.dk/aas/FillingModule'
 const b64 = text => Buffer.from(text).toString('base64url')
 
 const tally = { pointer: 0, typed: 0, keys: 0, keystrokes: 0, log: [] }
