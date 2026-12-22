@@ -32,9 +32,9 @@ equipment:
     outputs:
       # ENA+ high switches the TB6600 off: the motor is on while the line is low.
       Enable: {modbus: c0, gpio: {line: 17, active_low: true}}     # Pi pin 11
-      # Pi pin 13, DIR, inverted since 13 Nov as the filling module's: Up (homing) and Down name the way
-      # towards and away from the switch, now at the other end of the stage.
-      Down:   {modbus: c1, gpio: {line: 27, active_low: true}}
+      # Pi pin 13, DIR, not inverted, unlike the other modules: homed at the bench on 22 Dec 2026, where the
+      # inverted line drove the head down, away from the switch. Up (homing) drives it low, Down high.
+      Down:   {modbus: c1, gpio: {line: 27}}
       # PUL: PWM0 on GPIO18 (Pi pin 12; channel 2 on a Pi 5), one step per period, 2 kHz as the filling
       # module's and as the Pi's program of 19 Nov ran it; 50 % duty while it moves.
       Step:   {type: LREAL, modbus: h0, pwm: {channel: 0, period_ns: 500000}, gain: 655.35,
