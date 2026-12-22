@@ -138,7 +138,7 @@ def table_base() -> tuple[str, str]:
 def line_profile(resources: dict[str, dict]) -> dict:
     """The profile of the line: a system made of its modules, each found by its asset id, and the
     coordinates of its own points, relative to the table's base."""
-    asset = lambda name: f"{BASE_URL}/assets/{name}"                                       # noqa: E731
+    asset = lambda name: f"{BASE_URL}/aas/{name}"                                          # noqa: E731
     node = lambda found, about: model.LocatedNode(                                          # noqa: E731
         entity_type="SelfManagedEntity", global_asset_id=found, description=about)
     nodes = {name: node(asset(name), f"{name}: not described yet") for name in BEFORE}

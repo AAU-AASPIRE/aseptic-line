@@ -48,7 +48,7 @@ def vial_2ml_on_filling_line() -> Process:
         id_short="Vial2mLOnFillingLine", id=AAS_ID,
         description="The process of the 2 mL vial on the filling line: its recipe bound to the line's modules",
         display_name={"en": "Vial 2 mL on the filling line"},
-        specific_asset_ids={"product": f"{BASE_URL}/assets/Vial2mL", "line": f"{BASE_URL}/assets/FillingLine"},
+        specific_asset_ids={"product": f"{BASE_URL}/assets/Vial2mL", "line": f"{BASE_URL}/aas/FillingLine"},
 
         # ── Process Information: what is bound, and how far ─────────────────────────────────────
         process_information=pi.ProcessInformation(

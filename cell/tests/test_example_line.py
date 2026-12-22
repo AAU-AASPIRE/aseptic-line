@@ -213,7 +213,7 @@ def test_the_process_aas_binds_the_recipe_to_the_resources_by_reference(line, pr
     shell = plan_check.shell_of(process)
     assert shell["assetInformation"]["assetKind"] == "Type"
     assert {a["name"]: a["value"] for a in shell["assetInformation"]["specificAssetIds"]} == {
-        "product": f"{BASE}/assets/Vial2mL", "line": f"{BASE}/assets/FillingLine"}
+        "product": f"{BASE}/assets/Vial2mL", "line": f"{BASE}/aas/FillingLine"}
     assert [s["idShort"] for s in process["submodels"]] == ["ProcessInformation", "Bindings", "Validation"]
     information, bindings, validation = process["submodels"]
     assert resolve(envs, at(information, "Recipe")["value"]) is submodel(products["Vial2mL"], "ProductionSequence")

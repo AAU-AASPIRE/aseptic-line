@@ -46,7 +46,7 @@ def cartridge_3ml_on_filling_line() -> Process:
         id_short="Cartridge3mLOnFillingLine", id=AAS_ID,
         description="The process of the cartridge of 3 mL on the filling line: its recipe bound to the line's modules",
         display_name={"en": "Cartridge 3 mL on the filling line"},
-        specific_asset_ids={"product": f"{BASE_URL}/assets/Cartridge3mL", "line": f"{BASE_URL}/assets/FillingLine"},
+        specific_asset_ids={"product": f"{BASE_URL}/assets/Cartridge3mL", "line": f"{BASE_URL}/aas/FillingLine"},
 
         # ── Process Information: what is bound, and how far ─────────────────────────────────────
         process_information=pi.ProcessInformation(
