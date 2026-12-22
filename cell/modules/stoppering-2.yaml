@@ -3,6 +3,9 @@
 # name, an OPC UA root, a simulator port and a Pi of its own. It keeps the package `stoppering`: its
 # blocks are the first module's, already in FORTE, so it needs no build of its own. Its positions and
 # its servo's range are the first module's until measured.
+# Since 22 Dec 2026 (the user): load, move, insert, home. The servo arm loads the stopper from the magazine
+# (LoadStopper), the head moves down to the approach position (MoveAxis) and on to the press position,
+# pressing the stopper in (InsertStopper: a move that presses); no piston (the station has none in use).
 # Regenerate: python -m modgen
 module: Stoppering2
 project: Stoppering2Module
@@ -46,33 +49,21 @@ equipment:
     location: {x: 300.0, y: 120.0, z: 100.0, rx: 180.0}    # the head at home, over the press point; Z down the stroke
     sim: {stepper: {step: Step, direction: Down, enable: Enable, speed: 12.5, travel: 60.0, start: 15.0,
                     switches: {AtHome: 0.0}}}
-  Piston:
-    kind: StopperingPiston
-    description: Small linear actuator that presses the stopper in, through an L298N (IN1 retract, IN2 extend); no sensors
-    outputs:
-      Retract: {modbus: c2, gpio: 5}                               # pin 29, IN1
-      Extend:  {modbus: c3, gpio: 6}                               # pin 31, IN2
-    commands:
-      Stop: {}
-      Extend: [Extend]
-      Retract: [Retract]
-      # Back in and off: what ends a press, also one that is cut short. The stroke times are
-      # placeholders until the actuator is measured.
-      Back: [{Retract: true, for: 3s}, {}]
-    sim: {axis: {forward: Extend, backward: Retract, travel_s: 3.0, start: 0.0}}
   Arm:
     kind: StopperArm
-    description: Servo arm that loads the stopper, a hobby servo on a 50 Hz PWM channel (0 degrees back, 180 out under the head)
+    description: Servo arm that takes a stopper from the magazine to the head, a hobby servo on a 50 Hz PWM channel (0 degrees back, 180 out under the head)
     outputs:
-      # PWM1 as a Pi 4 numbers it, GPIO19 (Pi pin 35; the Pi 5's channel 3). The program of 19 Nov drove the
-      # Pi 5's channel 1, which reaches no pin there (GPIO13 is not set to PWM). A pulse of 0.5 ms at 0 degrees
-      # to 2.5 ms at 180 (a hobby servo's usual range) of the 20 ms period: raw = 1638.4 + angle * 36.408 of
-      # 65535. Both are assumed until the arm is checked at the bench; the old program's are not known.
+      # PWM1 as a Pi 4 numbers it, GPIO19 (Pi pin 35; the Pi 5's channel 3: pwm[0:3:20000000], as the students'
+      # program of 14 Dec drives it). A pulse of 0.5 ms at 0 degrees to 2.5 ms at 180 (a hobby servo's usual
+      # range) of the 20 ms period: raw = 1638.4 + angle * 36.408 of 65535; assumed until the arm is checked.
       Angle: {type: LREAL, modbus: h1, pwm: {channel: 1, period_ns: 20000000}, gain: 36.408, bias: 1638.4,
               minimum: 0, maximum: 180, unit: deg}
     commands:
       Detach: {}                 # no pulses: the servo holds nothing
       Turn: {Angle: Arg}
+      Back: {Angle: 0.0}
+      # Out to the magazine's stopper and back under the head, 2.5 s each way (the students' program of 14 Dec).
+      Load: [{Angle: 180.0, for: 2500ms}, {Angle: 0.0}]
 
 skills:
   Home:
@@ -90,24 +81,25 @@ skills:
     parameters:
       Position: {unit: mm, minimum: 0.0, maximum: 60.0, default: 0.0, meaning: Position, description: Where to move to}
     timeout: 30s
-  PressStopper:
-    description: Press the stopper in, the piston out for the stroke and back in (open loop, by time)
-    equipment: Piston
-    command: Extend
+  LoadStopper:
+    description: Take a stopper from the magazine to the head with the servo arm, out and back (open loop, by time)
+    equipment: Arm
+    command: Load
     stop: Back
-    after: 3.0
-    # What holds on this module of the Pressing it realizes (the vocabulary says the rest): the
-    # piston presses with the head down on the vial (50 mm, where the program of 19 Nov brought it down),
-    # and the head stays put meanwhile.
+    after: 5.0
+  InsertStopper:
+    # A MoveAxis that presses (the vocabulary: InsertStopper is a MoveAxis realizing Pressing): from the approach
+    # position down to the press position, where the head has pushed the stopper into the container. Its force
+    # and precision are the stage's (an open-loop stepper at 12.5 mm/s): neither measured yet.
+    description: Head from the approach position down to Position, pressing the stopper into the container
+    equipment: LinearAxis
+    move_to: Position
+    parameters:
+      Position: {unit: mm, minimum: 0.0, maximum: 60.0, default: 50.0, meaning: PressPosition, description: How far down the stopper is pressed}
+    timeout: 30s
     capability:
-      values: {PressPosition: {value: 50.0, unit: mm}}
-      precondition: {LinearAxis.Position: "= PressPosition"}
-      invariant: {LinearAxis.Position: unchanged}
-  RetractPiston:
-    description: Piston back in for the stroke (open loop); for a piston left out by an abort
-    equipment: Piston
-    command: Retract
-    after: 3.0
+      values: {ApproachPosition: {value: 40.0, unit: mm}}
+      precondition: {LinearAxis.Position: "= ApproachPosition"}
   TurnArm:
     description: Arm to Angle and wait Settle seconds for it to get there (open loop, a servo reports nothing); it holds the angle afterwards
     equipment: Arm
@@ -122,21 +114,20 @@ skills:
 
 composites:
   Stoppering:
-    description: Arm out with a stopper, head down onto it and the vial, press the stopper in, head up again, arm back
-    # The arm's moves and the head's position as in the Pi's program of 19 Nov (50 mm; 15 s for the arm
-    # each way, its Duration then); the press by the piston as before. The positions are the station's:
-    # constants of the steps, changed by reconfiguration.
+    description: Load a stopper from the magazine, head down to the approach position, insert the stopper, head up again
+    # As the user put it (22 Dec 2026): load, move, insert, home. The approach (40 mm) and press (50 mm, where the
+    # program of 19 Nov brought the head down) positions are placeholders until the station is measured: constants
+    # of the steps, changed by reconfiguration.
     execute:
-      - {TurnArm: {Angle: 180.0, Settle: 15.0}, as: ArmOut}
-      - {MoveAxis: {Position: 50.0}, as: HeadDown}
-      - PressStopper
+      - LoadStopper
+      - {MoveAxis: {Position: 40.0}, as: Approach}
+      - {InsertStopper: {Position: 50.0}}
       - Home                     # up again by homing
-      - {TurnArm: {Angle: 0.0, Settle: 15.0}, as: ArmBack}
     stop: [Home]
 
 procedures:
-  # The piston in before the head moves, the head up before the arm turns.
-  Resetting: [RetractPiston, Home, {TurnArm: {Angle: 0.0, Settle: 2.0}, as: ArmBack}]
+  # The head up before the arm turns.
+  Resetting: [Home, {TurnArm: {Angle: 0.0, Settle: 2.5}, as: ArmBack}]
   Stopping: [Home]
 
 # Where things are (ARSO 0.12, docs/locations-and-layout.md): poses in the module's frame, which its base

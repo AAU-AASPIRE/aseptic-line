@@ -384,36 +384,6 @@
     "exported": true
   },
   {
-    "type": "stoppering::EL_Piston",
-    "kind": "BasicFB",
-    "file": "Equipment/Base/EL_Piston.fbt",
-    "exported": true
-  },
-  {
-    "type": "stoppering::EQ_Piston",
-    "kind": "CompositeFB",
-    "file": "Equipment/EQ_Piston.fbt",
-    "exported": true
-  },
-  {
-    "type": "stoppering::EC_Piston",
-    "kind": "BasicFB",
-    "file": "Equipment/Commands/EC_Piston.fbt",
-    "exported": true
-  },
-  {
-    "type": "stoppering::EV_Piston",
-    "kind": "SimpleFB",
-    "file": "Equipment/Base/EV_Piston.fbt",
-    "exported": true
-  },
-  {
-    "type": "stoppering::EP_Piston",
-    "kind": "CompositeFB",
-    "file": "Equipment/Ports/EP_Piston.fbt",
-    "exported": true
-  },
-  {
     "type": "stoppering::EL_Arm",
     "kind": "BasicFB",
     "file": "Equipment/Base/EL_Arm.fbt",
@@ -468,27 +438,27 @@
     "exported": true
   },
   {
-    "type": "stoppering::SC_PressStopper",
+    "type": "stoppering::SC_LoadStopper",
     "kind": "BasicFB",
-    "file": "Skills/Contract/SC_PressStopper.fbt",
+    "file": "Skills/Contract/SC_LoadStopper.fbt",
     "exported": true
   },
   {
-    "type": "stoppering::SK_PressStopper",
+    "type": "stoppering::SK_LoadStopper",
     "kind": "CompositeFB",
-    "file": "Skills/SK_PressStopper.fbt",
+    "file": "Skills/SK_LoadStopper.fbt",
     "exported": true
   },
   {
-    "type": "stoppering::SC_RetractPiston",
+    "type": "stoppering::SC_InsertStopper",
     "kind": "BasicFB",
-    "file": "Skills/Contract/SC_RetractPiston.fbt",
+    "file": "Skills/Contract/SC_InsertStopper.fbt",
     "exported": true
   },
   {
-    "type": "stoppering::SK_RetractPiston",
+    "type": "stoppering::SK_InsertStopper",
     "kind": "CompositeFB",
-    "file": "Skills/SK_RetractPiston.fbt",
+    "file": "Skills/SK_InsertStopper.fbt",
     "exported": true
   },
   {

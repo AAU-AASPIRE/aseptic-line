@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<FBType Name="SK_RetractPiston" Comment="A skill primitive: one action of one piece of equipment (move the axis, run the pump, weigh). It can be called on its own over OPC UA, or be a step of a bigger skill. Inside: SKILL_Core (state machine and OPC UA methods), a parameter block per parameter, SC_ (its contract: what this skill does and when it is done), SKILL_Run (one run, the same for every primitive) and EP_ (the equipment as the skill sees it). Technical: Skill primitive RetractPiston: Piston back in for the stroke (open loop); for a piston left out by an abort (parameters: none). OPC UA Start(Session, parameters...)/Stop/Abort/Reset(Session) -&gt; [Accepted, ErrorID]; START/HALT/ABORT/RESET from a parent -&gt; SUCCESS or FAILURE(ErrorID)">
+<FBType Name="SK_LoadStopper" Comment="A skill primitive: one action of one piece of equipment (move the axis, run the pump, weigh). It can be called on its own over OPC UA, or be a step of a bigger skill. Inside: SKILL_Core (state machine and OPC UA methods), a parameter block per parameter, SC_ (its contract: what this skill does and when it is done), SKILL_Run (one run, the same for every primitive) and EP_ (the equipment as the skill sees it). Technical: Skill primitive LoadStopper: Take a stopper from the magazine to the head with the servo arm, out and back (open loop, by time) (parameters: none). OPC UA Start(Session, parameters...)/Stop/Abort/Reset(Session) -&gt; [Accepted, ErrorID]; START/HALT/ABORT/RESET from a parent -&gt; SUCCESS or FAILURE(ErrorID)">
   <Identification Standard="61499-2" />
   <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
   <CompilerInfo packageName="stoppering" />
@@ -44,21 +44,21 @@
   </InterfaceList>
   <FBNetwork>
     <Group Name="SkillControl" Comment="State machine and OPC UA: Start(Session, parameters) with the range check, Stop, Abort, Reset; State, parameters and results published" x="1000" y="1000" width="6470" height="3080" locked="false" />
-    <Group Name="Execution" Comment="What the skill is (its contract) and one run of it, the same for every primitive" x="1000" y="4280" width="6255" height="1780" locked="false" />
-    <Group Name="Equipment" Comment="The equipment as the skill sees it: its state in, the command out" x="7555" y="4280" width="2710" height="1490" locked="false" />
+    <Group Name="Execution" Comment="What the skill is (its contract) and one run of it, the same for every primitive" x="1000" y="4380" width="6135" height="1780" locked="false" />
+    <Group Name="Equipment" Comment="The equipment as the skill sees it: its state in, the command out" x="7435" y="4380" width="2710" height="1490" locked="false" />
     <FB Name="Control" Type="modlib::SKILL_Core" x="1150" y="150" Comment="The skill's state machine (SKILL_Core): checks a client's Start, publishes State and ErrorID, offers Stop, Abort and Reset over OPC UA, and starts the run when it may begin.">
       <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
     </FB>
-    <FB Name="Contract" Type="stoppering::SC_RetractPiston" x="870" y="150" Comment="What this skill is (its SC_ type): the command it sends, how long it may run, and when it may start, is done, and must stop.">
+    <FB Name="Contract" Type="stoppering::SC_LoadStopper" x="870" y="150" Comment="What this skill is (its SC_ type): the command it sends, how long it may run, and when it may start, is done, and must stop.">
       <Attribute Name="GroupName" Type="STRING" Value="Execution" />
     </FB>
     <FB Name="UaStart" Type="iec61499::net::SERVER_2_1" x="4690" y="150" Comment="The OPC UA method Start: a client's call arrives here with its session id and the parameters; Control's answer (Accepted, ErrorID) goes back to the client.">
       <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
     </FB>
-    <FB Name="Run" Type="modlib::SKILL_Run" x="3800" y="150" Comment="One run (SKILL_Run, the same in every primitive): waits for the equipment, checks the contract's precondition, sends the command and watches the conditions until the skill is done.">
+    <FB Name="Run" Type="modlib::SKILL_Run" x="3680" y="150" Comment="One run (SKILL_Run, the same in every primitive): waits for the equipment, checks the contract's precondition, sends the command and watches the conditions until the skill is done.">
       <Attribute Name="GroupName" Type="STRING" Value="Execution" />
     </FB>
-    <FB Name="Port" Type="stoppering::EP_Piston" x="950" y="150" Comment="The equipment as this skill sees it (EP_): its state in (to the contract), the commands from the run (over the adapter AEquipment).">
+    <FB Name="Port" Type="stoppering::EP_Arm" x="950" y="150" Comment="The equipment as this skill sees it (EP_): its state in (to the contract), the commands from the run (over the adapter AEquipment).">
       <Attribute Name="GroupName" Type="STRING" Value="Equipment" />
     </FB>
     <EventConnections>

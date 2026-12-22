@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<FBType Name="SK_RetractPiston" Comment="A skill primitive: one action of one piece of equipment (move the axis, run the pump, weigh). It can be called on its own over OPC UA, or be a step of a bigger skill. Inside: SKILL_Core (state machine and OPC UA methods), a parameter block per parameter, SC_ (its contract: what this skill does and when it is done), SKILL_Run (one run, the same for every primitive) and EP_ (the equipment as the skill sees it). Technical: Skill primitive RetractPiston: Piston back in for the stroke (open loop); for a piston left out by an abort (parameters: none). OPC UA Start(Session, parameters...)/Stop/Abort/Reset(Session) -&gt; [Accepted, ErrorID]; START/HALT/ABORT/RESET from a parent -&gt; SUCCESS or FAILURE(ErrorID)">
+<FBType Name="SK_InsertStopper" Comment="A skill primitive: one action of one piece of equipment (move the axis, run the pump, weigh). It can be called on its own over OPC UA, or be a step of a bigger skill. Inside: SKILL_Core (state machine and OPC UA methods), a parameter block per parameter, SC_ (its contract: what this skill does and when it is done), SKILL_Run (one run, the same for every primitive) and EP_ (the equipment as the skill sees it). Technical: Skill primitive InsertStopper: Head from the approach position down to Position, pressing the stopper into the container (parameters: Position [mm] 0.0..60.0, default 50.0). OPC UA Start(Session, parameters...)/Stop/Abort/Reset(Session) -&gt; [Accepted, ErrorID]; START/HALT/ABORT/RESET from a parent -&gt; SUCCESS or FAILURE(ErrorID)">
   <Identification Standard="61499-2" />
   <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
   <CompilerInfo packageName="stoppering" />
@@ -14,8 +14,12 @@
         <With Var="Holder" />
         <With Var="ReleaseAfter" />
         <With Var="Modes" />
+        <With Var="Timeout" />
+        <With Var="Position" />
       </Event>
-      <Event Name="START" Type="Event" Comment="Start a run, from the parent (a step of a sequence): no session check" />
+      <Event Name="START" Type="Event" Comment="Start a run, from the parent (a step of a sequence): no session check">
+        <With Var="Position" />
+      </Event>
       <Event Name="HALT" Type="Event" Comment="Stop the run, from the parent" />
       <Event Name="ABORT" Type="Event" Comment="Abort: everything off at once" />
       <Event Name="RESET" Type="Event" Comment="Reset from Failed or Aborted to Idle" />
@@ -36,6 +40,8 @@
       <VarDeclaration Name="Holder" Type="WSTRING" Comment="The name the equipment is held under: the skill's own, or for a step the skill it belongs to" />
       <VarDeclaration Name="ReleaseAfter" Type="BOOL" InitialValue="TRUE" Comment="Give up the equipment when the run ends (FALSE: the next step keeps it)" />
       <VarDeclaration Name="Modes" Type="USINT" InitialValue="7" Comment="The unit modes a client may start the skill in: a sum of 1 Production, 2 Maintenance, 4 Manual (7: every one)" />
+      <VarDeclaration Name="Timeout" Type="TIME" InitialValue="T#30000ms" Comment="How long the run may take before it fails with Timeout (3)" />
+      <VarDeclaration Name="Position" Type="LREAL" InitialValue="50.0" Comment="Parameter Position mm, 0.0 to 60.0: Where to move to" />
     </InputVars>
     <OutputVars>
       <VarDeclaration Name="State" Type="USINT" Comment="Skill state: 0 Idle, 1 Running, 2 Stopping, 3 Succeeded, 4 Failed, 5 Aborted" />
@@ -43,29 +49,49 @@
     </OutputVars>
   </InterfaceList>
   <FBNetwork>
-    <Group Name="SkillControl" Comment="State machine and OPC UA: Start(Session, parameters) with the range check, Stop, Abort, Reset; State, parameters and results published" x="1000" y="1000" width="6470" height="3080" locked="false" />
-    <Group Name="Execution" Comment="What the skill is (its contract) and one run of it, the same for every primitive" x="1000" y="4280" width="6375" height="2580" locked="false" />
-    <Group Name="Equipment" Comment="The equipment as the skill sees it: its state in, the command out" x="7675" y="4280" width="2765" height="1780" locked="false" />
-    <FB Name="Control" Type="modlib::SKILL_Core" x="1150" y="150" Comment="The skill's state machine (SKILL_Core): checks a client's Start, publishes State and ErrorID, offers Stop, Abort and Reset over OPC UA, and starts the run when it may begin.">
+    <Group Name="SkillControl" Comment="State machine and OPC UA: Start(Session, parameters) with the range check, Stop, Abort, Reset; State, parameters and results published" x="1000" y="1000" width="7030" height="4480" locked="false" />
+    <Group Name="Execution" Comment="What the skill is (its contract) and one run of it, the same for every primitive" x="1000" y="5780" width="6535" height="2180" locked="false" />
+    <Group Name="Equipment" Comment="The equipment as the skill sees it: its state in, the command out" x="7835" y="5780" width="3220" height="1780" locked="false" />
+    <FB Name="Control" Type="modlib::SKILL_Core" x="1270" y="150" Comment="The skill's state machine (SKILL_Core): checks a client's Start, publishes State and ErrorID, offers Stop, Abort and Reset over OPC UA, and starts the run when it may begin.">
       <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
     </FB>
-    <FB Name="Contract" Type="stoppering::SC_RetractPiston" x="870" y="150" Comment="What this skill is (its SC_ type): the command it sends, how long it may run, and when it may start, is done, and must stop.">
+    <FB Name="Contract" Type="stoppering::SC_InsertStopper" x="1150" y="150" Comment="What this skill is (its SC_ type): the command it sends, how long it may run, and when it may start, is done, and must stop.">
       <Attribute Name="GroupName" Type="STRING" Value="Execution" />
     </FB>
-    <FB Name="UaStart" Type="iec61499::net::SERVER_2_1" x="4690" y="150" Comment="The OPC UA method Start: a client's call arrives here with its session id and the parameters; Control's answer (Accepted, ErrorID) goes back to the client.">
+    <FB Name="UaStart" Type="iec61499::net::SERVER_2_2" x="5050" y="150" Comment="The OPC UA method Start: a client's call arrives here with its session id and the parameters; Control's answer (Accepted, ErrorID) goes back to the client.">
       <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
     </FB>
-    <FB Name="Run" Type="modlib::SKILL_Run" x="3920" y="150" Comment="One run (SKILL_Run, the same in every primitive): waits for the equipment, checks the contract's precondition, sends the command and watches the conditions until the skill is done.">
+    <FB Name="Par_Position" Type="modlib::SKILL_Param_LREAL" x="1230" y="2750" Comment="The parameter Position: its default, the check of a client's value against its limits, and the value held for the run.">
+      <Parameter Name="Lower" Value="0.0" />
+      <Parameter Name="Upper" Value="60.0" />
+      <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
+    </FB>
+    <FB Name="PubParams" Type="iec61499::net::PUBLISH_1" x="4930" y="2750" Comment="Writes the parameter values of the current run to OPC UA (Parameters/...).">
+      <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
+    </FB>
+    <FB Name="Run" Type="modlib::SKILL_Run" x="4080" y="150" Comment="One run (SKILL_Run, the same in every primitive): waits for the equipment, checks the contract's precondition, sends the command and watches the conditions until the skill is done.">
       <Attribute Name="GroupName" Type="STRING" Value="Execution" />
     </FB>
-    <FB Name="Port" Type="stoppering::EP_Piston" x="950" y="150" Comment="The equipment as this skill sees it (EP_): its state in (to the contract), the commands from the run (over the adapter AEquipment).">
+    <FB Name="Port" Type="stoppering::EP_LinearAxis" x="950" y="150" Comment="The equipment as this skill sees it (EP_): its state in (to the contract), the commands from the run (over the adapter AEquipment).">
       <Attribute Name="GroupName" Type="STRING" Value="Equipment" />
     </FB>
     <EventConnections>
       <Connection Source="Control.START_RSP" Destination="UaStart.RSP">
         <Attribute Name="Visible" Value="false" />
       </Connection>
-      <Connection Source="UaStart.IND" Destination="Control.START_REQ">
+      <Connection Source="UaStart.IND" Destination="Par_Position.CHECK">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.RUN" Destination="Par_Position.LATCH">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_Position.CHECKED" Destination="Control.START_REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_Position.LATCHED" Destination="PubParams.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="PubParams.INITO" Destination="PubParams.REQ">
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="INIT" Destination="Control.INIT">
@@ -77,7 +103,13 @@
       <Connection Source="Contract.INITO" Destination="UaStart.INIT">
         <Attribute Name="Visible" Value="false" />
       </Connection>
-      <Connection Source="UaStart.INITO" Destination="Run.INIT">
+      <Connection Source="UaStart.INITO" Destination="Par_Position.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_Position.INITO" Destination="PubParams.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="PubParams.INITO" Destination="Run.INIT">
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="Run.INITO" Destination="Port.INIT">
@@ -104,7 +136,7 @@
       <Connection Source="Control.FAILURE" Destination="FAILURE">
         <Attribute Name="Visible" Value="false" />
       </Connection>
-      <Connection Source="Control.RUN" Destination="Contract.START">
+      <Connection Source="Par_Position.LATCHED" Destination="Contract.START">
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="Control.HALT_SEQ" Destination="Run.HALT">
@@ -142,6 +174,18 @@
       <Connection Source="Control.StartError" Destination="UaStart.SD_2">
         <Attribute Name="Visible" Value="false" />
       </Connection>
+      <Connection Source="UaStart.RD_2" Destination="Par_Position.Requested">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.CalledByClient" Destination="Par_Position.CalledByClient">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_Position.Value" Destination="PubParams.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_Position.AllInRange" Destination="Control.ParamsInRange">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
       <Connection Source="Module" Destination="Control.Module">
         <Attribute Name="Visible" Value="false" />
       </Connection>
@@ -169,6 +213,27 @@
       <Connection Source="Control.ErrorID" Destination="ErrorID">
         <Attribute Name="Visible" Value="false" />
       </Connection>
+      <Connection Source="UaRoot" Destination="Contract.UaRoot">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaPath" Destination="Contract.UaPath">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Timeout" Destination="Contract.Timeout">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaEnable" Destination="PubParams.QI">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Contract.IdParams" Destination="PubParams.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Position" Destination="Par_Position.Default">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_Position.Value" Destination="Contract.Position">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
       <Connection Source="Holder" Destination="Run.Holder">
         <Attribute Name="Visible" Value="false" />
       </Connection>
@@ -179,6 +244,15 @@
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="Module" Destination="Port.Module">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Port.ActualPosition" Destination="Contract.ActualPosition">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Port.Homed" Destination="Contract.Homed">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Port.Moving" Destination="Contract.Moving">
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="Port.EqHolder" Destination="Contract.EqHolder">

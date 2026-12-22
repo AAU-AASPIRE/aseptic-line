@@ -242,7 +242,7 @@ def test_every_component_has_an_aas_of_its_own_and_the_line_names_its_modules(li
     resources, _ = line
     components = example_line.components()
     assert list(components) == [
-        "FillingLinearAxisAAS", "FillingPumpAAS", "FillingScaleAAS", "StopperingLinearAxisAAS", "StopperingPistonAAS",
+        "FillingLinearAxisAAS", "FillingPumpAAS", "FillingScaleAAS", "StopperingLinearAxisAAS",
         "StopperingArmAAS", "CappingLinearAxisAAS", "CappingCrimperAAS", "InspectionTopCameraAAS", "InspectionSideCameraAAS"]
     blueprint = Blueprint(ARSO)
     kinds = {}
@@ -250,11 +250,13 @@ def test_every_component_has_an_aas_of_its_own_and_the_line_names_its_modules(li
         assert ontology_check(env, blueprint).ok, name
         read_aas_json_file(io.StringIO(json.dumps(env)), failsafe=False)
         kinds.setdefault(plan_check.shell_of(env)["assetInformation"]["assetType"].rsplit("/", 1)[-1], []).append(name)
-    # What kind a component is, is shared: three axes, with the same two skills.
+    # What kind a component is, is shared: three axes, with the same two skills (the stoppering module's has a move
+    # that presses too, InsertStopper, since 22 Dec).
     assert kinds["LinearAxis"] == ["FillingLinearAxisAAS", "StopperingLinearAxisAAS", "CappingLinearAxisAAS"]
     for name in kinds["LinearAxis"]:
         held = next(s for s in components[name]["submodels"] if s["idShort"] == "Skills")
-        assert [s["idShort"] for s in children(held)] == ["Home", "MoveAxis", "Errors"]
+        own = ["InsertStopper"] if name == "StopperingLinearAxisAAS" else []
+        assert [s["idShort"] for s in children(held)] == ["Home", "MoveAxis", *own, "Errors"]
     assets = {plan_check.shell_of(env)["assetInformation"]["globalAssetId"]: name for name, env in {**resources, **components}.items()}
     # A module's parts are its components (its points are coordinates) ...
     filling = next(s for s in resources["FillingModuleAAS"]["submodels"] if s["idShort"] == "HierarchicalStructures")

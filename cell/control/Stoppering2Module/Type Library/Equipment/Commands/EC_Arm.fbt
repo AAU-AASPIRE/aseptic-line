@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<FBType Name="EC_Arm" Comment="The equipment's command table: turns a command's name (Up, Down, Run, ...) into the output values to switch, phase by phase with their times. Technical: Commands of Arm as output values, in timed phases: Detach=0, Turn=1">
+<FBType Name="EC_Arm" Comment="The equipment's command table: turns a command's name (Up, Down, Run, ...) into the output values to switch, phase by phase with their times. Technical: Commands of Arm as output values, in timed phases: Detach=0, Turn=1, Back=2, Load=3">
   <Identification Standard="61499-2" />
   <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
   <CompilerInfo packageName="stoppering" />
@@ -85,6 +85,19 @@ PhaseDT := T#0ms;
 IF Command = 1 THEN
   N_Angle := Arg;
   NE_Angle := TRUE;
+ELSIF Command = 2 THEN
+  N_Angle := 0.0;
+  NE_Angle := TRUE;
+ELSIF Command = 3 THEN
+  IF Phase = 0 THEN
+    N_Angle := 180.0;
+    NE_Angle := TRUE;
+    PhaseDT := T#2500ms;
+    Timed := TRUE;
+  ELSE
+    N_Angle := 0.0;
+    NE_Angle := TRUE;
+  END_IF;
 END_IF;
 O_Holder := Holder;
 O_Release := Release AND NOT Timed;</ST>
