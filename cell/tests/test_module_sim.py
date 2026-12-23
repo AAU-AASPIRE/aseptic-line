@@ -60,3 +60,25 @@ def test_an_axis_whose_steps_per_unit_are_stated_wrongly_moves_by_its_own():
     sim = counted(speed=12.0)                            # really 166.7 steps per mm
     run(sim, 1600, 1.0)
     assert count(sim) == 1600 and abs(sim.position("LinearAxis") - 19.6) < 1e-6
+
+
+def test_the_inspection_camera_answers_on_its_registers():
+    """Trigger (c0) gives Done (d1) with the verdict (d2) and the image's number (i0); FailNext (c1) arms (d4)."""
+    import time
+    sim = ModuleSim(ModuleSpec.model_validate(yaml.safe_load((CELL / "modules" / "inspection.yaml").read_text(encoding="utf-8"))))
+    assert sim.read_bits("d", 0, 5) == [True, False, False, False, False]
+    for forced in (False, True):
+        sim.write_bit(1, forced)
+        sim.step(0.01)
+        assert sim.read_bits("d", 4, 1) == [forced]
+        sim.write_bit(0, True)
+        ends = time.monotonic() + 3
+        while not sim.read_bits("d", 1, 1)[0]:
+            assert time.monotonic() < ends
+            time.sleep(0.01)
+            sim.step(0.01)
+        assert sim.read_bits("d", 2, 2) == [not forced, forced]
+        sim.write_bit(0, False)
+        sim.step(0.01)
+        assert sim.read_bits("d", 1, 1) == [False]
+    assert sim.read_regs("i", 0, 1) == [2]

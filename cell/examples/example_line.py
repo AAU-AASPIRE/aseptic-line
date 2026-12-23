@@ -7,9 +7,9 @@ Every AAS is an instance of aas-model's types (``Module``, ``Component``, ``Prod
 ``Product``, ``Process``):
 
 - The modules' AASs are made from their module specs by ``modreg``, the same spec their IEC 61499
-  program is generated from: the filling and stoppering modules are built and run (``cell/modules``),
-  the capping module's program is generated too (its Raspberry Pi is still to come), and the
-  inspection module is planned only (``cell/modules/planned``: no program behind it yet). The table's and the shuttles' come from what the planar controller says
+  program is generated from: the filling, stoppering and capping modules are built and run, and the
+  inspection module's program is generated and tried with a simulated camera (its Raspberry Pi is still to
+  come). The table's and the shuttles' come from what the planar controller says
   (``modreg.planar``).
 - The products are written out in Python (``products/``): a 2 mL vial, a prefilled syringe of 1 mL
   and a cartridge of 3 mL. Their recipes name no equipment.
@@ -54,8 +54,7 @@ from products.vial_2ml import vial_2ml                  # noqa: E402
 # The resources of the example line, in the order a product passes them.
 # This line's own specs, whatever modgen's cell is (the tools' tests import this file with theirs).
 SPECS = HERE.parent / "modules"
-RESOURCES = [SPECS / "filling.yaml", SPECS / "stoppering.yaml", SPECS / "capping.yaml",
-             SPECS / "planned" / "inspection.yaml"]
+RESOURCES = [SPECS / "filling.yaml", SPECS / "stoppering.yaml", SPECS / "capping.yaml", SPECS / "inspection.yaml"]
 
 
 # The products made on the line, and the process of each on it (written out in Python).
@@ -107,7 +106,7 @@ LAYOUT = {
 # left corner since 15 Dec: filling west of flyway 1, stoppering west of flyway 2 (one down since the
 # evening, so that it and the second stoppering module, beside the line north of flyway 0, do not work
 # over the same flyway), capping north of flyway 1. The inspection module is
-# only planned: east of flyway 1 until it has a port.
+# not there yet: east of flyway 1 until it has a port.
 LAB_LAYOUT = {
     "FillingModule": Location(x=0.0, y=360.0, rz=-90.0),
     "StopperingModule": Location(x=0.0, y=600.0, rz=-90.0),

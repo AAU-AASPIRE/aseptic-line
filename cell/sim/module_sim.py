@@ -19,6 +19,8 @@ equipment item (``sim`` in cell/modules/*.yaml):
            step output from on until off. ``speed`` is the axis's real one: its real steps per unit
            are the rate over it, which a spec can state wrongly.
 ``servo``  records the angle of an LREAL output (None while it is off).
+``camera`` a camera with its image evaluation, as modpy simulates it (modpy.camera): the verdict ``seconds``
+           after Trigger; the vials in ``bad`` (counted from 1) do not pass; FailNext and SetEvery as the real one.
 ``values`` constant values of inputs.
 
     python cell/sim/module_sim.py cell/modules/filling.yaml [--port 1502]
@@ -30,12 +32,12 @@ from contextlib import contextmanager
 import multiprocessing
 from pathlib import Path
 import socket
-import socketserver
-import struct
 import threading
 import time
 
 from modgen.spec import ModuleSpec, load
+from modpy.camera import Camera, SimEye
+from modpy.modbus import ModbusServer
 
 
 class Axis:
@@ -74,6 +76,7 @@ class ModuleSim:
         self.points = {}      # "<Equipment>.<Point>" -> (table, address)
         self.axes: dict[str, Axis | Stepper] = {}
         self.servos: dict[str, str] = {}
+        self.cameras: dict[str, Camera] = {}
         self.values: dict[str, float] = {}
         self.trace: list[tuple[float, str, object]] = []   # (time, "<Eq>.<Output>", value) of every output change
         self.shoot_through = 0
@@ -92,6 +95,8 @@ class ModuleSim:
                     stepper.steps, stepper.budget, stepper.rate = eq.position.steps, eq.position.budget, eq.step_rate()
             if "servo" in sim:
                 self.servos[eq_name] = sim["servo"]["output"]
+            if "camera" in sim:
+                self.cameras[eq_name] = Camera(eq_name, eq, SimEye(sim["camera"] or {}), spec.module)
             for name, value in sim.get("values", {}).items():
                 self.values[f"{eq_name}.{name}"] = value
         self.step(0.0)
@@ -215,107 +220,22 @@ class ModuleSim:
                     self.set_input(eq, name, axis.position >= at if at >= 0.5 else axis.position <= at)
                 if axis.readout:
                     self.set_input(eq, axis.readout["input"], axis.position * float(axis.readout["span"]))
+            for eq, camera in self.cameras.items():
+                for name in self.spec.equipment[eq].outputs:
+                    camera.write(name, self.output(eq, name) or 0)
+                camera.tick(now)
+                for name in self.spec.equipment[eq].inputs:
+                    self.set_input(eq, name, camera.read(name))
             for key, value in self.values.items():
                 self.set_input(*key.split("."), value)
 
 
-def _pack_bits(bits):
-    data = bytearray((len(bits) + 7) // 8)
-    for i, b in enumerate(bits):
-        if b:
-            data[i // 8] |= 1 << (i % 8)
-    return bytes([len(data)]) + bytes(data)
-
-
-class _Handler(socketserver.BaseRequestHandler):
-    """Modbus TCP handler for one client connection (function codes 1-6, 15, 16)."""
-    def handle(self):
-        sim: ModuleSim = self.server.sim
-        try:
-            while True:
-                header = self._recv(7)
-                if not header:
-                    return
-                tid, pid, length, unit = struct.unpack(">HHHB", header)
-                pdu = self._recv(length - 1)
-                if pdu is None:
-                    return
-                reply = self._dispatch(sim, pdu)
-                self.request.sendall(struct.pack(">HHHB", tid, pid, len(reply) + 1, unit) + reply)
-        except (ConnectionResetError, ConnectionAbortedError):
-            pass
-
-    def _recv(self, n):
-        data = b""
-        while len(data) < n:
-            chunk = self.request.recv(n - len(data))
-            if not chunk:
-                return None
-            data += chunk
-        return data
-
-    @staticmethod
-    def _dispatch(sim, pdu):
-        fc = pdu[0]
-        try:
-            if fc in (1, 2):
-                start, count = struct.unpack(">HH", pdu[1:5])
-                return bytes([fc]) + _pack_bits(sim.read_bits("c" if fc == 1 else "d", start, count))
-            if fc in (3, 4):
-                start, count = struct.unpack(">HH", pdu[1:5])
-                regs = sim.read_regs("h" if fc == 3 else "i", start, count)
-                return bytes([fc, 2 * count]) + b"".join(struct.pack(">H", r) for r in regs)
-            if fc == 5:
-                address, value = struct.unpack(">HH", pdu[1:5])
-                sim.write_bit(address, value == 0xFF00)
-                return pdu[:5]
-            if fc == 6:
-                address, value = struct.unpack(">HH", pdu[1:5])
-                sim.write_reg(address, value)
-                return pdu[:5]
-            if fc == 15:
-                start, count, _ = struct.unpack(">HHB", pdu[1:6])
-                for i in range(count):
-                    sim.write_bit(start + i, bool(pdu[6 + i // 8] >> (i % 8) & 1))
-                return pdu[:5]
-            if fc == 16:
-                start, count, _ = struct.unpack(">HHB", pdu[1:6])
-                for i in range(count):
-                    sim.write_reg(start + i, struct.unpack(">H", pdu[6 + 2 * i:8 + 2 * i])[0])
-                return pdu[:5]
-        except (IndexError, struct.error):
-            return bytes([fc | 0x80, 3])
-        return bytes([fc | 0x80, 1])
-
-
-class SimServer(socketserver.ThreadingTCPServer):
-    """Threaded Modbus TCP server with a kinematics loop; use as a context manager."""
-    daemon_threads = True
-    allow_reuse_address = True
+class SimServer(ModbusServer):
+    """The simulator over Modbus TCP, its kinematics stepped every ``period`` s; use as a context manager."""
 
     def __init__(self, sim: ModuleSim, host="127.0.0.1", port=1502, period=0.01):
-        super().__init__((host, port), _Handler)
+        super().__init__(sim, sim.step, host, port, period)
         self.sim = sim
-        self._halt = threading.Event()
-        self._workers = [threading.Thread(target=self.serve_forever, daemon=True),
-                         threading.Thread(target=self._loop, args=(period,), daemon=True)]
-
-    def _loop(self, period):
-        last = time.monotonic()
-        while not self._halt.wait(period):
-            now = time.monotonic()
-            self.sim.step(now - last)
-            last = now
-
-    def __enter__(self):
-        for t in self._workers:
-            t.start()
-        return self
-
-    def __exit__(self, *args):
-        self._halt.set()
-        self.shutdown()
-        self.server_close()
 
 
 def _serve(spec_path: str, host: str, port: int) -> None:
