@@ -9,7 +9,7 @@ KRL programs and the evaluation of the CIRP paper.
 
 | Folder | What |
 | --- | --- |
-| `cell/modules/` | The module specs: filling, filling 2, stoppering, capping (`planned/`: inspection; `python/`: loading, unloading and scrapping, the robot modules, run by modpy on the research server) |
+| `cell/modules/` | The module specs: filling, stoppering, stoppering 2, capping (`planned/`: inspection; `python/`: loading, unloading and scrapping, the robot modules, run by modpy on the research server) |
 | `cell/control/` | The 4diac projects generated from them by modgen (do not edit; regenerate) |
 | `cell/robots/kuka/` | The robot modules' KRL programs (AaspireInfeed, AaspireOutfeed, AaspireScrap) and the globals modpy drives over the C3 Bridge (AaspireVars.dat) |
 | `cell/sim/` | The Modbus simulator of the modules' equipment, `run_module.py`, an OPC UA client |

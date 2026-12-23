@@ -7,7 +7,7 @@ module: Filling
 project: FillingModule
 package: filling
 opcua_root: /Objects/Filling
-modbus: {host: 127.0.0.1, port: 1502, unit: 1, poll_ms: 10}   # 4diac/tools/module_sim.py
+modbus: {host: 127.0.0.1, port: 1502, unit: 1, poll_ms: 10}   # cell/sim/module_sim.py
 
 targets:
   pc: {host: localhost, io: modbus}

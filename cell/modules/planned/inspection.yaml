@@ -7,7 +7,7 @@ module: Inspection
 project: InspectionModule
 package: inspection
 opcua_root: /Objects/Inspection
-modbus: {host: 127.0.0.1, port: 1505, unit: 1, poll_ms: 10}
+modbus: {host: 127.0.0.1, port: 1509, unit: 1, poll_ms: 10}
 
 targets:
   pc: {host: localhost, io: modbus}

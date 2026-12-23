@@ -13,7 +13,7 @@ module: Stoppering
 project: StopperingModule
 package: stoppering
 opcua_root: /Objects/Stoppering
-modbus: {host: 127.0.0.1, port: 1503, unit: 1, poll_ms: 10}   # 4diac/tools/module_sim.py
+modbus: {host: 127.0.0.1, port: 1503, unit: 1, poll_ms: 10}   # cell/sim/module_sim.py
 
 targets:
   pc: {host: localhost, io: modbus}

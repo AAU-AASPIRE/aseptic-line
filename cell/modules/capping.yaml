@@ -2,7 +2,7 @@
 # linear axis that lowers the crimping head onto the cap (a stepper motor through a TB6600 with a limit
 # switch, moved to a position, as filling's) and a crimper that closes around the cap. The crimper is
 # simulated until it is chosen: a valve, a relay or a servo is then an output on a pin, and the skill
-# stays. Its Raspberry Pi 5 (Ubuntu, 192.168.0.243) is set up since 23 Nov; the pins are filling's.
+# stays. Its Raspberry Pi 5 (Ubuntu, 172.20.100.152) is set up since 23 Nov; the pins are filling's.
 # Regenerate: python -m modgen
 module: Capping
 project: CappingModule
