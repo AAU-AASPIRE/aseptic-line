@@ -4,11 +4,12 @@ arrive in InfluxDB as the rows of the time series its Variables name. The fillin
 the generator and run on FORTE, and a shuttle of the planar table (the planar controller, Python).
 
     python deploy/aas.py up
-    python -m pytest cell/tests/test_dmp_live.py --module-forte-exe runtime/fbe/build/modules-win/output/bin/forte.exe
+    python -m pytest cell/tests/test_dmp_live.py --stack --module-forte-exe runtime/fbe/build/modules-win/output/bin/forte.exe
 
 The module runs simulated on this computer (FORTE and cell/sim/module_sim.py, as in
 test_module_live.py), and so does the planar controller (its simulated driver); the DMP, in its
-container, reaches them as host.docker.internal. Skipped without the stack. The AASs it publishes stay in the AAS environment afterwards.
+container, reaches them as host.docker.internal. Skipped without --stack: the AASs it publishes
+replace those of the same name in the AAS environment, and stay there afterwards.
 """
 import asyncio
 from contextlib import contextmanager
@@ -66,7 +67,9 @@ def get(url: str, body: dict | None = None, headers: dict | None = None, timeout
 
 
 @pytest.fixture(scope="module")
-def stack():
+def stack(request):
+    if not request.config.getoption("--stack"):
+        pytest.skip("Pass --stack to publish to the lab stack on this computer: it replaces the AASs there")
     try:
         get(f"{REPOSITORY}/shells", timeout=3)
     except (OSError, AssertionError) as e:
