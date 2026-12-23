@@ -7,8 +7,8 @@ from __future__ import annotations
 from aas_model.constants import BASE_URL
 from aas_model.product_template import Product
 from aas_pydantic.submodel_templates.nameplate import (
-    AddressInformation, CityTown, CountryOfOrigin, ManufacturerName, ManufacturerProductDesignation, Nameplate,
-    NationalCode, OrderCodeOfManufacturer, Street, URIOfTheProduct, YearOfConstruction, Zipcode,
+    AddressInformation, CityName, CountryOfOrigin, ManufacturerName, ModelNameOfProduct, Nameplate,
+    CountryCode, OrderCodeOfProduct, StreetName, StreetNo, ProductTypeId, PostalCode,
 )
 
 AAS_ID = f"{BASE_URL}/aas/Cell"
@@ -22,14 +22,14 @@ def battery_cell() -> Product:
         display_name={"en": "Prismatic cell 60 Ah"},
         nameplate=Nameplate(
             id_short="Nameplate",
-            URIOfTheProduct=URIOfTheProduct(value=ASSET_ID),
+            ProductTypeId=ProductTypeId(value=ASSET_ID),
             ManufacturerName=ManufacturerName(value={"en": "Demo cell maker"}),
-            ManufacturerProductDesignation=ManufacturerProductDesignation(value={"en": "Prismatic cell NMC 60 Ah"}),
+            ModelNameOfProduct=ModelNameOfProduct(value={"en": "Prismatic cell NMC 60 Ah"}),
             AddressInformation=AddressInformation(
-                Street=Street(value={"en": "Demo street 2"}), Zipcode=Zipcode(value={"en": "9220"}),
-                CityTown=CityTown(value={"en": "Aalborg Øst"}), NationalCode=NationalCode(value={"en": "DK"})),
-            OrderCodeOfManufacturer=OrderCodeOfManufacturer(value="CELL-60AH"),
-            YearOfConstruction=YearOfConstruction(value="2019"),
+                StreetName=StreetName(value={"en": "Demo street"}), StreetNo=StreetNo(value="2"),
+                PostalCode=PostalCode(value="9220"),
+                CityName=CityName(value={"en": "Aalborg Øst"}), CountryCode=CountryCode(value="DK")),
+            OrderCodeOfProduct=OrderCodeOfProduct(value="CELL-60AH"),
             CountryOfOrigin=CountryOfOrigin(value="KR"),
         ),
     )

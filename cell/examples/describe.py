@@ -73,7 +73,7 @@ classDiagram
   class Nameplate {
     <<IDTA 02006>>
     ManufacturerName
-    ManufacturerProductDesignation
+    ModelNameOfProduct
   }
   class HierarchicalStructures {
     <<IDTA 02011>>
@@ -259,7 +259,7 @@ classDiagram
   }
   class Nameplate {
     <<IDTA 02006>>
-    ManufacturerProductDesignation
+    ModelNameOfProduct
   }
   class HierarchicalStructures {
     <<IDTA 02011>>

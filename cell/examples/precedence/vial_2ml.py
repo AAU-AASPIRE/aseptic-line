@@ -29,8 +29,8 @@ from aas_pydantic.submodel_templates import capability_description as cd
 from aas_pydantic.submodel_templates.hierarchical_structures import ArcheType
 from basyx.aas import model as m
 from aas_pydantic.submodel_templates.nameplate import (
-    AddressInformation, CityTown, CountryOfOrigin, ManufacturerName, ManufacturerProductDesignation, Nameplate,
-    NationalCode, OrderCodeOfManufacturer, Street, URIOfTheProduct, YearOfConstruction, Zipcode,
+    AddressInformation, CityName, CountryOfOrigin, ManufacturerName, ModelNameOfProduct, Nameplate,
+    CountryCode, OrderCodeOfProduct, StreetName, StreetNo, ProductTypeId, PostalCode,
 )
 
 AAS_ID = f"{BASE_URL}/aas/Vial2mL"
@@ -68,14 +68,14 @@ def vial_2ml() -> Product:
         # ── Nameplate (IDTA 02006): what the product is ─────────────────────────────────────────
         nameplate=Nameplate(
             id_short="Nameplate",
-            URIOfTheProduct=URIOfTheProduct(value=ASSET_ID),
+            ProductTypeId=ProductTypeId(value=ASSET_ID),
             ManufacturerName=ManufacturerName(value={"en": "AAU Smart Production Lab"}),
-            ManufacturerProductDesignation=ManufacturerProductDesignation(value={"en": "Filled vial 2 mL"}),
+            ModelNameOfProduct=ModelNameOfProduct(value={"en": "Filled vial 2 mL"}),
             AddressInformation=AddressInformation(
-                Street=Street(value={"en": "Fibigerstræde 14"}), Zipcode=Zipcode(value={"en": "9220"}),
-                CityTown=CityTown(value={"en": "Aalborg Øst"}), NationalCode=NationalCode(value={"en": "DK"})),
-            OrderCodeOfManufacturer=OrderCodeOfManufacturer(value="VIAL-2ML"),
-            YearOfConstruction=YearOfConstruction(value="2026"),
+                StreetName=StreetName(value={"en": "Fibigerstræde"}), StreetNo=StreetNo(value="14"),
+                PostalCode=PostalCode(value="9220"),
+                CityName=CityName(value={"en": "Aalborg Øst"}), CountryCode=CountryCode(value="DK")),
+            OrderCodeOfProduct=OrderCodeOfProduct(value="VIAL-2ML"),
             CountryOfOrigin=CountryOfOrigin(value="DK"),
         ),
 

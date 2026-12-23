@@ -6,8 +6,8 @@ from __future__ import annotations
 from aas_model.constants import BASE_URL
 from aas_model.product_template import Product
 from aas_pydantic.submodel_templates.nameplate import (
-    AddressInformation, CityTown, CountryOfOrigin, ManufacturerName, ManufacturerProductDesignation, Nameplate,
-    NationalCode, OrderCodeOfManufacturer, Street, URIOfTheProduct, YearOfConstruction, Zipcode,
+    AddressInformation, CityName, CountryOfOrigin, ManufacturerName, ModelNameOfProduct, Nameplate,
+    CountryCode, OrderCodeOfProduct, StreetName, StreetNo, ProductTypeId, PostalCode,
 )
 
 AAS_ID = f"{BASE_URL}/aas/AluminiumSeal"
@@ -21,14 +21,14 @@ def aluminium_seal() -> Product:
         display_name={"en": "Aluminium seal 13 mm"},
         nameplate=Nameplate(
             id_short="Nameplate",
-            URIOfTheProduct=URIOfTheProduct(value=ASSET_ID),
+            ProductTypeId=ProductTypeId(value=ASSET_ID),
             ManufacturerName=ManufacturerName(value={"en": "Demo seal supplier"}),
-            ManufacturerProductDesignation=ManufacturerProductDesignation(value={"en": "Aluminium crimp seal 13 mm"}),
+            ModelNameOfProduct=ModelNameOfProduct(value={"en": "Aluminium crimp seal 13 mm"}),
             AddressInformation=AddressInformation(
-                Street=Street(value={"en": "Demo street 3"}), Zipcode=Zipcode(value={"en": "9220"}),
-                CityTown=CityTown(value={"en": "Aalborg Øst"}), NationalCode=NationalCode(value={"en": "DK"})),
-            OrderCodeOfManufacturer=OrderCodeOfManufacturer(value="ALS-13"),
-            YearOfConstruction=YearOfConstruction(value="2026"),
+                StreetName=StreetName(value={"en": "Demo street"}), StreetNo=StreetNo(value="3"),
+                PostalCode=PostalCode(value="9220"),
+                CityName=CityName(value={"en": "Aalborg Øst"}), CountryCode=CountryCode(value="DK")),
+            OrderCodeOfProduct=OrderCodeOfProduct(value="ALS-13"),
             CountryOfOrigin=CountryOfOrigin(value="DE"),
         ),
     )

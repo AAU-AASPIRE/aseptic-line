@@ -25,8 +25,8 @@ from aas_pydantic import Capability, Key, ModelReference, Qualifier
 from aas_pydantic.submodel_templates import capability_description as cd
 from aas_pydantic.submodel_templates.hierarchical_structures import ArcheType
 from aas_pydantic.submodel_templates.nameplate import (
-    AddressInformation, CityTown, CountryOfOrigin, ManufacturerName, ManufacturerProductDesignation, Nameplate,
-    NationalCode, OrderCodeOfManufacturer, SerialNumber, Street, URIOfTheProduct, YearOfConstruction, Zipcode,
+    AddressInformation, CityName, CountryOfOrigin, ManufacturerName, ModelNameOfProduct, Nameplate,
+    CountryCode, OrderCodeOfProduct, SerialNumber, StreetName, StreetNo, UniqueProductIdentifier, PostalCode,
 )
 from basyx.aas import model as m
 
@@ -91,15 +91,15 @@ def battery_module(n: int) -> Product:
 
         nameplate=Nameplate(
             id_short="Nameplate",
-            URIOfTheProduct=URIOfTheProduct(value=i["asset"]),
+            UniqueProductIdentifier=UniqueProductIdentifier(value=i["asset"]),
             ManufacturerName=ManufacturerName(value={"en": "Demo EV maker"}),
-            ManufacturerProductDesignation=ManufacturerProductDesignation(value={"en": "Battery module, 12 cells"}),
+            ModelNameOfProduct=ModelNameOfProduct(value={"en": "Battery module, 12 cells"}),
             AddressInformation=AddressInformation(
-                Street=Street(value={"en": "Demo street 1"}), Zipcode=Zipcode(value={"en": "9220"}),
-                CityTown=CityTown(value={"en": "Aalborg Øst"}), NationalCode=NationalCode(value={"en": "DK"})),
-            OrderCodeOfManufacturer=OrderCodeOfManufacturer(value="MOD-12C"),
+                StreetName=StreetName(value={"en": "Demo street"}), StreetNo=StreetNo(value="1"),
+                PostalCode=PostalCode(value="9220"),
+                CityName=CityName(value={"en": "Aalborg Øst"}), CountryCode=CountryCode(value="DK")),
+            OrderCodeOfProduct=OrderCodeOfProduct(value="MOD-12C"),
             SerialNumber=SerialNumber(value=f"SN-0042-{n}"),
-            YearOfConstruction=YearOfConstruction(value="2019"),
             CountryOfOrigin=CountryOfOrigin(value="DE"),
         ),
 
