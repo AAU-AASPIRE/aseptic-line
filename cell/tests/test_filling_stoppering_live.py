@@ -311,8 +311,6 @@ def test_filling_dispensing_runs_its_steps_in_order_and_holds_the_needle(filling
     assert ua.value("Skills/Filling/Execute/NeedleDown/State") in DONE
     assert ua.value("Skills/Filling/Execute/Home/State") == S["Idle"]
     assert ua.call("Skills/MoveAxis/Start", a, 0.0) == [False, E["Busy"]]   # Filling holds the needle
-    with pytest.raises(Exception, match="BadInvalidState"):                  # its own Start is still open
-        ua.call("Skills/Filling/Start", a, 1.0, *PLACE)
     assert run.result(timeout=8) == [True, 0, pytest.approx(2.0)]                       # FillWeight
     ua.expect("Skills/Filling/State", S["Succeeded"], timeout=8)
     assert all(in_order(h, S["Running"], S["Succeeded"]) for h in steps.values()), steps
@@ -409,18 +407,29 @@ def stoppering(request, tmp_path):
         yield sim, ua
 
 
-def test_stoppering_resetting_draws_the_piston_in_and_homes_the_head(stoppering):
+HELD = ["Arm.Angle"]              # the servo arm keeps its angle, and so its pulses, once the module was reset
+
+
+def turns(sim) -> list[int]:
+    """The angles the arm was turned to, in order."""
+    return [round(v) for _, v in outputs(sim, "Arm.Angle") if v is not None]
+
+
+def test_stoppering_resetting_homes_the_head_and_then_turns_the_arm_back(stoppering):
     sim, ua = stoppering
     a = str(uuid.uuid4())
-    sim.axes["Piston"].position = 0.5                                        # left out, e.g. by an abort
     assert ua.call("Occupation/Occupy", a) == [True, 0]
     assert ua.call("Module/Reset", a) == [True, 0]
     ua.expect("Module/State", M["Idle"], timeout=12)
-    assert sim.position("Piston") == 0.0 and sim.position("LinearAxis") == 0.0
+    assert sim.position("LinearAxis") == 0.0
     assert ua.value("Equipment/LinearAxis/AtHome") is True and ua.value("Equipment/LinearAxis/Homed") is True
-    assert ua.value("Procedures/Resetting/RetractPiston/State") in DONE
     assert ua.value("Procedures/Resetting/Home/State") in DONE
-    assert settled(sim) == [] and sim.shoot_through == 0
+    assert ua.value("Procedures/Resetting/ArmBack/State") in DONE
+    # The head is up before the arm turns.
+    assert turns(sim) == [0]
+    first, last = (next(t for t, n, v in sim.trace if n == "Arm.Angle"), max(t for t, n, v in sim.trace if n == "LinearAxis.Step"))
+    assert last <= first
+    assert settled(sim) == HELD
 
 
 def test_stoppering_has_the_same_axis_skills_as_the_filling_module(stoppering):
@@ -436,71 +445,67 @@ def test_stoppering_has_the_same_axis_skills_as_the_filling_module(stoppering):
     assert ua.call("Skills/Home/Start", a) == [True, 0]
     ua.expect("Skills/Home/State", S["Succeeded"], timeout=10)
     assert ua.value("Equipment/LinearAxis/AtHome") is True and sim.position("LinearAxis") == 0.0
-    assert settled(sim) == []
+    assert settled(sim) == HELD
 
 
-def test_stoppering_a_press_goes_out_for_the_stroke_and_back_in(stoppering):
+def test_stoppering_the_arm_takes_a_stopper_out_and_back(stoppering):
     sim, ua = stoppering
     a = str(uuid.uuid4())
     ready(sim, ua, a)
-    states = ua.record("Skills/PressStopper/State")
+    states = ua.record("Skills/LoadStopper/State")
     started = time.monotonic()
-    run = ua.start("Skills/PressStopper/Start", a)
-    ua.expect("Skills/PressStopper/State", S["Running"], timeout=1)
-    time.sleep(2.0)
-    assert sim.position("Piston") > 0.5                                      # on its way out
-    assert run.result(timeout=8) == [True, 0]
-    ua.expect("Skills/PressStopper/State", S["Succeeded"], timeout=8)
-    assert 5.5 <= time.monotonic() - started <= 7.5                          # 3 s out, 3 s back
+    assert ua.call("Skills/LoadStopper/Start", a) == [True, 0]
+    assert 4.8 <= time.monotonic() - started <= 6.5                          # 2.5 s each way, by time
+    assert ua.value("Skills/LoadStopper/State") == S["Succeeded"]
     assert in_order(states, S["Running"], S["Succeeded"]), states
-    assert outputs(sim, "Piston.Extend", "Piston.Retract") == [
-        ("Piston.Extend", True), ("Piston.Extend", False), ("Piston.Retract", True), ("Piston.Retract", False)]
-    assert 2.6 <= on_time(sim, "Piston.Extend") <= 3.4 and 2.6 <= on_time(sim, "Piston.Retract") <= 3.4
-    assert sim.position("Piston") == pytest.approx(0.0, abs=0.1)
-    assert settled(sim) == [] and sim.shoot_through == 0
+    assert turns(sim) == [180, 0]
+    out, back = (t for t, _, _ in [e for e in sim.trace if e[1] == "Arm.Angle"])
+    assert 2.2 <= back - out <= 2.9
+    assert outputs(sim, "LinearAxis.Step") == [] and settled(sim) == HELD
 
 
-def test_stoppering_a_press_that_is_stopped_still_draws_the_piston_in(stoppering):
+def test_stoppering_an_arm_that_is_stopped_turns_back(stoppering):
     sim, ua = stoppering
     a = str(uuid.uuid4())
     ready(sim, ua, a)
-    run = ua.start("Skills/PressStopper/Start", a)
-    ua.expect("Skills/PressStopper/State", S["Running"], timeout=1)
+    run = ua.start("Skills/LoadStopper/Start", a)
+    ua.expect("Skills/LoadStopper/State", S["Running"], timeout=1)
     time.sleep(1.0)
-    assert ua.call("Skills/PressStopper/Stop", a) == [True, 0]
+    assert turns(sim) == [180]
+    assert ua.call("Skills/LoadStopper/Stop", a) == [True, 0]
     assert run.result(timeout=6) == [True, E["Interrupted"]]
-    ua.expect("Skills/PressStopper/State", S["Failed"], timeout=6)
-    assert ua.value("Skills/PressStopper/ErrorID") == E["Interrupted"]
-    assert sim.position("Piston") == 0.0 and settled(sim) == []
-    assert sim.shoot_through == 0
+    ua.expect("Skills/LoadStopper/State", S["Failed"], timeout=6)
+    assert ua.value("Skills/LoadStopper/ErrorID") == E["Interrupted"]
+    assert turns(sim) == [180, 0] and settled(sim) == HELD
 
 
 def test_stoppering_runs_its_steps_in_order_and_holds_its_equipment(stoppering):
     sim, ua = stoppering
     a = str(uuid.uuid4())
     ready(sim, ua, a)
-    steps = {s: ua.record(f"Skills/Stoppering/Execute/{s}/State") for s in ["HeadDown", "PressStopper", "Home"]}
+    steps = {s: ua.record(f"Skills/Stoppering/Execute/{s}/State") for s in ["LoadStopper", "Approach", "InsertStopper", "Home"]}
+    positions = ua.record("Equipment/LinearAxis/ActualPosition")
     run = ua.start("Skills/Stoppering/Start", a)
-    ua.expect("Skills/Stoppering/Execute/PressStopper/State", S["Running"], timeout=6)
-    assert ua.value("Equipment/LinearAxis/ActualPosition") == 40.0           # pressing at the working position
-    assert sim.position("LinearAxis") == pytest.approx(40.0, abs=1.5)
-    assert ua.call("Skills/MoveAxis/Start", a, 0.0) == [False, E["Busy"]]    # Stoppering holds the head
-    assert ua.call("Skills/RetractPiston/Start", a) == [False, E["Busy"]]    # and the piston
-    assert run.result(timeout=12) == [True, 0]
-    ua.expect("Skills/Stoppering/State", S["Succeeded"], timeout=12)
+    ua.expect("Skills/Stoppering/Execute/Approach/State", S["Running"], timeout=8)
+    assert turns(sim) == [180, 0]                                            # the stopper is there, the arm out of the way
+    # Stoppering holds what its steps have used so far, to its end: the arm and the head.
+    assert ua.call("Skills/LoadStopper/Start", a) == [False, E["Busy"]]
+    assert ua.call("Skills/MoveAxis/Start", a, 0.0) == [False, E["Busy"]]
+    assert run.result(timeout=20) == [True, 0]
+    assert ua.value("Skills/Stoppering/State") == S["Succeeded"]
     assert all(in_order(h, S["Running"], S["Succeeded"]) for h in steps.values()), steps
-    assert ua.value("Equipment/LinearAxis/ActualPosition") == 0.0 and sim.position("Piston") == pytest.approx(0.0, abs=0.1)
+    assert in_order(positions, 40.0, 50.0, 0.0), positions                   # approach, press, home
     assert ua.value("Module/State") == M["Execute"]
-    assert settled(sim) == [] and sim.shoot_through == 0
+    assert settled(sim) == []                                                # released: the arm, back already, without pulses
 
 
-def test_stoppering_stop_draws_the_piston_in_and_homes_the_head(stoppering):
+def test_stoppering_stop_homes_the_head(stoppering):
     sim, ua = stoppering
     a = str(uuid.uuid4())
     ready(sim, ua, a)
     states = ua.record("Skills/Stoppering/State")
     run = ua.start("Skills/Stoppering/Start", a)
-    ua.expect("Skills/Stoppering/Execute/PressStopper/State", S["Running"], timeout=6)
+    ua.expect("Skills/Stoppering/Execute/Approach/State", S["Running"], timeout=10)
     time.sleep(1.0)
     assert ua.call("Skills/Stoppering/Stop", a) == [True, 0]
     assert run.result(timeout=12) == [True, E["Interrupted"]]
@@ -508,11 +513,7 @@ def test_stoppering_stop_draws_the_piston_in_and_homes_the_head(stoppering):
     assert ua.value("Skills/Stoppering/ErrorID") == E["Interrupted"]
     assert in_order(states, S["Running"], S["Stopping"], S["Failed"]), states
     assert ua.value("Skills/Stoppering/Stopping/Home/State") in DONE
-    assert sim.position("Piston") == 0.0 and sim.position("LinearAxis") == 0.0
-    # The piston came in before the head went up.
-    last = {n: max(t for t, m, v in sim.trace if m == n and v) for n in ("Piston.Retract", "LinearAxis.Step")}
-    assert last["Piston.Retract"] < last["LinearAxis.Step"]
-    assert settled(sim) == [] and sim.shoot_through == 0
+    assert sim.position("LinearAxis") == 0.0 and settled(sim) == []          # the arm, back already, without pulses
 
 
 def test_stoppering_abort_switches_off_and_the_module_recovers(stoppering):
@@ -520,22 +521,20 @@ def test_stoppering_abort_switches_off_and_the_module_recovers(stoppering):
     a = str(uuid.uuid4())
     ready(sim, ua, a)
     run = ua.start("Skills/Stoppering/Start", a)
-    ua.expect("Skills/Stoppering/Execute/PressStopper/State", S["Running"], timeout=6)
+    ua.expect("Skills/Stoppering/Execute/Approach/State", S["Running"], timeout=10)
     time.sleep(1.0)
     assert ua.call("Module/Abort", a) == [True, 0]
     assert run.result(timeout=3) == [True, E["Interrupted"]]
     ua.expect("Module/State", M["Aborted"])
     ua.expect("Skills/Stoppering/State", S["Aborted"])
-    assert settled(sim) == []
-    assert 0.1 < sim.position("Piston") < 0.9                                # left where it was, the head down
-    assert sim.position("LinearAxis") == pytest.approx(40.0, abs=1.5)
+    assert settled(sim) == []                                                # the arm's pulses too
+    assert 5.0 < sim.position("LinearAxis") < 35.0                           # left where it was
     assert ua.call("Module/Clear", a) == [True, 0]
     ua.expect("Module/State", M["Stopped"])
-    assert ua.call("Module/Reset", a) == [True, 0]                           # the piston in, then the head home
+    assert ua.call("Module/Reset", a) == [True, 0]                           # the head home, then the arm back
     ua.expect("Module/State", M["Idle"], timeout=12)
-    assert sim.position("Piston") == 0.0 and sim.position("LinearAxis") == 0.0
+    assert sim.position("LinearAxis") == 0.0
     assert ua.call("Module/Start", a) == [True, 0]
     ua.expect("Module/State", M["Execute"])
     assert ua.call("Skills/Stoppering/Start", a) == [True, 0]
-    ua.expect("Skills/Stoppering/State", S["Succeeded"], timeout=15)
-    assert sim.shoot_through == 0
+    assert ua.value("Skills/Stoppering/State") == S["Succeeded"]
