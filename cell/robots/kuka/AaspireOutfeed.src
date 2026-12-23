@@ -78,18 +78,18 @@ DEF PICK_FROM_SHUTTLE ( )
 END
 
 DEF PLACE_IN_TRAY ( )
-  ; The slot first (TRAY_SLOT: error 91 if there is no such nest or slot), then, to teach: up from the
+  ; The slot first (FIND_SLOT: error 91 if there is no such nest or slot), then, to teach: up from the
   ; shuttle, the approach and place points over slot 1 of the tray (P_TRAY_ABOVE, P_TRAY; tray base 6),
   ; per gripper, moved to the slot by TRAY_DX and TRAY_DY. The job ends with the container in the slot:
   ; the module opens the gripper, and Home (job 1) leaves upwards. Until then the job reports error 90.
-  IF NOT TRAY_SLOT ( ) THEN
+  IF NOT FIND_SLOT ( ) THEN
     AAS_ERROR_CODE=91
     RETURN
   ENDIF
   AAS_ERROR_CODE=90
 END
 
-DEFFCT BOOL TRAY_SLOT ( )
+DEFFCT BOOL FIND_SLOT ( )
   ; The slot of this place from AAS_SLOT (the nest times 100 plus the slot): TRAY_NEST, TRAY_SLOT and
   ; the shift from slot 1 in the tray base, TRAY_DX and TRAY_DY (AaspireVars' nests). AAS_SLOT 0: the
   ; next slot this program counts itself, in the nest last given (nest 1 at first). FALSE: no such
