@@ -1,7 +1,7 @@
-"""Write docs/aas-examples.md: the class diagram of a resource AAS and of a product AAS, and what
+"""Write the site's aas-examples.md (aaspire/docs/reference): the class diagram of a resource AAS and of a product AAS, and what
 each AAS of the example line holds, read from the AASs ``example_line.build`` gives.
 
-    python cell/examples/describe.py [--out docs/aas-examples.md]
+    python cell/examples/describe.py [--out ../aaspire/docs/reference/aas-examples.md]
 """
 from __future__ import annotations
 
@@ -655,7 +655,7 @@ def document() -> str:
         "",
         f"{1 + len(planar) + len(resources) + len(components) + len(products) + len(processes)} AASs, the example "
         "line's reference models, to copy from when you describe a line of your own: the line, the planar table and its shuttles, the modules",
-        "(filling, stoppering, capping, inspection; loading and unloading are named but not described yet),",
+        "(filling, stoppering, capping, inspection, and the robots' loading and unloading),",
         "the components of each module, three products (a 2 mL vial, a prefilled syringe of 1 mL, a",
         "cartridge of 3 mL) and the process of each on the line. A process AAS binds a product's recipe to",
         "the modules: per step the module, the skill and what each of its inputs is handed, each a",
@@ -727,7 +727,7 @@ def document() -> str:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--out", default=str(HERE.parents[1] / "docs" / "aas-examples.md"))
+    parser.add_argument("--out", default=str(HERE.parents[2] / "aaspire/docs/reference/aas-examples.md"))
     args = parser.parse_args(argv)
     Path(args.out).write_text(document(), encoding="utf-8", newline="\n")
     print(f"written: {args.out}")
