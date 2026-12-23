@@ -131,9 +131,10 @@ procedures:
 stop_timeout: 120s
 
 # Where the robot picks the container from a shuttle, from the module's base, which is the robot's base
-# (its $ROBROOT). A placeholder until KUKA5 stands at the table.
+# (its $ROBROOT). KUKA5 stands at the table's top right corner, between N3 and E4 (the user,
+# 23 Dec), its base as deploy's places.yaml has it: the pick is over the middle of the corner's flyway. Not measured yet.
 points:
-  Pick: {meaning: PickPoint, location: {x: 360.0, y: 120.0}, description: Where the robot picks a rejected container from a shuttle}
+  Pick: {meaning: PickPoint, location: {x: 245.0, y: -245.0}, description: Where the robot picks a rejected container from a shuttle}
 
 # Where a container ends that did not pass (its inspection, its fill): the agents carry it here instead of to
 # the unloading module.
