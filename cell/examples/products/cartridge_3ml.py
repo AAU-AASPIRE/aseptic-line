@@ -24,11 +24,11 @@ from aas_pydantic import Capability, Key, ModelReference, Property, Qualifier
 from aas_pydantic.submodel_templates import capability_description as cd
 from aas_pydantic.submodel_templates.hierarchical_structures import ArcheType
 from aas_pydantic.submodel_templates.nameplate import (
-    AddressInformation, CityTown, CountryOfOrigin, ManufacturerName, ManufacturerProductDesignation, Nameplate,
-    NationalCode, OrderCodeOfManufacturer, Street, URIOfTheProduct, YearOfConstruction, Zipcode,
+    AddressInformation, CityName, CountryOfOrigin, ManufacturerName, ModelNameOfProduct, Nameplate,
+    CountryCode, OrderCodeOfProduct, StreetName, StreetNo, ProductTypeId, PostalCode,
 )
 
-AAS_ID = f"{BASE_URL}/aas/Cartridge3mLAAS"
+AAS_ID = f"{BASE_URL}/aas/Cartridge3mL"
 ASSET_ID = f"{BASE_URL}/assets/Cartridge3mL"
 PROCESSES = f"{AAS_ID}/submodels/ProcessParameters"
 BILL = f"{AAS_ID}/submodels/HierarchicalStructures"
@@ -51,21 +51,21 @@ def unit(symbol: str) -> list[Qualifier]:
 
 def cartridge_3ml() -> Product:
     return Product(
-        id_short="Cartridge3mLAAS", id=AAS_ID,
+        id_short="Cartridge3mL", id=AAS_ID,
         description="A cartridge of 3 mL, filled, stoppered and inspected",
         display_name={"en": "Cartridge 3 mL"},
 
         # ── Nameplate (IDTA 02006): what the product is ─────────────────────────────────────────
         nameplate=Nameplate(
             id_short="Nameplate",
-            URIOfTheProduct=URIOfTheProduct(value=ASSET_ID),
+            ProductTypeId=ProductTypeId(value=ASSET_ID),
             ManufacturerName=ManufacturerName(value={"en": "AAU Smart Production Lab"}),
-            ManufacturerProductDesignation=ManufacturerProductDesignation(value={"en": "Filled cartridge 3 mL"}),
+            ModelNameOfProduct=ModelNameOfProduct(value={"en": "Filled cartridge 3 mL"}),
             AddressInformation=AddressInformation(
-                Street=Street(value={"en": "Fibigerstræde 14"}), Zipcode=Zipcode(value={"en": "9220"}),
-                CityTown=CityTown(value={"en": "Aalborg Øst"}), NationalCode=NationalCode(value={"en": "DK"})),
-            OrderCodeOfManufacturer=OrderCodeOfManufacturer(value="CARTRIDGE-3ML"),
-            YearOfConstruction=YearOfConstruction(value="2026"),
+                StreetName=StreetName(value={"en": "Fibigerstræde"}), StreetNo=StreetNo(value="14"),
+                PostalCode=PostalCode(value="9220"),
+                CityName=CityName(value={"en": "Aalborg Øst"}), CountryCode=CountryCode(value="DK")),
+            OrderCodeOfProduct=OrderCodeOfProduct(value="CARTRIDGE-3ML"),
             CountryOfOrigin=CountryOfOrigin(value="DK"),
         ),
 

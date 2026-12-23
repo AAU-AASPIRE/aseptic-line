@@ -26,11 +26,11 @@ from aas_pydantic import Capability, Key, ModelReference, Property, Qualifier
 from aas_pydantic.submodel_templates import capability_description as cd
 from aas_pydantic.submodel_templates.hierarchical_structures import ArcheType
 from aas_pydantic.submodel_templates.nameplate import (
-    AddressInformation, CityTown, CountryOfOrigin, ManufacturerName, ManufacturerProductDesignation, Nameplate,
-    NationalCode, OrderCodeOfManufacturer, Street, URIOfTheProduct, YearOfConstruction, Zipcode,
+    AddressInformation, CityName, CountryOfOrigin, ManufacturerName, ModelNameOfProduct, Nameplate,
+    CountryCode, OrderCodeOfProduct, StreetName, StreetNo, ProductTypeId, PostalCode,
 )
 
-AAS_ID = f"{BASE_URL}/aas/PrefilledSyringe1mLAAS"
+AAS_ID = f"{BASE_URL}/aas/PrefilledSyringe1mL"
 ASSET_ID = f"{BASE_URL}/assets/PrefilledSyringe1mL"
 PROCESSES = f"{AAS_ID}/submodels/ProcessParameters"
 BILL = f"{AAS_ID}/submodels/HierarchicalStructures"
@@ -53,21 +53,21 @@ def unit(symbol: str) -> list[Qualifier]:
 
 def prefilled_syringe_1ml() -> Product:
     return Product(
-        id_short="PrefilledSyringe1mLAAS", id=AAS_ID,
+        id_short="PrefilledSyringe1mL", id=AAS_ID,
         description="A prefilled syringe of 1 mL, filled, stoppered and inspected",
         display_name={"en": "Prefilled syringe 1 mL"},
 
         # ── Nameplate (IDTA 02006): what the product is ─────────────────────────────────────────
         nameplate=Nameplate(
             id_short="Nameplate",
-            URIOfTheProduct=URIOfTheProduct(value=ASSET_ID),
+            ProductTypeId=ProductTypeId(value=ASSET_ID),
             ManufacturerName=ManufacturerName(value={"en": "AAU Smart Production Lab"}),
-            ManufacturerProductDesignation=ManufacturerProductDesignation(value={"en": "Prefilled syringe 1 mL"}),
+            ModelNameOfProduct=ModelNameOfProduct(value={"en": "Prefilled syringe 1 mL"}),
             AddressInformation=AddressInformation(
-                Street=Street(value={"en": "Fibigerstræde 14"}), Zipcode=Zipcode(value={"en": "9220"}),
-                CityTown=CityTown(value={"en": "Aalborg Øst"}), NationalCode=NationalCode(value={"en": "DK"})),
-            OrderCodeOfManufacturer=OrderCodeOfManufacturer(value="PFS-1ML"),
-            YearOfConstruction=YearOfConstruction(value="2026"),
+                StreetName=StreetName(value={"en": "Fibigerstræde"}), StreetNo=StreetNo(value="14"),
+                PostalCode=PostalCode(value="9220"),
+                CityName=CityName(value={"en": "Aalborg Øst"}), CountryCode=CountryCode(value="DK")),
+            OrderCodeOfProduct=OrderCodeOfProduct(value="PFS-1ML"),
             CountryOfOrigin=CountryOfOrigin(value="DK"),
         ),
 

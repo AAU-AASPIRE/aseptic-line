@@ -39,19 +39,19 @@ from aas_pydantic import Capability, Key, ModelReference, Qualifier
 from aas_pydantic.submodel_templates import capability_description as cd
 from aas_pydantic.submodel_templates.hierarchical_structures import ArcheType
 from aas_pydantic.submodel_templates.nameplate import (
-    AddressInformation, CityTown, CountryOfOrigin, ManufacturerName, ManufacturerProductDesignation, Nameplate,
-    NationalCode, OrderCodeOfManufacturer, SerialNumber, Street, URIOfTheProduct, YearOfConstruction, Zipcode,
+    AddressInformation, CityName, CountryOfOrigin, ManufacturerName, ModelNameOfProduct, Nameplate,
+    CountryCode, OrderCodeOfProduct, SerialNumber, StreetName, StreetNo, UniqueProductIdentifier, PostalCode,
 )
 from basyx.aas import model as m
 
-AAS_ID = f"{BASE_URL}/aas/BatteryPackAAS"
+AAS_ID = f"{BASE_URL}/aas/BatteryPack"
 ASSET_ID = f"{BASE_URL}/assets/BatteryPack/SN-0042"
 PROCESSES = f"{AAS_ID}/submodels/ProcessParameters"
 BILL = f"{AAS_ID}/submodels/HierarchicalStructures"
 CAPABILITIES = f"{AAS_ID}/submodels/CapabilityDescription"
 DISASSEMBLY = f"{plan_id(AAS_ID)}/Disassembly"
 ASSEMBLY = f"{plan_id(AAS_ID)}/Assembly"
-MODULES = [f"{BASE_URL}/aas/BatteryModule{n}AAS" for n in (1, 2, 3, 4)]
+MODULES = [f"{BASE_URL}/aas/BatteryModule{n}" for n in (1, 2, 3, 4)]
 MODULE_ASSETS = [f"{BASE_URL}/assets/BatteryModule/SN-0042-{n}" for n in (1, 2, 3, 4)]
 MEANS = f"{BASE_URL}/semantics"
 CAPABILITY = "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
@@ -124,22 +124,22 @@ def order(n: int) -> m.Property:
 # ---- the pack ----------------------------------------------------------------------------------------
 def battery_pack() -> Product:
     return Product(
-        id_short="BatteryPackAAS", id=AAS_ID,
+        id_short="BatteryPack", id=AAS_ID,
         description="An EV battery pack, returned for remanufacturing: taken apart, its modules tested, closed again",
         display_name={"en": "Battery pack SN-0042"},
 
         # ── Nameplate (IDTA 02006): an instance, with its serial number ─────────────────────────
         nameplate=Nameplate(
             id_short="Nameplate",
-            URIOfTheProduct=URIOfTheProduct(value=ASSET_ID),
+            UniqueProductIdentifier=UniqueProductIdentifier(value=ASSET_ID),
             ManufacturerName=ManufacturerName(value={"en": "Demo EV maker"}),
-            ManufacturerProductDesignation=ManufacturerProductDesignation(value={"en": "Battery pack, 4 modules"}),
+            ModelNameOfProduct=ModelNameOfProduct(value={"en": "Battery pack, 4 modules"}),
             AddressInformation=AddressInformation(
-                Street=Street(value={"en": "Demo street 1"}), Zipcode=Zipcode(value={"en": "9220"}),
-                CityTown=CityTown(value={"en": "Aalborg Øst"}), NationalCode=NationalCode(value={"en": "DK"})),
-            OrderCodeOfManufacturer=OrderCodeOfManufacturer(value="PACK-4M"),
+                StreetName=StreetName(value={"en": "Demo street"}), StreetNo=StreetNo(value="1"),
+                PostalCode=PostalCode(value="9220"),
+                CityName=CityName(value={"en": "Aalborg Øst"}), CountryCode=CountryCode(value="DK")),
+            OrderCodeOfProduct=OrderCodeOfProduct(value="PACK-4M"),
             SerialNumber=SerialNumber(value="SN-0042"),
-            YearOfConstruction=YearOfConstruction(value="2019"),
             CountryOfOrigin=CountryOfOrigin(value="DE"),
         ),
 

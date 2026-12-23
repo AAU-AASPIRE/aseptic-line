@@ -146,7 +146,7 @@ def main() -> None:
     cuts = sorted(by_kind.get("P4", []), key=lambda o: o["drift"]["cut"])
     if cuts:
         md += ["", "## P4: the change cut after command i", "",
-               "| From i | To i | Read as | Outcome | The new skill ran | Dispensing ran (every tenth) |",
+               "| From i | To i | Read as | Outcome | The new skill ran | Filling ran (every tenth) |",
                "| --- | --- | --- | --- | --- | --- |"]
         groups: list[list] = []
         for o in cuts:

@@ -78,7 +78,7 @@
         </SubAppInterfaceList>
         <SubAppNetwork>
           <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="1000" width="3795" height="3190" locked="false" />
-          <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="5095" y="1000" width="2970" height="1690" locked="false" />
+          <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="5095" y="1000" width="2970" height="1990" locked="false" />
           <Group Name="Sequences" Comment="What the skill does: Execute, and Stop when it is interrupted; private skill primitives in order" x="8365" y="1000" width="2900" height="1990" locked="false" />
           <Group Name="Results" Comment="The results published when Execute is done" x="1000" y="4490" width="3280" height="1680" locked="false" />
           <FB Name="Control" Type="modlib::SKILL_Core" x="1245" y="150" Comment="The state machine of the skill Inspection: checks a client's Start (occupation, module in Execute, not running, values in range), publishes State and ErrorID at /Objects/Inspection/Skills/Inspection, offers Stop, Abort and Reset there, starts Execute and runs Stop when the skill is stopped.">
@@ -91,7 +91,7 @@
             <Parameter Name="ReleaseAll" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Core" />
           </FB>
-          <FB Name="UaStart" Type="iec61499::net::SERVER_2_1" x="1190" y="150" Comment="The OPC UA method Start of Inspection: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers Accepted or an error code.">
+          <FB Name="UaStart" Type="iec61499::net::SERVER_5_1" x="1190" y="150" Comment="The OPC UA method Start of Inspection: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers: an error code at once when it refuses, else the outcome and the results when the run ends.">
             <Parameter Name="QI" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
@@ -234,6 +234,15 @@
             <Connection Source="Control.StartError" Destination="UaStart.SD_2">
               <Attribute Name="Visible" Value="false" />
             </Connection>
+            <Connection Source="Execute.Passed" Destination="UaStart.SD_3">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Execute.ImageNo" Destination="UaStart.SD_4">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Execute.Forced" Destination="UaStart.SD_5">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
             <Connection Source="Execute.Passed" Destination="PubResults.SD_1">
               <Attribute Name="Visible" Value="false" />
             </Connection>
@@ -273,7 +282,7 @@
             <Parameter Name="ReleaseAll" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Core" />
           </FB>
-          <FB Name="UaStart" Type="iec61499::net::SERVER_2_1" x="1190" y="150" Comment="The OPC UA method Start of FailNext: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers Accepted or an error code.">
+          <FB Name="UaStart" Type="iec61499::net::SERVER_2_1" x="1190" y="150" Comment="The OPC UA method Start of FailNext: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers: an error code at once when it refuses, else the outcome and the results when the run ends.">
             <Parameter Name="QI" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
@@ -423,7 +432,7 @@
             <Parameter Name="ReleaseAll" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Core" />
           </FB>
-          <FB Name="UaStart" Type="iec61499::net::SERVER_2_2" x="1190" y="150" Comment="The OPC UA method Start of FailEvery: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers Accepted or an error code.">
+          <FB Name="UaStart" Type="iec61499::net::SERVER_2_2" x="1190" y="150" Comment="The OPC UA method Start of FailEvery: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers: an error code at once when it refuses, else the outcome and the results when the run ends.">
             <Parameter Name="QI" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
@@ -711,7 +720,7 @@
         </SubAppInterfaceList>
         <SubAppNetwork>
           <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="1000" width="3795" height="3190" locked="false" />
-          <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="5095" y="1000" width="2970" height="1690" locked="false" />
+          <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="5095" y="1000" width="2970" height="1990" locked="false" />
           <Group Name="Sequences" Comment="What the skill does: Execute, and Stop when it is interrupted; private skill primitives in order" x="8365" y="1000" width="2900" height="1990" locked="false" />
           <Group Name="Results" Comment="The results published when Execute is done" x="1000" y="4490" width="3280" height="1680" locked="false" />
           <FB Name="Control" Type="modlib::SKILL_Core" x="1245" y="150" Comment="The state machine of the skill Inspection: checks a client's Start (occupation, module in Execute, not running, values in range), publishes State and ErrorID at /Objects/Inspection/Skills/Inspection, offers Stop, Abort and Reset there, starts Execute and runs Stop when the skill is stopped.">
@@ -724,7 +733,7 @@
             <Parameter Name="ReleaseAll" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Core" />
           </FB>
-          <FB Name="UaStart" Type="iec61499::net::SERVER_2_1" x="1190" y="150" Comment="The OPC UA method Start of Inspection: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers Accepted or an error code.">
+          <FB Name="UaStart" Type="iec61499::net::SERVER_5_1" x="1190" y="150" Comment="The OPC UA method Start of Inspection: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers: an error code at once when it refuses, else the outcome and the results when the run ends.">
             <Parameter Name="QI" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
@@ -867,6 +876,15 @@
             <Connection Source="Control.StartError" Destination="UaStart.SD_2">
               <Attribute Name="Visible" Value="false" />
             </Connection>
+            <Connection Source="Execute.Passed" Destination="UaStart.SD_3">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Execute.ImageNo" Destination="UaStart.SD_4">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
+            <Connection Source="Execute.Forced" Destination="UaStart.SD_5">
+              <Attribute Name="Visible" Value="false" />
+            </Connection>
             <Connection Source="Execute.Passed" Destination="PubResults.SD_1">
               <Attribute Name="Visible" Value="false" />
             </Connection>
@@ -906,7 +924,7 @@
             <Parameter Name="ReleaseAll" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Core" />
           </FB>
-          <FB Name="UaStart" Type="iec61499::net::SERVER_2_1" x="1190" y="150" Comment="The OPC UA method Start of FailNext: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers Accepted or an error code.">
+          <FB Name="UaStart" Type="iec61499::net::SERVER_2_1" x="1190" y="150" Comment="The OPC UA method Start of FailNext: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers: an error code at once when it refuses, else the outcome and the results when the run ends.">
             <Parameter Name="QI" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>
@@ -1056,7 +1074,7 @@
             <Parameter Name="ReleaseAll" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Core" />
           </FB>
-          <FB Name="UaStart" Type="iec61499::net::SERVER_2_2" x="1190" y="150" Comment="The OPC UA method Start of FailEvery: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers Accepted or an error code.">
+          <FB Name="UaStart" Type="iec61499::net::SERVER_2_2" x="1190" y="150" Comment="The OPC UA method Start of FailEvery: a client's call (session id and parameters) arrives here; the parameters are checked, then Control answers: an error code at once when it refuses, else the outcome and the results when the run ends.">
             <Parameter Name="QI" Value="TRUE" />
             <Attribute Name="GroupName" Type="STRING" Value="Start" />
           </FB>

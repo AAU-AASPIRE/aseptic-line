@@ -6,6 +6,7 @@ each AAS of the example line holds, read from the AASs ``example_line.build`` gi
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 import sys
 
@@ -14,7 +15,9 @@ sys.path.insert(0, str(HERE))
 
 import example_line                                             # noqa: E402
 from modgen import load                                         # noqa: E402
+from modplan import execution                                   # noqa: E402
 from modreg.profile import identity                             # noqa: E402
+from modsync.described import condition_text                    # noqa: E402
 from plan_check import at, children, resolve, semantic_ids, shell_of, unit_of    # noqa: E402
 
 SKILL = "https://smartproductionlab.aau.dk/skill"
@@ -70,7 +73,7 @@ classDiagram
   class Nameplate {
     <<IDTA 02006>>
     ManufacturerName
-    ManufacturerProductDesignation
+    ModelNameOfProduct
   }
   class HierarchicalStructures {
     <<IDTA 02011>>
@@ -149,15 +152,18 @@ classDiagram
     decision, conditional: Condition
   }
   class Conditions {
-    of a primitive
-    Precondition
-    Postcondition
-    Invariant
+    of a primitive (ARSO 0.16)
+    Subjects: the resource itself
+    Pre, Invariant, Post: terms
+    over its Knowledge and the Start's inputs
   }
-  class Completion {
-    of a primitive
-    After
-    Timeout
+  class Duration {
+    of a primitive a time ends
+    Value | Formula
+  }
+  class Timeout {
+    of a primitive its Postcondition ends
+    Value | Formula
   }
   class Variables {
     <<aas-model>>
@@ -197,7 +203,8 @@ classDiagram
   Skills *-- "0..*" Skill
   Skill *-- "1..4" Command
   Skill *-- "0..1" Conditions
-  Skill *-- "0..1" Completion
+  Skill *-- "0..1" Duration
+  Skill *-- "0..1" Timeout
   Command *-- "1" Operation
   Operation *-- "2..*" Variable
   Command *-- "0..*" Step : Steps
@@ -252,7 +259,7 @@ classDiagram
   }
   class Nameplate {
     <<IDTA 02006>>
-    ManufacturerProductDesignation
+    ModelNameOfProduct
   }
   class HierarchicalStructures {
     <<IDTA 02011>>
@@ -393,6 +400,26 @@ classDiagram
 ```'''
 
 
+def ending(skill: dict) -> list[str]:
+    """A primitive's Duration or Timeout (ARSO 0.15) as text: its Value in seconds, or its Formula with the Arguments' names."""
+    found = []
+    for element in children(skill):
+        if element.get("idShort") not in ("Duration", "Timeout"):
+            continue
+        parts = {c.get("idShort"): c for c in children(element)}
+        if "Value" in parts:
+            found.append(f"{element['idShort']} {parts['Value']['value']} s")
+        elif "Formula" in parts:
+            formula = {c.get("idShort"): c for c in children(parts["Formula"])}
+            text = (formula.get("Text") or {}).get("value", "")
+            names = [next((d["text"] for d in a.get("displayName", ()) if d.get("language") == "en"), f"${i}")
+                     for i, a in enumerate(children(formula.get("Arguments") or {}))]
+            for i, name in sorted(enumerate(names), reverse=True):
+                text = text.replace(f"${i}", name)
+            found.append(f"{element['idShort']} {text}")
+    return found
+
+
 def submodel(env: dict, id_short: str) -> dict:
     return next(s for s in env["submodels"] if s["idShort"] == id_short)
 
@@ -402,14 +429,70 @@ def realizing(capability: dict) -> list[dict]:
     return [r for r in children(at(capability, "CapabilityRelations")) if r.get("modelType") == "RelationshipElement"]
 
 
-def constraints_of(capability: dict) -> str:
-    """A capability's constraints in short: Pre Referenced = true, ..."""
-    found = []
-    for record in children(at(capability, "CapabilityRelations", "ConstraintSet")):
-        (relation,) = children(at(record, "ConstraintPropertyRelations"))
-        found.append(f"{at(record, 'PropertyConditionalType')['value']} {relation['second']['keys'][-2]['value']} "
-                     f"{at(record, 'BasicConstraint')['value']}")
-    return ", ".join(found)
+SYMBOLS = {"eq": "=", "neq": "!=", "lt": "<", "leq": "<=", "gt": ">", "geq": ">=",
+           "assign": "=", "increase": "+=", "decrease": "-=", "in": "in", "notin": "not in",
+           "add": "add", "remove": "remove"}
+PHASES = (("pre", "Pre"), ("invariant", "Invariant"), ("start", "Start"), ("during", "During"), ("end", "End"), ("post", "Post"))
+
+
+def reading_of(envs: list[dict]) -> execution.Reading:
+    """What the execution model says in the AASs of a module and its components (read together: their subjects are each other's)."""
+    return execution.read({key: [item for env in envs for item in env[key]] for key in ("assetAdministrationShells", "submodels")})
+
+
+def term_text(found: execution.Capability, term) -> list[str]:
+    """The atoms of a term in short, ``Pos of linear axis >= FillPosition``: a property, the subject where it is not the capability's
+    own resource (the first of its subjects), the operator and the operand; a conjunction is its atoms, the rest a few words."""
+    if isinstance(term, execution.And):
+        return [text for part in term.terms for text in term_text(found, part)]
+    if isinstance(term, execution.Not) and isinstance(term.term, execution.Condition) and term.term.op == "eq":
+        return [f"{fluent_text(found, term.term.fluent)} != {operand_text(term.term.operand, found)}"]
+    if not isinstance(term, (execution.Condition, execution.Effect)):
+        return [{execution.Or: "a disjunction", execution.Not: "a negation", execution.Exists: "a quantifier",
+                 execution.ForAll: "a quantifier", execution.When: "a conditional effect",
+                 execution.OneOf: "a decision"}[type(term)]]
+    text = f"{fluent_text(found, term.fluent)} {SYMBOLS.get(term.op, term.op)}"
+    return [text + (f" {operand_text(term.operand, found)}" if term.operand is not None else "")
+            + (f" at {operand_text(term.rate)}" if getattr(term, "rate", None) is not None else "")]
+
+
+def fluent_text(found: execution.Capability, fluent: execution.Fluent | None) -> str:
+    """A Fluent in short: its property, and its subject where that is not the capability's own resource (the first of its subjects)."""
+    if fluent is None:
+        return "?"
+    owner = fluent.subject.index if isinstance(fluent.subject, execution.SubjectRef) else None
+    return (fluent.property or "?").rsplit("/", 1)[-1] + (
+        f" of {found.subjects[owner].name.lower().replace('unit of the product', 'the unit')}" if owner not in (None, 0) and owner < len(found.subjects) else "")
+
+
+def operand_text(operand, found: execution.Capability | None = None) -> str:
+    """An operand in short: a value, the property or parameter it names, the Fluent it reads, or its formula."""
+    if isinstance(operand, execution.Fluent):
+        return fluent_text(found, operand) if found is not None else (operand.property or "?").rsplit("/", 1)[-1]
+    if isinstance(operand, execution.Literal):
+        return str(operand.value).lower() if isinstance(operand.value, bool) else str(operand.value)
+    if isinstance(operand, execution.Parameter):
+        return operand.variable
+    if isinstance(operand, execution.Element):
+        parts = operand.path.split("/")
+        return parts[-2] if parts[-1] == "Value" and len(parts) > 1 else parts[-1]
+    if isinstance(operand, execution.FormulaOperand):
+        return operand.text
+    if isinstance(operand, execution.State):
+        return operand.property.rsplit("/", 1)[-1]
+    return "?"
+
+
+def constraints_of(reading: execution.Reading, aas: str, path: str) -> str:
+    """A capability's conditions and effects in short: Pre Referenced = true, End ContentVolume += Volume, ... (``aas``: the id of the
+    AAS that holds it, ``path``: its idShort path from the submodel); Duration last."""
+    found = next((c for c in reading.capabilities if c.aas == aas and c.path == path), None)
+    if found is None:
+        return ""
+    said = [f"{label} {text}" for phase, label in PHASES for term in getattr(found, phase) for text in term_text(found, term)]
+    if found.duration is not None:
+        said.append(f"Duration {operand_text(found.duration)}")
+    return ", ".join(said)
 
 
 def last(ref: dict) -> str:
@@ -449,7 +532,12 @@ def ran(envs: list[dict], command: dict | None) -> list[str]:
         skill = resolve(envs, at(step, "Skill")["value"])
         wired = []
         for bound in children(at(step, "Bindings")):
-            constant, handed = at(bound, "Value"), at(bound, "SourceElement")
+            constant, handed, formula = at(bound, "Value"), at(bound, "SourceElement"), at(bound, "Formula")
+            if formula is not None:                     # D40: a formula over the skill's inputs, its Arguments by name
+                names = [((a.get("displayName") or [{}])[0].get("text") or f"${i}") for i, a in enumerate(children(at(formula, "Arguments")))]
+                text = re.sub(r"\$(\d+)", lambda m: names[int(m.group(1))], at(formula, "Text")["value"])
+                wired.append(f"{at(bound, 'Name')['value']} = {text}")
+                continue
             wired.append(f"{at(bound, 'Name')['value']} " + (f"= {constant['value']}" if constant else f"← {last(handed['value'])}"))
         for given in children(at(step, "Outputs")):
             wired.append(f"{last(at(given, 'ResultReference')['value'])} → {at(given, 'OutputId')['value']}")
@@ -508,8 +596,12 @@ def resource_section(env: dict, components: dict[str, dict]) -> list[str]:
     composites = [s for s in skills_in(skills_sm) if kind_of(s) != "ModuleControl"]
     control = [s for s in skills_in(skills_sm) if kind_of(s) == "ModuleControl"]
     sets = children(submodel(env, "CapabilityDescription"))
+    reading = reading_of(envs)
+    where = lambda holder, held, c: constraints_of(reading, shell_of(holder)["id"], f"CapabilityDescription/{held}/{c['idShort']}")   # noqa: E731
     capabilities = [c for s in sets if s["idShort"] == "OfferedCapabilities" for c in children(s)]
-    parts = [(s["idShort"], c) for s in sets if s["idShort"] != "OfferedCapabilities" for c in children(s)]
+    # The components' capabilities: in the AAS of each component (or, written before it had its own, in the module's).
+    parts = [(s["idShort"], c, holder) for holder in envs for s in children(submodel(holder, "CapabilityDescription"))
+             if s["idShort"] != "OfferedCapabilities" for c in children(s)]
     interface = at(submodel(env, "AssetInterfacesDescription"), "interface_opcua", "InteractionMetadata")
     built = name not in PLANNED
     skills_of = lambda c: skills_in(submodel(c, "Skills"))                                 # noqa: E731
@@ -545,8 +637,7 @@ def resource_section(env: dict, components: dict[str, dict]) -> list[str]:
                      f"| {' → '.join(ran(envs, at(s, 'Stop'))) or '–'} |")
     for part, component in own.items():
         for s in skills_of(component):
-            terms = [*children(at(s, "Conditions")), *children(at(s, "Completion"))]
-            said = "; ".join(f"{c['idShort']} {c['value']}" for c in terms)
+            said = "; ".join([*(f"{k} {text}" for k in ("Pre", "Invariant", "Post") if (text := condition_text(s, k))), *ending(s)])
             lines.append(f"| {signature(s)} | {shell_of(component)['idShort']} | {kind_of(s)} | – ({said}) | – |")
     lines.append("")
     for c in capabilities:
@@ -554,12 +645,12 @@ def resource_section(env: dict, components: dict[str, dict]) -> list[str]:
                                if at(p, "Value").get("value") is not None or at(p, "Value")["modelType"] == "Range")
         realized = ", ".join(last(r["second"]) for r in realizing(c))
         lines.append(f"- **Capability {c['idShort']}** (`{semantic_ids(at(c, 'Capability'))[1]}`), realized by {realized}: {properties}"
-                     + (f"; {constraints_of(c)}" if constraints_of(c) else "") + ".")
+                     + (f"; {where(env, 'OfferedCapabilities', c)}" if where(env, 'OfferedCapabilities', c) else "") + ".")
     if parts:
         lines.append("- **The components' capabilities** (role NotAssigned: parts of the module's, what the planner composes skills "
                      "from), what each needs, does and keeps: "
-                     + "; ".join(f"{item}'s {c['idShort']} ({', '.join(last(r['second']) for r in realizing(c))}): {constraints_of(c)}"
-                                 for item, c in parts) + ".")
+                     + "; ".join(f"{item}'s {c['idShort']} ({', '.join(last(r['second']) for r in realizing(c))}): {where(holder, item, c)}"
+                                 for item, c, holder in parts) + ".")
     commands = [c["idShort"] + (f" ({' → '.join(ran(envs, at(c, 'Start')))})" if ran(envs, at(c, "Start")) else "") for c in control]
     lines += [f"- **The module's own commands** (skills of the kind ModuleControl): {', '.join(commands)}.",
               "- **Components:** " + (", ".join(part + " → `" + shell_of(c)["idShort"] + "`" for part, c in own.items()) or "none") + ".",
@@ -727,7 +818,7 @@ def document() -> str:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--out", default=str(HERE.parents[2] / "aaspire/docs/reference/aas-examples.md"))
+    parser.add_argument("--out", default=str(HERE.parents[2] / "aaspire" / "docs" / "reference" / "aas-examples.md"))
     args = parser.parse_args(argv)
     Path(args.out).write_text(document(), encoding="utf-8", newline="\n")
     print(f"written: {args.out}")

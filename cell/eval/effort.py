@@ -52,16 +52,16 @@ from modsync.sources import load                                              # 
 RESULTS = Path(__file__).parent / "results"
 UI = Path(__file__).parent / "ui" / "effort-ui.cjs"
 WEB = ROOT.parent / "basyx-aas-web-ui" / "aas-web-ui"
-SHELL = "FillingModuleAAS"
-RECONFIGURE = "python -m modsync reconfigure http://localhost:8081 --shell FillingModuleAAS"
+SHELL = "FillingModule"
+RECONFIGURE = "python -m modsync reconfigure http://localhost:8081 --shell FillingModule"
 
 # The tasks: what is changed, the targets ------------------------------------------------------------
 
-DISPENSING = sc.load(sc.FILLING).composites["Dispensing"].model_dump(mode="json", exclude_none=True)
+DISPENSING = sc.load(sc.FILLING).composites["Filling"].model_dump(mode="json", exclude_none=True)
 
 
 def double_dose() -> dict:
-    """Dispensing with a second dose of the same volume after the first, 0.5 mL by default."""
+    """Filling with a second dose of the same volume after the first, 0.5 mL by default."""
     skill = copy.deepcopy(DISPENSING)
     skill["description"] = "Needle down, two doses, home, weigh"
     skill["parameters"]["Volume"]["default"] = 0.5
@@ -70,7 +70,7 @@ def double_dose() -> dict:
 
 
 TASKS = {
-    "value": {"title": "A value: Dispensing doses at 2.0 mL/s", "skill": "Dispensing", "routes": ("editor",),
+    "value": {"title": "A value: Filling doses at 2.0 mL/s", "skill": "Filling", "routes": ("editor",),
               "compare": ("flow", "results", "parameters")},
     "double": {"title": "A new skill made like one: DoubleDose, two doses", "skill": "DoubleDose", "routes": ("editor",),
                "compare": ("flow", "results", "parameters")},
@@ -84,7 +84,7 @@ TASKS = {
 def target(task: str, module: dict, components: list[dict]) -> tuple[dict, str]:
     """The module's AAS with the task's target in it, and the target skill's name."""
     if task == "value":
-        return sc.with_value(module), "Dispensing"
+        return sc.with_value(module), "Filling"
     if task == "double":
         return described_skill(module, components, "DoubleDose", Composite(**double_dose())), "DoubleDose"
     if task == "bottomup":
@@ -227,7 +227,7 @@ def in_4diac(task: str, module: dict, components: list[dict]) -> dict:
     if task == "value":
         found = changed_in_4diac(program(spec_before, name), after)
     else:
-        found = min(built, changed_in_4diac(program(spec_after, "Dispensing"), after, "Dispensing"), key=lambda c: c["inputs"])
+        found = min(built, changed_in_4diac(program(spec_after, "Filling"), after, "Filling"), key=lambda c: c["inputs"])
     deploy = tally(pointer=2, keys=1, keystrokes=1)
     return {**found, "built_new": built["inputs"], "deploy": deploy}
 

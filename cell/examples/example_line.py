@@ -132,9 +132,9 @@ TABLES = {"sim": (4, 3, LAYOUT, POINTS), "lab": (3, 4, LAB_LAYOUT, LAB_POINTS)}
 # The stations a shuttle stops at on its way through the line, in order, each a point of the line or
 # a module's one point, where it works on the product (planar-controller/tests/line_scenario.py names
 # them so): (AAS, coordinate).
-STATIONS = {"Infeed": (f"{LINE}AAS", "Infeed"), "Filling": ("FillingModuleAAS", "Fill"),
-            "Stoppering": ("StopperingModuleAAS", "Press"), "Capping": ("CappingModuleAAS", "Crimp"),
-            "Outfeed": (f"{LINE}AAS", "Outfeed")}
+STATIONS = {"Infeed": (LINE, "Infeed"), "Filling": ("FillingModule", "Fill"),
+            "Stoppering": ("StopperingModule", "Press"), "Capping": ("CappingModule", "Crimp"),
+            "Outfeed": (LINE, "Outfeed")}
 
 
 @functools.lru_cache(maxsize=None)
@@ -184,7 +184,7 @@ def table_base() -> tuple[str, str]:
 def line_profile(resources: dict[str, dict], kind: str = "sim") -> dict:
     """The profile of the line: a system made of its modules, each found by its asset id, and the
     coordinates of its own points, relative to the table's base."""
-    asset = lambda name: f"{BASE_URL}/assets/{name}"                                       # noqa: E731
+    asset = lambda name: f"{BASE_URL}/aas/{name}"                                          # noqa: E731
     node = lambda found, about: model.LocatedNode(                                          # noqa: E731
         entity_type="SelfManagedEntity", global_asset_id=found, description=about)
     nodes = {name: node(asset(name), f"{name}: not described yet") for name in BEFORE}
@@ -198,7 +198,7 @@ def line_profile(resources: dict[str, dict], kind: str = "sim") -> dict:
     base = profiles.coordinate_ref(table_base()[1], table_base()[0])
     points = {name: profiles.coordinate(name, point.meaning, point.location, base, description=point.description)
               for name, point in TABLES[kind][3].items()}
-    system = model.ProductionSystem(id_short=f"{LINE}AAS", id=f"{BASE_URL}/aas/{LINE}AAS", asset_type=f"{model.RESOURCE}/System",
+    system = model.ProductionSystem(id_short=LINE, id=f"{BASE_URL}/aas/{LINE}", asset_type=f"{model.RESOURCE}/System",
                                  description="The line a vial passes: loading, filling, stoppering, capping, inspection, unloading")
     system.hierarchical_structures = model.LocatedStructures(
         id_short="HierarchicalStructures", ArcheType=ArcheType(value="OneDown"),
@@ -219,14 +219,14 @@ def stations(envs: list[dict]) -> dict[str, tuple[float, float, float]]:
     controller drives to. How the shuttle is turned there is the planner's: rz is 0."""
     found = {}
     for name, point in STATIONS.items():
-        pose = relative(envs, (f"{TABLE}AAS", "TableBase"), point)
+        pose = relative(envs, (TABLE, "TableBase"), point)
         x, y, _ = pose.position
         found[name] = tuple(round(v, 3) + 0.0 for v in (x, y, 0.0))        # + 0.0: no -0.0
     return found
 
 
 def asset_id(asset) -> str:
-    """The asset of a product or a process: ``<base>/assets/<idShort without AAS>``."""
+    """The asset of a product or a process: ``<base>/assets/<idShort>``."""
     return f"{BASE_URL}/assets/{asset.id_short.removesuffix('AAS')}"
 
 

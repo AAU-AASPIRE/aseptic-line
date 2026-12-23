@@ -10,31 +10,31 @@ from aas_model.product_template import (
 )
 from aas_pydantic.submodel_templates.hierarchical_structures import ArcheType
 from aas_pydantic.submodel_templates.nameplate import (
-    AddressInformation, CityTown, CountryOfOrigin, ManufacturerName, ManufacturerProductDesignation, Nameplate,
-    NationalCode, OrderCodeOfManufacturer, Street, URIOfTheProduct, YearOfConstruction, Zipcode,
+    AddressInformation, CityName, CountryOfOrigin, ManufacturerName, ModelNameOfProduct, Nameplate,
+    CountryCode, OrderCodeOfProduct, StreetName, StreetNo, ProductTypeId, PostalCode,
 )
 
 from aluminium_seal import ASSET_ID as ALUMINIUM_SEAL
 
-AAS_ID = f"{BASE_URL}/aas/FlipOffSealAAS"
+AAS_ID = f"{BASE_URL}/aas/FlipOffSeal"
 ASSET_ID = f"{BASE_URL}/assets/FlipOffSeal13mm"
 
 
 def flip_off_seal() -> Product:
     return Product(
-        id_short="FlipOffSealAAS", id=AAS_ID,
+        id_short="FlipOffSeal", id=AAS_ID,
         description="A 13 mm flip-off seal: an aluminium crimp seal with a plastic button, bought in",
         display_name={"en": "Flip-off seal 13 mm"},
         nameplate=Nameplate(
             id_short="Nameplate",
-            URIOfTheProduct=URIOfTheProduct(value=ASSET_ID),
+            ProductTypeId=ProductTypeId(value=ASSET_ID),
             ManufacturerName=ManufacturerName(value={"en": "Demo seal supplier"}),
-            ManufacturerProductDesignation=ManufacturerProductDesignation(value={"en": "Flip-off seal 13 mm"}),
+            ModelNameOfProduct=ModelNameOfProduct(value={"en": "Flip-off seal 13 mm"}),
             AddressInformation=AddressInformation(
-                Street=Street(value={"en": "Demo street 3"}), Zipcode=Zipcode(value={"en": "9220"}),
-                CityTown=CityTown(value={"en": "Aalborg Øst"}), NationalCode=NationalCode(value={"en": "DK"})),
-            OrderCodeOfManufacturer=OrderCodeOfManufacturer(value="FOS-13"),
-            YearOfConstruction=YearOfConstruction(value="2026"),
+                StreetName=StreetName(value={"en": "Demo street"}), StreetNo=StreetNo(value="3"),
+                PostalCode=PostalCode(value="9220"),
+                CityName=CityName(value={"en": "Aalborg Øst"}), CountryCode=CountryCode(value="DK")),
+            OrderCodeOfProduct=OrderCodeOfProduct(value="FOS-13"),
             CountryOfOrigin=CountryOfOrigin(value="DE"),
         ),
         hierarchical_structures=BillOfMaterial(

@@ -46,10 +46,10 @@ SIZES = (1, 2, 4, 8, 16, 32)
 BRANCHES = (2, 3)            # the module has three equipment items; branches sharing one are refused
 PROGRAMS = (1, 5, 10, 20)
 STARTS = ("execute", "idle")  # a value changed while an order runs, or between two orders
-DISTURB = {(8, 1), (8, 20), (32, 1), (32, 20)}       # (steps, program size): Dispensing's d0 measured too
+DISTURB = {(8, 1), (8, 20), (32, 1), (32, 20)}       # (steps, program size): Filling's d0 measured too
 NEW = "Synthetic"
 # On the Raspberry Pi (--pi), at the bench, 10 runs each (120 runs; 11 Nov): a new composite of 1, 8 and
-# 32 steps in programs of 1, 10 and 20 composites (Dispensing's duration measured alongside in the four of
+# 32 steps in programs of 1, 10 and 20 composites (Filling's duration measured alongside in the four of
 # DISTURB), 8 steps in three branches, a value between orders, and a restart with the new composite.
 PI_CELLS = tuple(f"A-flow-n{n}-k1-m{m}" for n in (1, 8, 32) for m in (1, 10, 20)) + (
     "B-flow-n8-k3-m1", "C-parameter-n0-k0-m1-idle", "D-flow-n8-k1-m1")
@@ -101,10 +101,10 @@ def cells() -> list[dict]:
 # The programs and the changes -----------------------------------------------------------------------
 
 def program(m: int):
-    """The filling module with m - 1 copies of Dispensing generated in (program size m)."""
+    """The filling module with m - 1 copies of Filling generated in (program size m)."""
     spec = load(sc.FILLING)
-    base = spec.composites["Dispensing"]
-    extra = {f"Dispensing{i:02d}": base.model_copy(deep=True) for i in range(2, m + 1)}
+    base = spec.composites["Filling"]
+    extra = {f"Filling{i:02d}": base.model_copy(deep=True) for i in range(2, m + 1)}
     return spec.model_copy(update={"composites": {**spec.composites, **extra}})
 
 
@@ -143,7 +143,7 @@ def with_flow(spec, n: int, k: int):
 
 def with_parameter(spec):
     composites = dict(spec.composites)
-    composites["Dispensing"] = sc._with_bound(composites["Dispensing"].model_copy(deep=True), "Dispense", "FlowRate", 2.0)
+    composites["Filling"] = sc._with_bound(composites["Filling"].model_copy(deep=True), "Dispense", "FlowRate", 2.0)
     return spec.model_copy(update={"composites": composites})
 
 
@@ -235,16 +235,18 @@ def unavailable(changes, available) -> float | None:
 
 
 def dispense_once(bench, meanwhile=None) -> tuple[float | None, str, object, list]:
-    """Dispensing 1.0 mL run once: its duration from Running to Succeeded by FORTE's timestamps, and
+    """Filling 1.0 mL run once: its duration from Running to Succeeded by FORTE's timestamps, and
     its state's changes. ``meanwhile``: called right after the Start was accepted (the change, made
-    while Dispensing runs); its result is returned."""
-    clock = Clock(bench.ua, "Skills/Dispensing/State")
+    while Filling runs); its result is returned."""
+    clock = Clock(bench.ua, "Skills/Filling/State")
     try:
         clock.first()
-        assert bench.ua.call("Skills/Dispensing/Start", sc.SESSION, 1.0) == [True, 0]
+        run = bench.ua.start("Skills/Filling/Start", sc.SESSION, 1.0)     # answered when the run ends
+        bench.ua.expect("Skills/Filling/State", SKILL_STATES["Running"], timeout=5)
         result = meanwhile() if meanwhile else None
         seconds, how = clock.wait(SKILL_STATES["Running"], SKILL_STATES["Succeeded"],
                                   give_up=(SKILL_STATES["Failed"], SKILL_STATES["Aborted"]))
+        run.result(timeout=60)
         return seconds, how, result, clock.trace()
     finally:
         clock.close()
@@ -449,7 +451,7 @@ def run_online_flow(bench, cell: dict, first: bool, work: Path) -> dict:
     checks["V1g"] = same(out["V1g"])
     out["instances_before"], out["connections_before"] = len(first_read.snapshot.fbs), len(first_read.snapshot.connections)
     if (n, m) in DISTURB:
-        log("Dispensing alone")
+        log("Filling alone")
         out["d0_s"], out["d0_clock"], _, out["d0_trace"] = dispense_once(bench)
     deployer = persisting(bench, work, boot)
     stats: dict = {}
@@ -465,7 +467,7 @@ def run_online_flow(bench, cell: dict, first: bool, work: Path) -> dict:
     state = Clock(bench.ua, "Module/State")
     try:
         state.first()
-        log("Dispensing with the change meanwhile")
+        log("Filling with the change meanwhile")
         out["d1_s"], out["d1_clock"], done, out["d1_trace"] = dispense_once(bench, change)
     finally:
         out["state_trace"] = state.trace()

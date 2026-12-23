@@ -28,7 +28,7 @@ import example_line                                             # noqa: E402
 import plan_check                                               # noqa: E402
 from plan_check import at, children, resolve                    # noqa: E402
 
-PRODUCTS = ["Vial2mLAAS", "PrefilledSyringe1mLAAS", "Cartridge3mLAAS"]
+PRODUCTS = ["Vial2mL", "PrefilledSyringe1mL", "Cartridge3mL"]
 
 
 @pytest.fixture(scope="module")
@@ -48,9 +48,9 @@ def submodel(env: dict, id_short: str) -> dict:
 
 def test_the_line_has_four_modules_and_makes_three_products(line, processes):
     resources, products = line
-    assert list(resources) == ["FillingModuleAAS", "StopperingModuleAAS", "CappingModuleAAS", "InspectionModuleAAS"]
+    assert list(resources) == ["FillingModule", "StopperingModule", "CappingModule", "InspectionModule"]
     assert list(products) == PRODUCTS
-    assert list(processes) == [f"{name.removesuffix('AAS')}OnFillingLineAAS" for name in PRODUCTS]
+    assert list(processes) == [f"{name}OnFillingLine" for name in PRODUCTS]
     for env in products.values():
         assert [s["idShort"] for s in env["submodels"]] == [
             "Nameplate", "HierarchicalStructures", "ProcessParameters", "CapabilityDescription", "ProductionSequence"]
@@ -72,9 +72,9 @@ def test_a_recipe_names_no_equipment(line):
     """The product's recipe: the steps in order, each running a process and requiring its capability;
     no resource, skill or binding (those are the process AAS's)."""
     _, products = line
-    names = {"Vial2mLAAS": ["Filling", "Stoppering", "Capping", "Inspection"],
-             "PrefilledSyringe1mLAAS": ["Filling", "Stoppering", "Inspection"],
-             "Cartridge3mLAAS": ["Filling", "Stoppering", "Inspection"]}
+    names = {"Vial2mL": ["Filling", "Stoppering", "Capping", "Inspection"],
+             "PrefilledSyringe1mL": ["Filling", "Stoppering", "Inspection"],
+             "Cartridge3mL": ["Filling", "Stoppering", "Inspection"]}
     for name, env in products.items():
         recipe = submodel(env, "ProductionSequence")
         # The planner finds the recipe of a product by this identifier.
@@ -91,10 +91,10 @@ def test_a_recipe_names_no_equipment(line):
 def test_the_modules_take_three_kinds_of_container(line):
     """Filling, stoppering and inspection take vials, syringes and cartridges; capping vials only."""
     resources, _ = line
-    for name, capability, takes in [("FillingModuleAAS", "Filling", ["vial", "syringe", "cartridge"]),
-                                    ("StopperingModuleAAS", "Stoppering", ["vial", "syringe", "cartridge"]),
-                                    ("InspectionModuleAAS", "Inspection", ["vial", "syringe", "cartridge"]),
-                                    ("CappingModuleAAS", "Capping", ["vial"])]:
+    for name, capability, takes in [("FillingModule", "Filling", ["vial", "syringe", "cartridge"]),
+                                    ("StopperingModule", "Stoppering", ["vial", "syringe", "cartridge"]),
+                                    ("InspectionModule", "Inspection", ["vial", "syringe", "cartridge"]),
+                                    ("CappingModule", "Capping", ["vial"])]:
         offered = at(submodel(resources[name], "CapabilityDescription"), "OfferedCapabilities", capability,
                      "PropertySet", "ContainerType", "Value")
         listed = [item["value"] for item in offered["value"]] if offered["modelType"] == "SubmodelElementList" else [offered["value"]]
@@ -104,7 +104,7 @@ def test_the_modules_take_three_kinds_of_container(line):
 def test_the_modules_follow_the_resource_ontology(line):
     resources, _ = line
     blueprint = Blueprint(ARSO)
-    for name in ("FillingModuleAAS", "StopperingModuleAAS", "CappingModuleAAS", "InspectionModuleAAS"):
+    for name in ("FillingModule", "StopperingModule", "CappingModule", "InspectionModule"):
         report = ontology_check(resources[name], blueprint)
         assert report.ok, report.errors
 
@@ -118,7 +118,7 @@ def test_every_process_fits_the_line(line, processes):
 
 def test_the_fill_volume_is_followed_from_the_product_to_the_skill(line, processes):
     resources, products = line
-    vial, process = products["Vial2mLAAS"], processes["Vial2mLOnFillingLineAAS"]
+    vial, process = products["Vial2mL"], processes["Vial2mLOnFillingLine"]
     envs = [vial, process, *resources.values()]
     filling = at(submodel(process, "Bindings"), "Filling")
     [binding] = children(at(filling, "Bindings"))
@@ -174,18 +174,18 @@ def unbind(env: dict, step: str) -> None:
     (lambda v, p: required(v, "Capping", "CapDiameter").update(value="28.0"), "CapDiameter = 28.0 is not covered"),
     (lambda v, p: required(v, "Capping", "ContainerType").update(value="syringe"), "ContainerType = syringe is not covered"),
     (lambda v, p: required(v, "Inspection", "InspectionMethod").update(value="xray"), "InspectionMethod = xray is not covered"),
-    (lambda v, p: rebind(p, "Filling", "Weigh", "FillingScaleAAS"), "FillingScaleAAS offers no capability"),
+    (lambda v, p: rebind(p, "Filling", "Weigh", "FillingScale"), "FillingScale offers no capability"),
     (lambda v, p: at(bound(p, "Filling"), "Bindings", "Binding_0000", "Name").update(value="Speed"),
-     "Dispensing.Speed is not a parameter of the skill"),
+     "Filling.Speed is not a parameter of the skill"),
     (lambda v, p: at(bound(p, "Filling"), "Bindings", "Binding_0000", "InputReference")["value"]["keys"][1].update(value="Home"),
      "its InputReference is not that input"),
-    (lambda v, p: rebind(p, "Stoppering", "Dispensing", "FillingModuleAAS"), "offers no capability with the meaning"),
+    (lambda v, p: rebind(p, "Stoppering", "Filling", "FillingModule"), "offers no capability with the meaning"),
     (lambda v, p: rebind(p, "Capping", "Crimping"), "no such skill"),
     (lambda v, p: unbind(p, "Inspection"), "Inspection: not bound"),
 ])
 def test_a_process_that_does_not_fit_is_told(line, processes, change, told):
     resources, products = line
-    vial, process = copy.deepcopy(products["Vial2mLAAS"]), copy.deepcopy(processes["Vial2mLOnFillingLineAAS"])
+    vial, process = copy.deepcopy(products["Vial2mL"]), copy.deepcopy(processes["Vial2mLOnFillingLine"])
     change(vial, process)
     found = plan_check.check_process(vial, process, {**resources, **example_line.components()})
     assert any(told in f for f in found), found
@@ -195,10 +195,10 @@ def test_a_process_whose_validation_is_wrong_is_refused(line, monkeypatch):
     """A process AAS that says it fits, where the plan check finds otherwise, is not built."""
     resources, products = line
     broken = copy.deepcopy(resources)
-    offered = at(submodel(broken["FillingModuleAAS"], "CapabilityDescription"), "OfferedCapabilities", "Filling",
+    offered = at(submodel(broken["FillingModule"], "CapabilityDescription"), "OfferedCapabilities", "Filling",
                  "PropertySet", "ContainerType", "Value")
     offered["value"] = [item for item in offered["value"] if item["value"] == "vial"]
-    with pytest.raises(example_line.ValidationError, match="PrefilledSyringe1mLOnFillingLineAAS"):
+    with pytest.raises(example_line.ValidationError, match="PrefilledSyringe1mLOnFillingLine"):
         example_line.processes(broken, products)
 
 
@@ -207,23 +207,23 @@ def test_the_process_aas_binds_the_recipe_to_the_resources_by_reference(line, pr
     and each input of the skill with what it is handed; every link resolves, and an input and the
     product parameter it is handed mean the same."""
     resources, products = line
-    process = processes["Vial2mLOnFillingLineAAS"]
+    process = processes["Vial2mLOnFillingLine"]
     system = example_line.line(resources)
     envs = [process, system, *resources.values(), *example_line.components().values(), *products.values()]
     shell = plan_check.shell_of(process)
     assert shell["assetInformation"]["assetKind"] == "Type"
     assert {a["name"]: a["value"] for a in shell["assetInformation"]["specificAssetIds"]} == {
-        "product": f"{BASE}/assets/Vial2mL", "line": f"{BASE}/assets/FillingLine"}
+        "product": f"{BASE}/assets/Vial2mL", "line": f"{BASE}/aas/FillingLine"}
     assert [s["idShort"] for s in process["submodels"]] == ["ProcessInformation", "Bindings", "Validation"]
     information, bindings, validation = process["submodels"]
-    assert resolve(envs, at(information, "Recipe")["value"]) is submodel(products["Vial2mLAAS"], "ProductionSequence")
-    assert at(information, "Product")["value"]["keys"][0]["value"] == plan_check.shell_of(products["Vial2mLAAS"])["id"]
+    assert resolve(envs, at(information, "Recipe")["value"]) is submodel(products["Vial2mL"], "ProductionSequence")
+    assert at(information, "Product")["value"]["keys"][0]["value"] == plan_check.shell_of(products["Vial2mL"])["id"]
     assert at(information, "Line")["value"]["keys"][0]["value"] == plan_check.shell_of(system)["id"]
     assert at(validation, "Result")["value"] == "Fits"
     assert [b["idShort"] for b in children(bindings)] == ["Filling", "Stoppering", "Capping", "Inspection"]
     filling = at(bindings, "Filling")
     assert resolve(envs, at(filling, "Step")["value"])["idShort"] == "Step_0000"
-    assert resolve(envs, at(filling, "Skill")["value"])["idShort"] == "Dispensing"
+    assert resolve(envs, at(filling, "Skill")["value"])["idShort"] == "Filling"
     [volume] = children(at(filling, "Bindings"))
     given = resolve(envs, at(volume, "SourceElement")["value"])
     takes = resolve(envs, at(volume, "InputReference")["value"])
@@ -242,8 +242,8 @@ def test_every_component_has_an_aas_of_its_own_and_the_line_names_its_modules(li
     resources, _ = line
     components = example_line.components()
     assert list(components) == [
-        "FillingLinearAxisAAS", "FillingPumpAAS", "FillingScaleAAS", "StopperingLinearAxisAAS",
-        "StopperingArmAAS", "CappingLinearAxisAAS", "CappingCrimperAAS", "InspectionSideCameraAAS"]
+        "FillingLinearAxis", "FillingPump", "FillingScale", "StopperingLinearAxis",
+        "StopperingArm", "CappingLinearAxis", "CappingCrimper", "InspectionSideCamera"]
     blueprint = Blueprint(ARSO)
     kinds = {}
     for name, env in components.items():
@@ -252,16 +252,16 @@ def test_every_component_has_an_aas_of_its_own_and_the_line_names_its_modules(li
         kinds.setdefault(plan_check.shell_of(env)["assetInformation"]["assetType"].rsplit("/", 1)[-1], []).append(name)
     # What kind a component is, is shared: three axes, with the same two skills (the stoppering module's has a move
     # that presses too, InsertStopper, since 22 Dec).
-    assert kinds["LinearAxis"] == ["FillingLinearAxisAAS", "StopperingLinearAxisAAS", "CappingLinearAxisAAS"]
+    assert kinds["LinearAxis"] == ["FillingLinearAxis", "StopperingLinearAxis", "CappingLinearAxis"]
     for name in kinds["LinearAxis"]:
         held = next(s for s in components[name]["submodels"] if s["idShort"] == "Skills")
-        own = ["InsertStopper"] if name == "StopperingLinearAxisAAS" else []
+        own = ["InsertStopper"] if name == "StopperingLinearAxis" else []
         assert [s["idShort"] for s in children(held)] == ["Home", "MoveAxis", *own, "Errors"]
     assets = {plan_check.shell_of(env)["assetInformation"]["globalAssetId"]: name for name, env in {**resources, **components}.items()}
     # A module's parts are its components (its points are coordinates) ...
-    filling = next(s for s in resources["FillingModuleAAS"]["submodels"] if s["idShort"] == "HierarchicalStructures")
+    filling = next(s for s in resources["FillingModule"]["submodels"] if s["idShort"] == "HierarchicalStructures")
     assert [assets.get(n.get("globalAssetId")) for n in children(at(filling, "EntryNode"))] == [
-        "FillingLinearAxisAAS", "FillingPumpAAS", "FillingScaleAAS"]
+        "FillingLinearAxis", "FillingPump", "FillingScale"]
     # ... and the line's parts are the modules, with the two that are not described yet at its ends,
     # and the planar table they stand around.
     system = example_line.line(resources)
@@ -273,9 +273,9 @@ def test_every_component_has_an_aas_of_its_own_and_the_line_names_its_modules(li
     assert [assets.get(n.get("globalAssetId")) for n in nodes][1:5] == list(resources)
     # The steps of a module's skill run skills of its components.
     envs = [*resources.values(), *components.values()]
-    dispensing = at(next(s for s in resources["FillingModuleAAS"]["submodels"] if s["idShort"] == "Skills"), "Dispensing")
+    dispensing = at(next(s for s in resources["FillingModule"]["submodels"] if s["idShort"] == "Skills"), "Filling")
     ran = [resolve(envs, at(step, "Skill")["value"]) for step in children(at(dispensing, "Start", "Steps"))]
-    assert [s["idShort"] for s in ran] == ["MoveAxis", "Dispense", "Home", "Weigh"]
+    assert [s["idShort"] for s in ran] == ["Tare", "MoveAxis", "Dispense", "Home", "Weigh"]
 
 
 
@@ -301,15 +301,15 @@ def test_a_modules_base_turns_with_it_and_its_point_is_a_translation_from_it():
     from modreg.frames import coordinates, pose_of, relative
     resources, _ = example_line.build(kind="lab")
     envs = [example_line.table("lab"), *resources.values()]
-    table = ("PlanarTableAAS", "TableBase")
-    for name, base, yaw in (("FillingModuleAAS", (-240.0, 240.0, 0.0), 0.0), ("StopperingModuleAAS", (-240.0, 480.0, 0.0), 0.0),
-                            ("CappingModuleAAS", (240.0, 1200.0, 0.0), -90.0), ("InspectionModuleAAS", (960.0, 480.0, 0.0), 180.0)):
+    table = ("PlanarTable", "TableBase")
+    for name, base, yaw in (("FillingModule", (-240.0, 240.0, 0.0), 0.0), ("StopperingModule", (-240.0, 480.0, 0.0), 0.0),
+                            ("CappingModule", (240.0, 1200.0, 0.0), -90.0), ("InspectionModule", (960.0, 480.0, 0.0), 180.0)):
         pose = relative(envs, table, (name, "ModuleBase"))
         assert pose.position == base and abs((pose.heading - yaw + 180.0) % 360.0 - 180.0) < 1e-6, name
         for point, c in coordinates(resources[name]).items():
             if "ProcessingPoint" in str(c.get("supplementalSemanticIds")):
                 assert pose_of(c).heading == 0.0, (name, point)
-    assert pose_of(coordinates(resources["FillingModuleAAS"])["Fill"]).position == (300.0, 120.0, 60.0)
-    assert relative(envs, table, ("FillingModuleAAS", "Fill")).position == (60.0, 360.0, 60.0)
-    assert relative(envs, table, ("CappingModuleAAS", "Crimp")).position == (360.0, 840.0, 0.0)
-    assert relative(envs, table, ("InspectionModuleAAS", "Inspect")).position == (600.0, 360.0, 0.0)   # east of flyway 1
+    assert pose_of(coordinates(resources["FillingModule"])["Fill"]).position == (300.0, 120.0, 60.0)
+    assert relative(envs, table, ("FillingModule", "Fill")).position == (60.0, 360.0, 60.0)
+    assert relative(envs, table, ("CappingModule", "Crimp")).position == (360.0, 840.0, 0.0)
+    assert relative(envs, table, ("InspectionModule", "Inspect")).position == (600.0, 360.0, 0.0)   # east of flyway 1

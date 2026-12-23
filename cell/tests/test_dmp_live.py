@@ -4,11 +4,12 @@ arrive in InfluxDB as the rows of the time series its Variables name. The fillin
 the generator and run on FORTE, and a shuttle of the planar table (the planar controller, Python).
 
     python deploy/aas.py up
-    python -m pytest cell/tests/test_dmp_live.py --module-forte-exe runtime/fbe/build/modules-win/output/bin/forte.exe
+    python -m pytest cell/tests/test_dmp_live.py --stack --module-forte-exe runtime/fbe/build/modules-win/output/bin/forte.exe
 
 The module runs simulated on this computer (FORTE and cell/sim/module_sim.py, as in
 test_module_live.py), and so does the planar controller (its simulated driver); the DMP, in its
-container, reaches them as host.docker.internal. Skipped without the stack. The AASs it publishes stay in the AAS environment afterwards.
+container, reaches them as host.docker.internal. Skipped without --stack: the AASs it publishes
+replace those of the same name in the AAS environment, and stay there afterwards.
 """
 import asyncio
 from contextlib import contextmanager
@@ -66,7 +67,9 @@ def get(url: str, body: dict | None = None, headers: dict | None = None, timeout
 
 
 @pytest.fixture(scope="module")
-def stack():
+def stack(request):
+    if not request.config.getoption("--stack"):
+        pytest.skip("Pass --stack to publish to the lab stack on this computer: it replaces the AASs there")
     try:
         get(f"{REPOSITORY}/shells", timeout=3)
     except (OSError, AssertionError) as e:
@@ -125,6 +128,18 @@ def installed(env: dict, timeout: float = 90) -> list[dict]:
     raise AssertionError(f"{len(stuck)} of {len(found)} mappings do not run: {json.dumps(stuck, indent=1)[:3000]}")
 
 
+def settled(*envs: dict, timeout: float = 90) -> None:
+    """Once the DMP has seen a publication (the module's values arrive from its new interface): every change it
+    accepted applied, and each AAS's mappings running. Until then an Operation may still call the previous one."""
+    deadline = time.monotonic() + timeout
+    while json.loads(get(f"{DMP}/management/status", timeout=5))["repairPending"]:
+        if time.monotonic() > deadline:
+            raise AssertionError("the DMP is still applying a change")
+        time.sleep(0.5)
+    for env in envs:
+        installed(env)
+
+
 def invoke(env: dict, path: str, **inputs) -> dict:
     """Invoke an Operation of the module's Skills at the AAS environment; its outputs by idShort."""
     skills = next(sm for sm in env["submodels"] if sm["idShort"] == "Skills")
@@ -173,13 +188,14 @@ def until(check, timeout: float = 15):
 def test_a_skill_of_the_aas_runs_on_the_module_and_its_values_reach_the_database(stack, request, tmp_path):
     session, started = f"dmp-{uuid.uuid4()}", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     with filling(request, tmp_path, UA_PORT) as (spec, ua):
-        env = published(spec, UA_PORT)["FillingModuleAAS"]
+        env = published(spec, UA_PORT)["FillingModule"]
         mappings = installed(env)
         assert len(mappings) == len(next(sm for sm in env["submodels"] if sm["idShort"] == "AssetInterfacesMappingConfiguration")
                                     ["submodelElements"][0]["value"])
         # The DMP reads this module: a row of its state, written since the module started, Stopped and free.
-        until(lambda: _check(latest("FillingModuleAAS", "state_module", started), PackMLState=STATES["Stopped"],
+        until(lambda: _check(latest("FillingModule", "state_module", started), PackMLState=STATES["Stopped"],
                              OccupationState=0), timeout=60)
+        settled(env)
 
         # Through the AAS: the Operation's answer is the method's.
         assert invoke(env, "Occupy.Start.Start", Session=session) == {"Accepted": "true", "ErrorID": "0"}
@@ -189,22 +205,27 @@ def test_a_skill_of_the_aas_runs_on_the_module_and_its_values_reach_the_database
         assert invoke(env, "Start.Start.Start", Session=session)["Accepted"] == "true"
         ua.expect("Module/State", STATES["Execute"])
         # Refused by the module, and said so: someone else's session.
-        assert invoke(env, "Dispensing.Start.Start", Session="someone else", Volume=1.5) == {"Accepted": "false", "ErrorID": "5"}
-        assert invoke(env, "Dispensing.Start.Start", Session=session, Volume=1.5) == {"Accepted": "true", "ErrorID": "0"}
-        ua.expect("Skills/Dispensing/State", SKILL_STATES["Succeeded"], timeout=30)
+        # Volume, then where the needle goes in (InsertPosition, the planner's).
+        place = dict(InsertPosition=40.0)
+        assert invoke(env, "Filling.Start.Start", Session="someone else", Volume=1.5, **place) == {"Accepted": "false", "ErrorID": "5"}
+        # Answered when the run has ended (an action, D9), with its results.
+        answer = invoke(env, "Filling.Start.Start", Session=session, Volume=1.5, **place)
+        assert {k: answer[k] for k in ("Accepted", "ErrorID")} == {"Accepted": "true", "ErrorID": "0"}, answer
+        assert float(answer["FillWeight"]) > 0 and "ContentVolume" not in answer, answer
+        assert ua.value("Skills/Filling/State") == SKILL_STATES["Succeeded"]
 
         # The rows: the module's state and occupation, the skill's run with its parameter and result.
-        until(lambda: _check(latest("FillingModuleAAS", "state_module", started), PackMLState=STATES["Execute"], OccupationState=1))
+        until(lambda: _check(latest("FillingModule", "state_module", started), PackMLState=STATES["Execute"], OccupationState=1))
         def done():
-            found = _check(latest("FillingModuleAAS", "state_dispensing", started), Dispensing_Parameter_Volume=1.5)
+            found = _check(latest("FillingModule", "state_filling", started), Filling_Parameter_Volume=1.5)
             # Each value is a monitored item of its own, each change a row: the result may come a row later.
-            assert found["Dispensing_State"] in (SKILL_STATES["Succeeded"], SKILL_STATES["Idle"]), found
-            assert found["Dispensing_Result_Weight"] > 0 and found["Dispensing_ErrorID"] == 0, found
+            assert found["Filling_State"] in (SKILL_STATES["Succeeded"], SKILL_STATES["Idle"]), found
+            assert found["Filling_Result_FillWeight"] > 0 and found["Filling_ErrorID"] == 0, found
             return found
         until(done)
 
         # Every call is logged, the refused one as well: the last is the accepted one, with its volume.
-        call = until(lambda: _check(latest("FillingModuleAAS", "log_dispensing_start", started), **{
+        call = until(lambda: _check(latest("FillingModule", "log_dispensing_start", started), **{
             "Outcome": "Succeeded", "Operation.Session": session, "Operation.Volume": 1.5, "Operation.Accepted": "true",
             "Operation.ErrorID": 0}))
         assert call["DurationMs"] >= 0
@@ -260,28 +281,29 @@ def test_a_shuttle_of_the_planar_table_moves_through_its_aas(stack):
             Table(4, 3, (1, 2), frozenset({(2, 1)}), f"opc.tcp://host.docker.internal:{PLANAR_PORT}/"))])
         for env in envs.values():
             installed(env)
-        table, shuttle = envs["PlanarTableAAS"], envs["PlanarShuttle1AAS"]
-        until(lambda: _check(latest("PlanarTableAAS", "state_module", started), PackMLState=STATES["Stopped"]), timeout=60)
+        table, shuttle = envs["PlanarTable"], envs["PlanarShuttle1"]
+        until(lambda: _check(latest("PlanarTable", "state_module", started), PackMLState=STATES["Stopped"]), timeout=60)
+        settled(*envs.values())
 
         # The table to Execute, the shuttles with it; then a move, all through the AAS.
         assert invoke(table, "Occupy.Start.Start", Session=session) == {"Accepted": "true", "ErrorID": "0"}
         assert invoke(table, "Reset.Start.Start", Session=session)["Accepted"] == "true"
-        until(lambda: _check(latest("PlanarTableAAS", "state_module", started), PackMLState=STATES["Idle"]), timeout=30)
+        until(lambda: _check(latest("PlanarTable", "state_module", started), PackMLState=STATES["Idle"]), timeout=30)
         assert invoke(table, "Start.Start.Start", Session=session)["Accepted"] == "true"
-        until(lambda: _check(latest("PlanarShuttle1AAS", "state_module", started), PackMLState=STATES["Execute"]), timeout=30)
+        until(lambda: _check(latest("PlanarShuttle1", "state_module", started), PackMLState=STATES["Execute"]), timeout=30)
         assert invoke(shuttle, "Occupy.Start.Start", Session=session) == {"Accepted": "true", "ErrorID": "0"}
         assert invoke(shuttle, "MoveToPosition.Start.Start", Session=session, X=780.0, Y=660.0, Rz=90.0) == {
             "Accepted": "true", "ErrorID": "0"}
 
         # The move's run and the xbot's pose are rows; the call is logged.
         def moved():
-            found = _check(latest("PlanarShuttle1AAS", "state_movetoposition", started), MoveToPosition_Result_X=780.0,
+            found = _check(latest("PlanarShuttle1", "state_movetoposition", started), MoveToPosition_Result_X=780.0,
                            MoveToPosition_Result_Y=660.0)
             assert found["MoveToPosition_State"] in (SKILL_STATES["Succeeded"], SKILL_STATES["Idle"]), found
             return found
         until(moved, timeout=60)
-        until(lambda: _check(latest("PlanarShuttle1AAS", "measurements_xbot", started), Xbot_X=780.0, Xbot_Y=660.0))
-        until(lambda: _check(latest("PlanarShuttle1AAS", "log_movetoposition_start", started), **{
+        until(lambda: _check(latest("PlanarShuttle1", "measurements_xbot", started), Xbot_X=780.0, Xbot_Y=660.0))
+        until(lambda: _check(latest("PlanarShuttle1", "log_movetoposition_start", started), **{
             "Outcome": "Succeeded", "Operation.X": 780.0, "Operation.Accepted": "true"}))
         invoke(shuttle, "Release.Start.Start", Session=session)
         invoke(table, "Release.Start.Start", Session=session)
