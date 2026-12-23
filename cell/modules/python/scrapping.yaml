@@ -135,5 +135,11 @@ stop_timeout: 120s
 points:
   Pick: {meaning: PickPoint, location: {x: 360.0, y: 120.0}, description: Where the robot picks a rejected container from a shuttle}
 
-# No capability a product can require: a container comes here only when it was rejected (the
-# vocabulary's Scrap; the planner sends rejects here).
+# Where a container ends that did not pass (its inspection, its fill): the agents carry it here instead of to
+# the unloading module.
+capabilities:
+  Rejecting:
+    description: Take a rejected container off its shuttle and drop it into the scrap bin
+    properties:
+      ContainerType: {values: [vial, syringe, cartridge]}
+      GraspDiameter: {minimum: 6.0, maximum: 30.0, unit: mm}
