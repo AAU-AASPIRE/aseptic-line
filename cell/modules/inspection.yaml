@@ -1,9 +1,10 @@
 # Inspection module: one FPV camera on USB looks at the vial from the side (the user, 23 Dec 2026). Built
 # like the other stations: a Raspberry Pi 4 with Ubuntu Server, FORTE in Docker running the program made
 # from this spec, a manifest and the module service. The camera has no pins: the camera service (modpy's
-# camera, deploy/camera) runs beside FORTE, owns the camera and the image evaluation, and serves the points
+# camera, deploy/camera) runs beside FORTE, owns the camera, and serves the points
 # below over Modbus on the Pi itself. OPC UA carries the command and the verdict; the image goes from the
-# camera service to the image store over HTTP (S3), and the results name it by its number.
+# camera service to the image store over HTTP (S3), and the results name it by its number. The image is real, the
+# verdict simulated (the user, 23 Dec): OK, but for the vials FailNext and FailEvery make NOK.
 # Regenerate: python -m modgen
 module: Inspection
 project: InspectionModule
@@ -19,12 +20,12 @@ targets:
 equipment:
   SideCamera:
     kind: Camera
-    description: FPV camera on USB that looks at the vial from the side, with its image evaluation
+    description: FPV camera on USB that looks at the vial from the side; its verdict is simulated
     inputs:
       Ready:  {modbus: d0}                    # the camera delivers images
       Done:   {modbus: d1}                    # the verdict and the image's number stand; off once Trigger is off
       Passed: {modbus: d2}
-      Forced: {modbus: d3}                    # rejected because it was told to (FailNext, FailEvery), not for its image
+      Forced: {modbus: d3}                    # rejected because it was told to (FailNext, FailEvery), not by chance
       Armed:  {modbus: d4}                    # the next vial is rejected
       # A register holds 16 bits, so an image is a number from 1 to 65535 that the service counts and keeps.
       ImageNo:      {type: LREAL, modbus: i0}
@@ -41,8 +42,9 @@ equipment:
       # The number first: every point is written on its own.
       SetEvery: [{Every: Arg, for: 100ms}, {Every: Arg, SetEvery: true}]
     sim: {camera: {seconds: 0.4}}
-    # Live (modpy): the first USB camera, judged against the reference image taught on the Pi.
-    device: {camera: {source: 0, width: 1280, height: 720}}
+    # Live (modpy): the first USB camera. In the store the images of vials that passed are deleted after 2 days, those
+    # of vials that did not stay (the user, 23 Dec).
+    device: {camera: {source: 0, width: 1280, height: 720, keep_passed_days: 2}}
 
 skills:
   CaptureSide:
