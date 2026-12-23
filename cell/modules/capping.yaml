@@ -2,7 +2,7 @@
 # linear axis that lowers the crimping head onto the cap (a stepper motor through a TB6600 with a limit
 # switch, moved to a position, as filling's) and a crimper that closes around the cap. The crimper is
 # simulated until it is chosen: a valve, a relay or a servo is then an output on a pin, and the skill
-# stays. Its Raspberry Pi 5 (Ubuntu, 192.168.0.243) is set up since 23 Nov; the pins are filling's.
+# stays. Its Raspberry Pi 5 (Ubuntu, 172.20.100.152) is set up since 23 Nov; the pins are filling's.
 # Regenerate: python -m modgen
 module: Capping
 project: CappingModule
@@ -13,8 +13,8 @@ aas: {derived_from: CappingModule}   # its AAS: of aas-model's Type AAS CappingM
 
 targets:
   pc: {host: localhost, io: modbus}
-  pi: {host: 192.168.0.243, user: admin, io: gpio, board: pi5,
-       pwm_root: /hostsys/class/pwm}   # the capping Pi, a Raspberry Pi 5
+  pi: {host: 172.20.100.152, user: admin, io: gpio, board: pi5,
+       pwm_root: /hostsys/class/pwm}   # capping-module on the lab network (172.20.100.x; its name once the router resolves it)
 
 equipment:
   LinearAxis:
@@ -44,7 +44,7 @@ equipment:
     # No encoder: the controller counts the time it steps (12.5 mm/s at 2 kHz, as filling's stage). The
     # travel is a placeholder until the station is measured.
     position: {unit: mm, speed: 12.5, increase: Down, decrease: Up, home: AtHome, minimum: 0.0, maximum: 60.0}
-    location: {y: 120.0, z: 100.0, rx: 180.0}   # the crimping head at home, over the transfer point; Z down the stroke
+    location: {x: 360.0, y: 120.0, z: 100.0, rx: 180.0}    # the crimping head at home, over the crimp point; Z down the stroke
     sim: {stepper: {step: Step, direction: Down, enable: Enable, speed: 12.5, travel: 60.0, start: 15.0,
                     switches: {AtHome: 0.0}}}
   Crimper:
@@ -95,10 +95,10 @@ procedures:
   Resetting: [Home]                # find the reference
   Stopping: [Home]
 
-# Where things are (as filling.yaml says): the shuttle stands on a flyway's centre, 120 mm in front of
-# the module, turned as the simulated table's Capping station has it. Placeholders.
+# Where things are (as filling.yaml says): the crimping head is over a flyway's centre, 120 mm in front
+# of the module. Placeholders.
 points:
-  Transfer: {meaning: TransferPoint, location: {y: 120.0, rz: -90.0}, description: Where a shuttle stands with the vial under the crimping head}
+  Crimp: {meaning: ProcessingPoint, location: {x: 360.0, y: 120.0}, description: Where the crimping head closes the cap on the vial (its height not measured yet)}
 
 capabilities:
   Capping:

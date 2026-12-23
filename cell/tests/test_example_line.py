@@ -242,19 +242,21 @@ def test_every_component_has_an_aas_of_its_own_and_the_line_names_its_modules(li
     resources, _ = line
     components = example_line.components()
     assert list(components) == [
-        "FillingLinearAxis", "FillingPump", "FillingScale", "StopperingLinearAxis", "StopperingPiston",
-        "CappingLinearAxis", "CappingCrimper", "InspectionTopCamera", "InspectionSideCamera"]
+        "FillingLinearAxis", "FillingPump", "FillingScale", "StopperingLinearAxis",
+        "StopperingArm", "CappingLinearAxis", "CappingCrimper", "InspectionTopCamera", "InspectionSideCamera"]
     blueprint = Blueprint(ARSO)
     kinds = {}
     for name, env in components.items():
         assert ontology_check(env, blueprint).ok, name
         read_aas_json_file(io.StringIO(json.dumps(env)), failsafe=False)
         kinds.setdefault(plan_check.shell_of(env)["assetInformation"]["assetType"].rsplit("/", 1)[-1], []).append(name)
-    # What kind a component is, is shared: three axes, with the same two skills.
+    # What kind a component is, is shared: three axes, with the same two skills (the stoppering module's has a move
+    # that presses too, InsertStopper, since 22 Dec).
     assert kinds["LinearAxis"] == ["FillingLinearAxis", "StopperingLinearAxis", "CappingLinearAxis"]
     for name in kinds["LinearAxis"]:
         held = next(s for s in components[name]["submodels"] if s["idShort"] == "Skills")
-        assert [s["idShort"] for s in children(held)] == ["Home", "MoveAxis", "Errors"]
+        own = ["InsertStopper"] if name == "StopperingLinearAxis" else []
+        assert [s["idShort"] for s in children(held)] == ["Home", "MoveAxis", *own, "Errors"]
     assets = {plan_check.shell_of(env)["assetInformation"]["globalAssetId"]: name for name, env in {**resources, **components}.items()}
     # A module's parts are its components (its points are coordinates) ...
     filling = next(s for s in resources["FillingModule"]["submodels"] if s["idShort"] == "HierarchicalStructures")
@@ -274,3 +276,40 @@ def test_every_component_has_an_aas_of_its_own_and_the_line_names_its_modules(li
     dispensing = at(next(s for s in resources["FillingModule"]["submodels"] if s["idShort"] == "Skills"), "Filling")
     ran = [resolve(envs, at(step, "Skill")["value"]) for step in children(at(dispensing, "Start", "Steps"))]
     assert [s["idShort"] for s in ran] == ["Tare", "MoveAxis", "Dispense", "Home", "Weigh"]
+
+
+
+def test_the_line_on_the_labs_table_fits_and_its_stations_are_on_its_flyways():
+    """On the lab's 3 x 4 table (720 x 960 mm) every process still fits, and a shuttle (120 mm) at
+    each station is on the table."""
+    resources, products = example_line.build(kind="lab")
+    assert len(example_line.processes(resources, products)) == len(example_line.PROCESSES)
+    envs = [example_line.table("lab"), example_line.line(resources, "lab"), *resources.values()]
+    stations = example_line.stations(envs)
+    assert stations["Stoppering"] == (60.0, 600.0, 0.0)        # west of flyway 2
+    assert stations["Capping"] == (360.0, 840.0, 0.0)          # north of flyway 1
+    assert stations["Infeed"] == (60.0, 60.0, 0.0)             # by KUKA1, bottom left
+    for name, (x, y, _) in stations.items():
+        assert 60 <= x <= 720 - 60 and 60 <= y <= 960 - 60, name
+
+
+def test_a_modules_base_turns_with_it_and_its_point_is_a_translation_from_it():
+    """Each module's base is its back right corner, X towards the table (since 15 Dec 2026), and its point a
+    translation from it as its spec gives it: the filling module west of flyway 1 has its base at
+    (-240, 240) turned 0, the capping module north of flyway 1 at (240, 1200) turned -90, the inspection
+    module east of flyway 1 at (960, 480) turned 180."""
+    from modreg.frames import coordinates, pose_of, relative
+    resources, _ = example_line.build(kind="lab")
+    envs = [example_line.table("lab"), *resources.values()]
+    table = ("PlanarTable", "TableBase")
+    for name, base, yaw in (("FillingModule", (-240.0, 240.0, 0.0), 0.0), ("StopperingModule", (-240.0, 480.0, 0.0), 0.0),
+                            ("CappingModule", (240.0, 1200.0, 0.0), -90.0), ("InspectionModule", (960.0, 480.0, 0.0), 180.0)):
+        pose = relative(envs, table, (name, "ModuleBase"))
+        assert pose.position == base and abs((pose.heading - yaw + 180.0) % 360.0 - 180.0) < 1e-6, name
+        for point, c in coordinates(resources[name]).items():
+            if "ProcessingPoint" in str(c.get("supplementalSemanticIds")):
+                assert pose_of(c).heading == 0.0, (name, point)
+    assert pose_of(coordinates(resources["FillingModule"])["Fill"]).position == (300.0, 120.0, 60.0)
+    assert relative(envs, table, ("FillingModule", "Fill")).position == (60.0, 360.0, 60.0)
+    assert relative(envs, table, ("CappingModule", "Crimp")).position == (360.0, 840.0, 0.0)
+    assert relative(envs, table, ("InspectionModule", "Inspect")).position == (600.0, 360.0, 0.0)   # east of flyway 1

@@ -6,15 +6,15 @@
       <Group Name="ModuleLevel" Comment="Module level: occupation, PackML state manager, start-up and the target's IO lines" x="1000" y="1000" width="7580" height="2993.33" locked="false" />
       <Group Name="ModuleLevelSkills" Comment="Module level skills: Control, Sequences (Execute, Stop) of skill primitives and Release; OPC UA /Skills/&lt;name&gt;" x="1000" y="4100" width="2500" height="2493.33" locked="false" />
       <Group Name="Procedures" Comment="Procedures the module state manager runs while Resetting and Stopping" x="4000" y="4400" width="3193.33" height="2123" locked="false" />
-      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="6800" width="6635" height="4493.33" locked="false" />
-      <Group Name="EquipmentIO" Comment="Equipment IO: the only owners of the IO points; skills send them output values over local channels" x="7935" y="6900" width="6655" height="3200" locked="false" />
+      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="6800" width="6635" height="10123" locked="false" />
+      <Group Name="EquipmentIO" Comment="Equipment IO: the only owners of the IO points; skills send them output values over local channels" x="7935" y="6900" width="6655" height="4323" locked="false" />
       <FB Name="Occupation" Type="modlib::MOD_Occupation" x="2400" y="893.33" Comment="Who may command the module. A client calls Occupy(Session) at /Objects/Stoppering/Occupation first; until it calls Release, only commands with that session id are accepted. Every block hears the owner on loc[Stoppering/owner].">
         <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="ModuleLevel" />
       </FB>
-      <FB Name="Module" Type="modlib::MOD_StateManager" x="5225" y="293.33" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Stoppering/Module; State is at /Objects/Stoppering/Module/State and on loc[Stoppering/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute.">
+      <FB Name="Module" Type="modlib::MOD_StateManager" x="5225" y="293.33" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Stoppering/Module; State is at /Objects/Stoppering/Module/State and on loc[Stoppering/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute. The unit mode (1 Production, 2 Maintenance, 3 Manual) is at /Objects/Stoppering/Module/Mode and on loc[Stoppering/mode]; the owner changes it with SetMode while the module is Stopped, and a skill starts only in the modes it allows.">
         <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
@@ -31,12 +31,11 @@
         <Parameter Name="Step_Address" Value="'modbus[127.0.0.1:1503:1:0::h0]'" />
         <Attribute Name="GroupName" Type="STRING" Value="EquipmentIO" />
       </FB>
-      <FB Name="Piston" Type="stoppering::EQ_Piston" x="4945" y="793.33" Comment="Equipment Piston: Small linear actuator that presses the stopper in, through an L298N (IN1 retract, IN2 extend); no sensors. The only block that touches its pins (Retract = modbus[127.0.0.1:1503:1:0::c2], Extend = modbus[127.0.0.1:1503:1:0::c3]). Skills send it what to switch on loc[Stoppering/Piston/cmd]; it reports its inputs on loc[Stoppering/Piston/state] and at /Objects/Stoppering/Equipment/Piston.">
+      <FB Name="Arm" Type="stoppering::EQ_Arm" x="1700" y="2593" Comment="Equipment Arm: Servo arm that takes a stopper from the magazine to the head, a hobby servo on a 50 Hz PWM channel (0 degrees back, 180 out under the head). The only block that touches its pins (Angle = modbus[127.0.0.1:1503:1:0::h1]). Skills send it what to switch on loc[Stoppering/Arm/cmd]; it reports its inputs on loc[Stoppering/Arm/state] and at /Objects/Stoppering/Equipment/Arm.">
         <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
-        <Parameter Name="Retract_Address" Value="'modbus[127.0.0.1:1503:1:0::c2]'" />
-        <Parameter Name="Extend_Address" Value="'modbus[127.0.0.1:1503:1:0::c3]'" />
+        <Parameter Name="Angle_Address" Value="'modbus[127.0.0.1:1503:1:0::h1]'" />
         <Attribute Name="GroupName" Type="STRING" Value="EquipmentIO" />
       </FB>
       <FB Name="Home" Type="stoppering::SK_Home" x="1360" y="393.33" Comment="Skill Home, offered on its own: Head up to the limit switch; from there its position is known, using LinearAxis. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Stoppering/Skills/Home; State, ErrorID, Parameters and Results are there too.">
@@ -59,23 +58,33 @@
         <Parameter Name="ReleaseAfter" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="SkillPrimitives" />
       </FB>
-      <FB Name="PressStopper" Type="stoppering::SK_PressStopper" x="1360" y="2293.33" Comment="Skill PressStopper, offered on its own: Press the stopper in, the piston out for the stroke and back in (open loop, by time), using Piston. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Stoppering/Skills/PressStopper; State, ErrorID, Parameters and Results are there too.">
+      <FB Name="LoadStopper" Type="stoppering::SK_LoadStopper" x="1245" y="5993" Comment="Skill LoadStopper, offered on its own: Take a stopper from the magazine to the head with the servo arm, out and back (open loop, by time), using Arm. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Stoppering/Skills/LoadStopper; State, ErrorID, Parameters and Results are there too.">
         <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
-        <Parameter Name="UaPath" Value="&quot;/Skills/PressStopper&quot;" />
+        <Parameter Name="UaPath" Value="&quot;/Skills/LoadStopper&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
         <Parameter Name="Methods" Value="TRUE" />
-        <Parameter Name="Holder" Value="&quot;PressStopper&quot;" />
+        <Parameter Name="Holder" Value="&quot;LoadStopper&quot;" />
         <Parameter Name="ReleaseAfter" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="SkillPrimitives" />
       </FB>
-      <FB Name="RetractPiston" Type="stoppering::SK_RetractPiston" x="4615" y="2293.33" Comment="Skill RetractPiston, offered on its own: Piston back in for the stroke (open loop); for a piston left out by an abort, using Piston. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Stoppering/Skills/RetractPiston; State, ErrorID, Parameters and Results are there too.">
+      <FB Name="InsertStopper" Type="stoppering::SK_InsertStopper" x="1335" y="7793" Comment="Skill InsertStopper, offered on its own: Head from the approach position down to Position, pressing the stopper into the container, using LinearAxis. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Stoppering/Skills/InsertStopper; State, ErrorID, Parameters and Results are there too.">
         <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
-        <Parameter Name="UaPath" Value="&quot;/Skills/RetractPiston&quot;" />
+        <Parameter Name="UaPath" Value="&quot;/Skills/InsertStopper&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
         <Parameter Name="Methods" Value="TRUE" />
-        <Parameter Name="Holder" Value="&quot;RetractPiston&quot;" />
+        <Parameter Name="Holder" Value="&quot;InsertStopper&quot;" />
+        <Parameter Name="ReleaseAfter" Value="TRUE" />
+        <Attribute Name="GroupName" Type="STRING" Value="SkillPrimitives" />
+      </FB>
+      <FB Name="TurnArm" Type="stoppering::SK_TurnArm" x="1245" y="3993" Comment="Skill TurnArm, offered on its own: Arm to Angle and wait Settle seconds for it to get there (open loop, a servo reports nothing); it holds the angle afterwards, using Arm. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Stoppering/Skills/TurnArm; State, ErrorID, Parameters and Results are there too.">
+        <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
+        <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
+        <Parameter Name="UaPath" Value="&quot;/Skills/TurnArm&quot;" />
+        <Parameter Name="UaEnable" Value="TRUE" />
+        <Parameter Name="Methods" Value="TRUE" />
+        <Parameter Name="Holder" Value="&quot;TurnArm&quot;" />
         <Parameter Name="ReleaseAfter" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="SkillPrimitives" />
       </FB>
@@ -95,16 +104,7 @@
           </OutputVars>
         </SubAppInterfaceList>
         <SubAppNetwork>
-          <FB Name="RetractPiston" Type="stoppering::SK_RetractPiston" x="2500" y="1000" Comment="Step 1 of Resetting: runs the skill RetractPiston. Its State and ErrorID are at /Objects/Stoppering/Procedures/Resetting/RetractPiston; it keeps the equipment under the name Procedures/Resetting.">
-            <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
-            <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
-            <Parameter Name="UaPath" Value="&quot;/Procedures/Resetting/RetractPiston&quot;" />
-            <Parameter Name="UaEnable" Value="TRUE" />
-            <Parameter Name="Methods" Value="FALSE" />
-            <Parameter Name="Holder" Value="&quot;Procedures/Resetting&quot;" />
-            <Parameter Name="ReleaseAfter" Value="TRUE" />
-          </FB>
-          <FB Name="Home" Type="stoppering::SK_Home" x="5900" y="1000" Comment="Step 2 of Resetting: runs the skill Home. Its State and ErrorID are at /Objects/Stoppering/Procedures/Resetting/Home; it keeps the equipment under the name Procedures/Resetting.">
+          <FB Name="Home" Type="stoppering::SK_Home" x="5900" y="1000" Comment="Step 1 of Resetting: runs the skill Home. Its State and ErrorID are at /Objects/Stoppering/Procedures/Resetting/Home; it keeps the equipment under the name Procedures/Resetting.">
             <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
             <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
             <Parameter Name="UaPath" Value="&quot;/Procedures/Resetting/Home&quot;" />
@@ -113,41 +113,52 @@
             <Parameter Name="Holder" Value="&quot;Procedures/Resetting&quot;" />
             <Parameter Name="ReleaseAfter" Value="TRUE" />
           </FB>
+          <FB Name="ArmBack" Type="stoppering::SK_TurnArm" x="12230" y="1000" Comment="Step 2 of Resetting: runs the skill TurnArm with Angle = 0.0, Settle = 2.5. Its State and ErrorID are at /Objects/Stoppering/Procedures/Resetting/ArmBack; it keeps the equipment under the name Procedures/Resetting.">
+            <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
+            <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
+            <Parameter Name="UaPath" Value="&quot;/Procedures/Resetting/ArmBack&quot;" />
+            <Parameter Name="UaEnable" Value="TRUE" />
+            <Parameter Name="Methods" Value="FALSE" />
+            <Parameter Name="Holder" Value="&quot;Procedures/Resetting&quot;" />
+            <Parameter Name="ReleaseAfter" Value="TRUE" />
+            <Parameter Name="Angle" Value="0.0" />
+            <Parameter Name="Settle" Value="2.5" />
+          </FB>
           <FB Name="Fail1" Type="modlib::SKILL_FailMerge" x="8855" y="1000" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
           <EventConnections>
-            <Connection Source="RetractPiston.SUCCESS" Destination="Home.START">
+            <Connection Source="Home.SUCCESS" Destination="ArmBack.START">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="START" Destination="RetractPiston.START">
+            <Connection Source="START" Destination="Home.START">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Home.SUCCESS" Destination="DONE">
+            <Connection Source="ArmBack.SUCCESS" Destination="DONE">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="RetractPiston.FAILURE" Destination="Fail1.FAIL_1">
+            <Connection Source="Home.FAILURE" Destination="Fail1.FAIL_1">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Home.FAILURE" Destination="Fail1.FAIL_2">
+            <Connection Source="ArmBack.FAILURE" Destination="Fail1.FAIL_2">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Fail1.FAIL" Destination="FAILED">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="INIT" Destination="RetractPiston.INIT">
+            <Connection Source="INIT" Destination="Home.INIT">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Home.INITO" Destination="INITO">
+            <Connection Source="ArmBack.INITO" Destination="INITO">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="RetractPiston.INITO" Destination="Home.INIT">
+            <Connection Source="Home.INITO" Destination="ArmBack.INIT">
               <Attribute Name="Visible" Value="false" />
             </Connection>
           </EventConnections>
           <DataConnections>
-            <Connection Source="RetractPiston.ErrorID" Destination="Fail1.Error1">
+            <Connection Source="Home.ErrorID" Destination="Fail1.Error1">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Home.ErrorID" Destination="Fail1.Error2">
+            <Connection Source="ArmBack.ErrorID" Destination="Fail1.Error2">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Fail1.Error" Destination="ErrorID">
@@ -207,7 +218,7 @@
         </SubAppNetwork>
         <Attribute Name="GroupName" Type="STRING" Value="Procedures" />
       </SubApp>
-      <SubApp Name="Stoppering" x="910" y="593.33" Comment="Module level skill Stoppering: Head down onto the vial, press the stopper in, head up again">
+      <SubApp Name="Stoppering" x="910" y="593.33" Comment="Module level skill Stoppering: Load a stopper from the magazine, head down to the approach position, insert the stopper, head up again">
         <SubAppInterfaceList>
           <SubAppEventInputs>
             <SubAppEvent Name="INIT" Type="EInit" />
@@ -217,7 +228,7 @@
           </SubAppEventOutputs>
         </SubAppInterfaceList>
         <SubAppNetwork>
-          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="2900" width="3475" height="3440" locked="false" />
+          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="2900" width="3475" height="3540" locked="false" />
           <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="1000" y="6640" width="2970" height="2040" locked="false" />
           <Group Name="Sequences" Comment="What the skill does: Execute, and Stop when it is interrupted; private skill primitives in order" x="4975" y="1000" width="5680" height="1930" locked="false" />
           <FB Name="Control" Type="modlib::SKILL_Core" x="1245" y="500" Comment="The state machine of the skill Stoppering: checks a client's Start (occupation, module in Execute, not running, values in range), publishes State and ErrorID at /Objects/Stoppering/Skills/Stoppering, offers Stop, Abort and Reset there, starts Execute and runs Stop when the skill is stopped.">
@@ -253,26 +264,36 @@
               </OutputVars>
             </SubAppInterfaceList>
             <SubAppNetwork>
-              <FB Name="HeadDown" Type="stoppering::SK_MoveAxis" x="2500" y="1000" Comment="Step 1 of Stoppering / Execute: runs the skill MoveAxis with Position = 40.0. Its State and ErrorID are at /Objects/Stoppering/Skills/Stoppering/Execute/HeadDown; it keeps the equipment under the name Stoppering.">
+              <FB Name="LoadStopper" Type="stoppering::SK_LoadStopper" x="28530" y="1000" Comment="Step 1 of Stoppering / Execute: runs the skill LoadStopper. Its State and ErrorID are at /Objects/Stoppering/Skills/Stoppering/Execute/LoadStopper; it keeps the equipment under the name Stoppering.">
                 <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
-                <Parameter Name="UaPath" Value="&quot;/Skills/Stoppering/Execute/HeadDown&quot;" />
+                <Parameter Name="UaPath" Value="&quot;/Skills/Stoppering/Execute/LoadStopper&quot;" />
+                <Parameter Name="UaEnable" Value="TRUE" />
+                <Parameter Name="Methods" Value="FALSE" />
+                <Parameter Name="Holder" Value="&quot;Stoppering&quot;" />
+                <Parameter Name="ReleaseAfter" Value="FALSE" />
+              </FB>
+              <FB Name="Approach" Type="stoppering::SK_MoveAxis" x="31930" y="1000" Comment="Step 2 of Stoppering / Execute: runs the skill MoveAxis with Position = 40.0. Its State and ErrorID are at /Objects/Stoppering/Skills/Stoppering/Execute/Approach; it keeps the equipment under the name Stoppering.">
+                <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
+                <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
+                <Parameter Name="UaPath" Value="&quot;/Skills/Stoppering/Execute/Approach&quot;" />
                 <Parameter Name="UaEnable" Value="TRUE" />
                 <Parameter Name="Methods" Value="FALSE" />
                 <Parameter Name="Holder" Value="&quot;Stoppering&quot;" />
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
                 <Parameter Name="Position" Value="40.0" />
               </FB>
-              <FB Name="PressStopper" Type="stoppering::SK_PressStopper" x="6125" y="1000" Comment="Step 2 of Stoppering / Execute: runs the skill PressStopper. Its State and ErrorID are at /Objects/Stoppering/Skills/Stoppering/Execute/PressStopper; it keeps the equipment under the name Stoppering.">
+              <FB Name="InsertStopper" Type="stoppering::SK_InsertStopper" x="35495" y="1000" Comment="Step 3 of Stoppering / Execute: runs the skill InsertStopper with Position = 50.0. Its State and ErrorID are at /Objects/Stoppering/Skills/Stoppering/Execute/InsertStopper; it keeps the equipment under the name Stoppering.">
                 <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
-                <Parameter Name="UaPath" Value="&quot;/Skills/Stoppering/Execute/PressStopper&quot;" />
+                <Parameter Name="UaPath" Value="&quot;/Skills/Stoppering/Execute/InsertStopper&quot;" />
                 <Parameter Name="UaEnable" Value="TRUE" />
                 <Parameter Name="Methods" Value="FALSE" />
                 <Parameter Name="Holder" Value="&quot;Stoppering&quot;" />
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
+                <Parameter Name="Position" Value="50.0" />
               </FB>
-              <FB Name="Home" Type="stoppering::SK_Home" x="9605" y="1000" Comment="Step 3 of Stoppering / Execute: runs the skill Home. Its State and ErrorID are at /Objects/Stoppering/Skills/Stoppering/Execute/Home; it keeps the equipment under the name Stoppering.">
+              <FB Name="Home" Type="stoppering::SK_Home" x="9605" y="1000" Comment="Step 4 of Stoppering / Execute: runs the skill Home. Its State and ErrorID are at /Objects/Stoppering/Skills/Stoppering/Execute/Home; it keeps the equipment under the name Stoppering.">
                 <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
                 <Parameter Name="UaPath" Value="&quot;/Skills/Stoppering/Execute/Home&quot;" />
@@ -282,69 +303,91 @@
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
               </FB>
               <FB Name="Fail1" Type="modlib::SKILL_FailMerge" x="12520" y="1000" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
-              <FB Name="Fail2" Type="modlib::SKILL_FailMerge" x="15130" y="1000" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
+              <FB Name="Fail2" Type="modlib::SKILL_FailMerge" x="15450" y="1000" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
+              <FB Name="Fail3" Type="modlib::SKILL_FailMerge" x="24990" y="1000" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
               <EventConnections>
-                <Connection Source="HeadDown.SUCCESS" Destination="PressStopper.START">
+                <Connection Source="LoadStopper.SUCCESS" Destination="Approach.START">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="PressStopper.SUCCESS" Destination="Home.START">
+                <Connection Source="Approach.SUCCESS" Destination="InsertStopper.START">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="START" Destination="HeadDown.START">
+                <Connection Source="InsertStopper.SUCCESS" Destination="Home.START">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="START" Destination="LoadStopper.START">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="Home.SUCCESS" Destination="DONE">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="HeadDown.FAILURE" Destination="Fail1.FAIL_1">
+                <Connection Source="LoadStopper.FAILURE" Destination="Fail1.FAIL_1">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="PressStopper.FAILURE" Destination="Fail1.FAIL_2">
+                <Connection Source="Approach.FAILURE" Destination="Fail1.FAIL_2">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="Fail1.FAIL" Destination="Fail2.FAIL_1">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="Home.FAILURE" Destination="Fail2.FAIL_2">
+                <Connection Source="InsertStopper.FAILURE" Destination="Fail2.FAIL_2">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="Fail2.FAIL" Destination="FAILED">
+                <Connection Source="Fail2.FAIL" Destination="Fail3.FAIL_1">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="INIT" Destination="HeadDown.INIT">
+                <Connection Source="Home.FAILURE" Destination="Fail3.FAIL_2">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="Fail3.FAIL" Destination="FAILED">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="INIT" Destination="LoadStopper.INIT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="Home.INITO" Destination="INITO">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="HeadDown.INITO" Destination="PressStopper.INIT">
+                <Connection Source="LoadStopper.INITO" Destination="Approach.INIT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="PressStopper.INITO" Destination="Home.INIT">
+                <Connection Source="Approach.INITO" Destination="InsertStopper.INIT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="HALT" Destination="HeadDown.HALT">
+                <Connection Source="InsertStopper.INITO" Destination="Home.INIT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="HALT" Destination="PressStopper.HALT">
+                <Connection Source="HALT" Destination="LoadStopper.HALT">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="HALT" Destination="Approach.HALT">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="HALT" Destination="InsertStopper.HALT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="HALT" Destination="Home.HALT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="ABORT" Destination="HeadDown.ABORT">
+                <Connection Source="ABORT" Destination="LoadStopper.ABORT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="ABORT" Destination="PressStopper.ABORT">
+                <Connection Source="ABORT" Destination="Approach.ABORT">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="ABORT" Destination="InsertStopper.ABORT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="ABORT" Destination="Home.ABORT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="RESET" Destination="HeadDown.RESET">
+                <Connection Source="RESET" Destination="LoadStopper.RESET">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="RESET" Destination="PressStopper.RESET">
+                <Connection Source="RESET" Destination="Approach.RESET">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="RESET" Destination="InsertStopper.RESET">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="RESET" Destination="Home.RESET">
@@ -352,19 +395,25 @@
                 </Connection>
               </EventConnections>
               <DataConnections>
-                <Connection Source="HeadDown.ErrorID" Destination="Fail1.Error1">
+                <Connection Source="LoadStopper.ErrorID" Destination="Fail1.Error1">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="PressStopper.ErrorID" Destination="Fail1.Error2">
+                <Connection Source="Approach.ErrorID" Destination="Fail1.Error2">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="Fail1.Error" Destination="Fail2.Error1">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="Home.ErrorID" Destination="Fail2.Error2">
+                <Connection Source="InsertStopper.ErrorID" Destination="Fail2.Error2">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="Fail2.Error" Destination="ErrorID">
+                <Connection Source="Fail2.Error" Destination="Fail3.Error1">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="Home.ErrorID" Destination="Fail3.Error2">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="Fail3.Error" Destination="ErrorID">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
               </DataConnections>
@@ -534,22 +583,25 @@
         <Connection Source="Module.INITO" Destination="LinearAxis.INIT">
           <Attribute Name="Visible" Value="false" />
         </Connection>
-        <Connection Source="LinearAxis.INITO" Destination="Piston.INIT">
+        <Connection Source="LinearAxis.INITO" Destination="Arm.INIT">
           <Attribute Name="Visible" Value="false" />
         </Connection>
-        <Connection Source="Piston.INITO" Destination="Home.INIT">
+        <Connection Source="Arm.INITO" Destination="Home.INIT">
           <Attribute Name="Visible" Value="false" />
         </Connection>
         <Connection Source="Home.INITO" Destination="MoveAxis.INIT">
           <Attribute Name="Visible" Value="false" />
         </Connection>
-        <Connection Source="MoveAxis.INITO" Destination="PressStopper.INIT">
+        <Connection Source="MoveAxis.INITO" Destination="LoadStopper.INIT">
           <Attribute Name="Visible" Value="false" />
         </Connection>
-        <Connection Source="PressStopper.INITO" Destination="RetractPiston.INIT">
+        <Connection Source="LoadStopper.INITO" Destination="InsertStopper.INIT">
           <Attribute Name="Visible" Value="false" />
         </Connection>
-        <Connection Source="RetractPiston.INITO" Destination="Resetting.INIT">
+        <Connection Source="InsertStopper.INITO" Destination="TurnArm.INIT">
+          <Attribute Name="Visible" Value="false" />
+        </Connection>
+        <Connection Source="TurnArm.INITO" Destination="Resetting.INIT">
           <Attribute Name="Visible" Value="false" />
         </Connection>
         <Connection Source="Resetting.INITO" Destination="Stopping.INIT">
@@ -561,42 +613,41 @@
       </EventConnections>
     </SubAppNetwork>
   </Application>
-  <Application Name="Stoppering_pi" Comment="Module Stoppering on target pi (192.168.0.134, IO gpio; generated by modgen)">
+  <Application Name="Stoppering_pi" Comment="Module Stoppering on target pi (172.20.100.155, IO gpio; generated by modgen)">
     <SubAppNetwork>
       <Group Name="ModuleLevel" Comment="Module level: occupation, PackML state manager, start-up and the target's IO lines" x="1000" y="1000" width="7580" height="2993.33" locked="false" />
       <Group Name="ModuleLevelSkills" Comment="Module level skills: Control, Sequences (Execute, Stop) of skill primitives and Release; OPC UA /Skills/&lt;name&gt;" x="1000" y="4100" width="2500" height="2493.33" locked="false" />
       <Group Name="Procedures" Comment="Procedures the module state manager runs while Resetting and Stopping" x="4000" y="4400" width="3193.33" height="2123" locked="false" />
-      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="6800" width="6635" height="4493.33" locked="false" />
-      <Group Name="EquipmentIO" Comment="Equipment IO: the only owners of the IO points; skills send them output values over local channels" x="7935" y="6900" width="6210" height="3200" locked="false" />
+      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="6800" width="6635" height="10123" locked="false" />
+      <Group Name="EquipmentIO" Comment="Equipment IO: the only owners of the IO points; skills send them output values over local channels" x="7935" y="6900" width="6210" height="4323" locked="false" />
       <FB Name="Occupation" Type="modlib::MOD_Occupation" x="2400" y="893.33" Comment="Who may command the module. A client calls Occupy(Session) at /Objects/Stoppering/Occupation first; until it calls Release, only commands with that session id are accepted. Every block hears the owner on loc[Stoppering/owner].">
         <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="ModuleLevel" />
       </FB>
-      <FB Name="Module" Type="modlib::MOD_StateManager" x="5225" y="293.33" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Stoppering/Module; State is at /Objects/Stoppering/Module/State and on loc[Stoppering/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute.">
+      <FB Name="Module" Type="modlib::MOD_StateManager" x="5225" y="293.33" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Stoppering/Module; State is at /Objects/Stoppering/Module/State and on loc[Stoppering/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute. The unit mode (1 Production, 2 Maintenance, 3 Manual) is at /Objects/Stoppering/Module/Mode and on loc[Stoppering/mode]; the owner changes it with SetMode while the module is Stopped, and a skill starts only in the modes it allows.">
         <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
         <Parameter Name="StopTimeout" Value="T#10000ms" />
         <Attribute Name="GroupName" Type="STRING" Value="ModuleLevel" />
       </FB>
-      <FB Name="LinearAxis" Type="stoppering::EQ_LinearAxis" x="1700" y="793.33" Comment="Equipment LinearAxis: Lift of the stoppering head, a stepper motor through a step and direction driver, with a limit switch at the top (home). The only block that touches its pins (AtHome = gpio[0:23:pull_up], Enable = gpio[0:17:active_low], Down = gpio[0:27:active_low], Step = pwm[0:2:1000000:/hostsys/class/pwm]). Skills send it what to switch on loc[Stoppering/LinearAxis/cmd]; it reports its inputs on loc[Stoppering/LinearAxis/state] and at /Objects/Stoppering/Equipment/LinearAxis.">
+      <FB Name="LinearAxis" Type="stoppering::EQ_LinearAxis" x="1700" y="793.33" Comment="Equipment LinearAxis: Lift of the stoppering head, a stepper motor through a step and direction driver, with a limit switch at the top (home). The only block that touches its pins (AtHome = gpio[0:23:pull_up], Enable = gpio[0:17:active_low], Down = gpio[0:27:active_low], Step = pwm[0:2:500000:/hostsys/class/pwm]). Skills send it what to switch on loc[Stoppering/LinearAxis/cmd]; it reports its inputs on loc[Stoppering/LinearAxis/state] and at /Objects/Stoppering/Equipment/LinearAxis.">
         <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
         <Parameter Name="AtHome_Address" Value="'gpio[0:23:pull_up]'" />
         <Parameter Name="Enable_Address" Value="'gpio[0:17:active_low]'" />
         <Parameter Name="Down_Address" Value="'gpio[0:27:active_low]'" />
-        <Parameter Name="Step_Address" Value="'pwm[0:2:1000000:/hostsys/class/pwm]'" />
+        <Parameter Name="Step_Address" Value="'pwm[0:2:500000:/hostsys/class/pwm]'" />
         <Attribute Name="GroupName" Type="STRING" Value="EquipmentIO" />
       </FB>
-      <FB Name="Piston" Type="stoppering::EQ_Piston" x="4500" y="793.33" Comment="Equipment Piston: Small linear actuator that presses the stopper in, through an L298N (IN1 retract, IN2 extend); no sensors. The only block that touches its pins (Retract = gpio[0:5], Extend = gpio[0:6]). Skills send it what to switch on loc[Stoppering/Piston/cmd]; it reports its inputs on loc[Stoppering/Piston/state] and at /Objects/Stoppering/Equipment/Piston.">
+      <FB Name="Arm" Type="stoppering::EQ_Arm" x="1700" y="2593" Comment="Equipment Arm: Servo arm that takes a stopper from the magazine to the head, a hobby servo on a 50 Hz PWM channel (0 degrees back, 180 out under the head). The only block that touches its pins (Angle = pwm[0:3:20000000:/hostsys/class/pwm]). Skills send it what to switch on loc[Stoppering/Arm/cmd]; it reports its inputs on loc[Stoppering/Arm/state] and at /Objects/Stoppering/Equipment/Arm.">
         <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
-        <Parameter Name="Retract_Address" Value="'gpio[0:5]'" />
-        <Parameter Name="Extend_Address" Value="'gpio[0:6]'" />
+        <Parameter Name="Angle_Address" Value="'pwm[0:3:20000000:/hostsys/class/pwm]'" />
         <Attribute Name="GroupName" Type="STRING" Value="EquipmentIO" />
       </FB>
       <FB Name="Home" Type="stoppering::SK_Home" x="1360" y="393.33" Comment="Skill Home, offered on its own: Head up to the limit switch; from there its position is known, using LinearAxis. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Stoppering/Skills/Home; State, ErrorID, Parameters and Results are there too.">
@@ -619,23 +670,33 @@
         <Parameter Name="ReleaseAfter" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="SkillPrimitives" />
       </FB>
-      <FB Name="PressStopper" Type="stoppering::SK_PressStopper" x="1360" y="2293.33" Comment="Skill PressStopper, offered on its own: Press the stopper in, the piston out for the stroke and back in (open loop, by time), using Piston. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Stoppering/Skills/PressStopper; State, ErrorID, Parameters and Results are there too.">
+      <FB Name="LoadStopper" Type="stoppering::SK_LoadStopper" x="1245" y="5993" Comment="Skill LoadStopper, offered on its own: Take a stopper from the magazine to the head with the servo arm, out and back (open loop, by time), using Arm. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Stoppering/Skills/LoadStopper; State, ErrorID, Parameters and Results are there too.">
         <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
-        <Parameter Name="UaPath" Value="&quot;/Skills/PressStopper&quot;" />
+        <Parameter Name="UaPath" Value="&quot;/Skills/LoadStopper&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
         <Parameter Name="Methods" Value="TRUE" />
-        <Parameter Name="Holder" Value="&quot;PressStopper&quot;" />
+        <Parameter Name="Holder" Value="&quot;LoadStopper&quot;" />
         <Parameter Name="ReleaseAfter" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="SkillPrimitives" />
       </FB>
-      <FB Name="RetractPiston" Type="stoppering::SK_RetractPiston" x="4615" y="2293.33" Comment="Skill RetractPiston, offered on its own: Piston back in for the stroke (open loop); for a piston left out by an abort, using Piston. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Stoppering/Skills/RetractPiston; State, ErrorID, Parameters and Results are there too.">
+      <FB Name="InsertStopper" Type="stoppering::SK_InsertStopper" x="1335" y="7793" Comment="Skill InsertStopper, offered on its own: Head from the approach position down to Position, pressing the stopper into the container, using LinearAxis. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Stoppering/Skills/InsertStopper; State, ErrorID, Parameters and Results are there too.">
         <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
-        <Parameter Name="UaPath" Value="&quot;/Skills/RetractPiston&quot;" />
+        <Parameter Name="UaPath" Value="&quot;/Skills/InsertStopper&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
         <Parameter Name="Methods" Value="TRUE" />
-        <Parameter Name="Holder" Value="&quot;RetractPiston&quot;" />
+        <Parameter Name="Holder" Value="&quot;InsertStopper&quot;" />
+        <Parameter Name="ReleaseAfter" Value="TRUE" />
+        <Attribute Name="GroupName" Type="STRING" Value="SkillPrimitives" />
+      </FB>
+      <FB Name="TurnArm" Type="stoppering::SK_TurnArm" x="1245" y="3993" Comment="Skill TurnArm, offered on its own: Arm to Angle and wait Settle seconds for it to get there (open loop, a servo reports nothing); it holds the angle afterwards, using Arm. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Stoppering/Skills/TurnArm; State, ErrorID, Parameters and Results are there too.">
+        <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
+        <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
+        <Parameter Name="UaPath" Value="&quot;/Skills/TurnArm&quot;" />
+        <Parameter Name="UaEnable" Value="TRUE" />
+        <Parameter Name="Methods" Value="TRUE" />
+        <Parameter Name="Holder" Value="&quot;TurnArm&quot;" />
         <Parameter Name="ReleaseAfter" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="SkillPrimitives" />
       </FB>
@@ -655,16 +716,7 @@
           </OutputVars>
         </SubAppInterfaceList>
         <SubAppNetwork>
-          <FB Name="RetractPiston" Type="stoppering::SK_RetractPiston" x="2500" y="1000" Comment="Step 1 of Resetting: runs the skill RetractPiston. Its State and ErrorID are at /Objects/Stoppering/Procedures/Resetting/RetractPiston; it keeps the equipment under the name Procedures/Resetting.">
-            <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
-            <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
-            <Parameter Name="UaPath" Value="&quot;/Procedures/Resetting/RetractPiston&quot;" />
-            <Parameter Name="UaEnable" Value="TRUE" />
-            <Parameter Name="Methods" Value="FALSE" />
-            <Parameter Name="Holder" Value="&quot;Procedures/Resetting&quot;" />
-            <Parameter Name="ReleaseAfter" Value="TRUE" />
-          </FB>
-          <FB Name="Home" Type="stoppering::SK_Home" x="5900" y="1000" Comment="Step 2 of Resetting: runs the skill Home. Its State and ErrorID are at /Objects/Stoppering/Procedures/Resetting/Home; it keeps the equipment under the name Procedures/Resetting.">
+          <FB Name="Home" Type="stoppering::SK_Home" x="5900" y="1000" Comment="Step 1 of Resetting: runs the skill Home. Its State and ErrorID are at /Objects/Stoppering/Procedures/Resetting/Home; it keeps the equipment under the name Procedures/Resetting.">
             <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
             <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
             <Parameter Name="UaPath" Value="&quot;/Procedures/Resetting/Home&quot;" />
@@ -673,41 +725,52 @@
             <Parameter Name="Holder" Value="&quot;Procedures/Resetting&quot;" />
             <Parameter Name="ReleaseAfter" Value="TRUE" />
           </FB>
+          <FB Name="ArmBack" Type="stoppering::SK_TurnArm" x="12230" y="1000" Comment="Step 2 of Resetting: runs the skill TurnArm with Angle = 0.0, Settle = 2.5. Its State and ErrorID are at /Objects/Stoppering/Procedures/Resetting/ArmBack; it keeps the equipment under the name Procedures/Resetting.">
+            <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
+            <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
+            <Parameter Name="UaPath" Value="&quot;/Procedures/Resetting/ArmBack&quot;" />
+            <Parameter Name="UaEnable" Value="TRUE" />
+            <Parameter Name="Methods" Value="FALSE" />
+            <Parameter Name="Holder" Value="&quot;Procedures/Resetting&quot;" />
+            <Parameter Name="ReleaseAfter" Value="TRUE" />
+            <Parameter Name="Angle" Value="0.0" />
+            <Parameter Name="Settle" Value="2.5" />
+          </FB>
           <FB Name="Fail1" Type="modlib::SKILL_FailMerge" x="8855" y="1000" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
           <EventConnections>
-            <Connection Source="RetractPiston.SUCCESS" Destination="Home.START">
+            <Connection Source="Home.SUCCESS" Destination="ArmBack.START">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="START" Destination="RetractPiston.START">
+            <Connection Source="START" Destination="Home.START">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Home.SUCCESS" Destination="DONE">
+            <Connection Source="ArmBack.SUCCESS" Destination="DONE">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="RetractPiston.FAILURE" Destination="Fail1.FAIL_1">
+            <Connection Source="Home.FAILURE" Destination="Fail1.FAIL_1">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Home.FAILURE" Destination="Fail1.FAIL_2">
+            <Connection Source="ArmBack.FAILURE" Destination="Fail1.FAIL_2">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Fail1.FAIL" Destination="FAILED">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="INIT" Destination="RetractPiston.INIT">
+            <Connection Source="INIT" Destination="Home.INIT">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Home.INITO" Destination="INITO">
+            <Connection Source="ArmBack.INITO" Destination="INITO">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="RetractPiston.INITO" Destination="Home.INIT">
+            <Connection Source="Home.INITO" Destination="ArmBack.INIT">
               <Attribute Name="Visible" Value="false" />
             </Connection>
           </EventConnections>
           <DataConnections>
-            <Connection Source="RetractPiston.ErrorID" Destination="Fail1.Error1">
+            <Connection Source="Home.ErrorID" Destination="Fail1.Error1">
               <Attribute Name="Visible" Value="false" />
             </Connection>
-            <Connection Source="Home.ErrorID" Destination="Fail1.Error2">
+            <Connection Source="ArmBack.ErrorID" Destination="Fail1.Error2">
               <Attribute Name="Visible" Value="false" />
             </Connection>
             <Connection Source="Fail1.Error" Destination="ErrorID">
@@ -767,7 +830,7 @@
         </SubAppNetwork>
         <Attribute Name="GroupName" Type="STRING" Value="Procedures" />
       </SubApp>
-      <SubApp Name="Stoppering" x="910" y="593.33" Comment="Module level skill Stoppering: Head down onto the vial, press the stopper in, head up again">
+      <SubApp Name="Stoppering" x="910" y="593.33" Comment="Module level skill Stoppering: Load a stopper from the magazine, head down to the approach position, insert the stopper, head up again">
         <SubAppInterfaceList>
           <SubAppEventInputs>
             <SubAppEvent Name="INIT" Type="EInit" />
@@ -777,7 +840,7 @@
           </SubAppEventOutputs>
         </SubAppInterfaceList>
         <SubAppNetwork>
-          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="2900" width="3475" height="3440" locked="false" />
+          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="2900" width="3475" height="3540" locked="false" />
           <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="1000" y="6640" width="2970" height="2040" locked="false" />
           <Group Name="Sequences" Comment="What the skill does: Execute, and Stop when it is interrupted; private skill primitives in order" x="4975" y="1000" width="5680" height="1930" locked="false" />
           <FB Name="Control" Type="modlib::SKILL_Core" x="1245" y="500" Comment="The state machine of the skill Stoppering: checks a client's Start (occupation, module in Execute, not running, values in range), publishes State and ErrorID at /Objects/Stoppering/Skills/Stoppering, offers Stop, Abort and Reset there, starts Execute and runs Stop when the skill is stopped.">
@@ -813,26 +876,36 @@
               </OutputVars>
             </SubAppInterfaceList>
             <SubAppNetwork>
-              <FB Name="HeadDown" Type="stoppering::SK_MoveAxis" x="2500" y="1000" Comment="Step 1 of Stoppering / Execute: runs the skill MoveAxis with Position = 40.0. Its State and ErrorID are at /Objects/Stoppering/Skills/Stoppering/Execute/HeadDown; it keeps the equipment under the name Stoppering.">
+              <FB Name="LoadStopper" Type="stoppering::SK_LoadStopper" x="28530" y="1000" Comment="Step 1 of Stoppering / Execute: runs the skill LoadStopper. Its State and ErrorID are at /Objects/Stoppering/Skills/Stoppering/Execute/LoadStopper; it keeps the equipment under the name Stoppering.">
                 <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
-                <Parameter Name="UaPath" Value="&quot;/Skills/Stoppering/Execute/HeadDown&quot;" />
+                <Parameter Name="UaPath" Value="&quot;/Skills/Stoppering/Execute/LoadStopper&quot;" />
+                <Parameter Name="UaEnable" Value="TRUE" />
+                <Parameter Name="Methods" Value="FALSE" />
+                <Parameter Name="Holder" Value="&quot;Stoppering&quot;" />
+                <Parameter Name="ReleaseAfter" Value="FALSE" />
+              </FB>
+              <FB Name="Approach" Type="stoppering::SK_MoveAxis" x="31930" y="1000" Comment="Step 2 of Stoppering / Execute: runs the skill MoveAxis with Position = 40.0. Its State and ErrorID are at /Objects/Stoppering/Skills/Stoppering/Execute/Approach; it keeps the equipment under the name Stoppering.">
+                <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
+                <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
+                <Parameter Name="UaPath" Value="&quot;/Skills/Stoppering/Execute/Approach&quot;" />
                 <Parameter Name="UaEnable" Value="TRUE" />
                 <Parameter Name="Methods" Value="FALSE" />
                 <Parameter Name="Holder" Value="&quot;Stoppering&quot;" />
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
                 <Parameter Name="Position" Value="40.0" />
               </FB>
-              <FB Name="PressStopper" Type="stoppering::SK_PressStopper" x="6125" y="1000" Comment="Step 2 of Stoppering / Execute: runs the skill PressStopper. Its State and ErrorID are at /Objects/Stoppering/Skills/Stoppering/Execute/PressStopper; it keeps the equipment under the name Stoppering.">
+              <FB Name="InsertStopper" Type="stoppering::SK_InsertStopper" x="35495" y="1000" Comment="Step 3 of Stoppering / Execute: runs the skill InsertStopper with Position = 50.0. Its State and ErrorID are at /Objects/Stoppering/Skills/Stoppering/Execute/InsertStopper; it keeps the equipment under the name Stoppering.">
                 <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
-                <Parameter Name="UaPath" Value="&quot;/Skills/Stoppering/Execute/PressStopper&quot;" />
+                <Parameter Name="UaPath" Value="&quot;/Skills/Stoppering/Execute/InsertStopper&quot;" />
                 <Parameter Name="UaEnable" Value="TRUE" />
                 <Parameter Name="Methods" Value="FALSE" />
                 <Parameter Name="Holder" Value="&quot;Stoppering&quot;" />
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
+                <Parameter Name="Position" Value="50.0" />
               </FB>
-              <FB Name="Home" Type="stoppering::SK_Home" x="9605" y="1000" Comment="Step 3 of Stoppering / Execute: runs the skill Home. Its State and ErrorID are at /Objects/Stoppering/Skills/Stoppering/Execute/Home; it keeps the equipment under the name Stoppering.">
+              <FB Name="Home" Type="stoppering::SK_Home" x="9605" y="1000" Comment="Step 4 of Stoppering / Execute: runs the skill Home. Its State and ErrorID are at /Objects/Stoppering/Skills/Stoppering/Execute/Home; it keeps the equipment under the name Stoppering.">
                 <Parameter Name="Module" Value="&quot;Stoppering&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Stoppering&quot;" />
                 <Parameter Name="UaPath" Value="&quot;/Skills/Stoppering/Execute/Home&quot;" />
@@ -842,69 +915,91 @@
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
               </FB>
               <FB Name="Fail1" Type="modlib::SKILL_FailMerge" x="12520" y="1000" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
-              <FB Name="Fail2" Type="modlib::SKILL_FailMerge" x="15130" y="1000" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
+              <FB Name="Fail2" Type="modlib::SKILL_FailMerge" x="15450" y="1000" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
+              <FB Name="Fail3" Type="modlib::SKILL_FailMerge" x="24990" y="1000" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
               <EventConnections>
-                <Connection Source="HeadDown.SUCCESS" Destination="PressStopper.START">
+                <Connection Source="LoadStopper.SUCCESS" Destination="Approach.START">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="PressStopper.SUCCESS" Destination="Home.START">
+                <Connection Source="Approach.SUCCESS" Destination="InsertStopper.START">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="START" Destination="HeadDown.START">
+                <Connection Source="InsertStopper.SUCCESS" Destination="Home.START">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="START" Destination="LoadStopper.START">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="Home.SUCCESS" Destination="DONE">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="HeadDown.FAILURE" Destination="Fail1.FAIL_1">
+                <Connection Source="LoadStopper.FAILURE" Destination="Fail1.FAIL_1">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="PressStopper.FAILURE" Destination="Fail1.FAIL_2">
+                <Connection Source="Approach.FAILURE" Destination="Fail1.FAIL_2">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="Fail1.FAIL" Destination="Fail2.FAIL_1">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="Home.FAILURE" Destination="Fail2.FAIL_2">
+                <Connection Source="InsertStopper.FAILURE" Destination="Fail2.FAIL_2">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="Fail2.FAIL" Destination="FAILED">
+                <Connection Source="Fail2.FAIL" Destination="Fail3.FAIL_1">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="INIT" Destination="HeadDown.INIT">
+                <Connection Source="Home.FAILURE" Destination="Fail3.FAIL_2">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="Fail3.FAIL" Destination="FAILED">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="INIT" Destination="LoadStopper.INIT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="Home.INITO" Destination="INITO">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="HeadDown.INITO" Destination="PressStopper.INIT">
+                <Connection Source="LoadStopper.INITO" Destination="Approach.INIT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="PressStopper.INITO" Destination="Home.INIT">
+                <Connection Source="Approach.INITO" Destination="InsertStopper.INIT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="HALT" Destination="HeadDown.HALT">
+                <Connection Source="InsertStopper.INITO" Destination="Home.INIT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="HALT" Destination="PressStopper.HALT">
+                <Connection Source="HALT" Destination="LoadStopper.HALT">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="HALT" Destination="Approach.HALT">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="HALT" Destination="InsertStopper.HALT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="HALT" Destination="Home.HALT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="ABORT" Destination="HeadDown.ABORT">
+                <Connection Source="ABORT" Destination="LoadStopper.ABORT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="ABORT" Destination="PressStopper.ABORT">
+                <Connection Source="ABORT" Destination="Approach.ABORT">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="ABORT" Destination="InsertStopper.ABORT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="ABORT" Destination="Home.ABORT">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="RESET" Destination="HeadDown.RESET">
+                <Connection Source="RESET" Destination="LoadStopper.RESET">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="RESET" Destination="PressStopper.RESET">
+                <Connection Source="RESET" Destination="Approach.RESET">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="RESET" Destination="InsertStopper.RESET">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="RESET" Destination="Home.RESET">
@@ -912,19 +1007,25 @@
                 </Connection>
               </EventConnections>
               <DataConnections>
-                <Connection Source="HeadDown.ErrorID" Destination="Fail1.Error1">
+                <Connection Source="LoadStopper.ErrorID" Destination="Fail1.Error1">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="PressStopper.ErrorID" Destination="Fail1.Error2">
+                <Connection Source="Approach.ErrorID" Destination="Fail1.Error2">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
                 <Connection Source="Fail1.Error" Destination="Fail2.Error1">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="Home.ErrorID" Destination="Fail2.Error2">
+                <Connection Source="InsertStopper.ErrorID" Destination="Fail2.Error2">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
-                <Connection Source="Fail2.Error" Destination="ErrorID">
+                <Connection Source="Fail2.Error" Destination="Fail3.Error1">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="Home.ErrorID" Destination="Fail3.Error2">
+                  <Attribute Name="Visible" Value="false" />
+                </Connection>
+                <Connection Source="Fail3.Error" Destination="ErrorID">
                   <Attribute Name="Visible" Value="false" />
                 </Connection>
               </DataConnections>
@@ -1094,22 +1195,25 @@
         <Connection Source="Module.INITO" Destination="LinearAxis.INIT">
           <Attribute Name="Visible" Value="false" />
         </Connection>
-        <Connection Source="LinearAxis.INITO" Destination="Piston.INIT">
+        <Connection Source="LinearAxis.INITO" Destination="Arm.INIT">
           <Attribute Name="Visible" Value="false" />
         </Connection>
-        <Connection Source="Piston.INITO" Destination="Home.INIT">
+        <Connection Source="Arm.INITO" Destination="Home.INIT">
           <Attribute Name="Visible" Value="false" />
         </Connection>
         <Connection Source="Home.INITO" Destination="MoveAxis.INIT">
           <Attribute Name="Visible" Value="false" />
         </Connection>
-        <Connection Source="MoveAxis.INITO" Destination="PressStopper.INIT">
+        <Connection Source="MoveAxis.INITO" Destination="LoadStopper.INIT">
           <Attribute Name="Visible" Value="false" />
         </Connection>
-        <Connection Source="PressStopper.INITO" Destination="RetractPiston.INIT">
+        <Connection Source="LoadStopper.INITO" Destination="InsertStopper.INIT">
           <Attribute Name="Visible" Value="false" />
         </Connection>
-        <Connection Source="RetractPiston.INITO" Destination="Resetting.INIT">
+        <Connection Source="InsertStopper.INITO" Destination="TurnArm.INIT">
+          <Attribute Name="Visible" Value="false" />
+        </Connection>
+        <Connection Source="TurnArm.INITO" Destination="Resetting.INIT">
           <Attribute Name="Visible" Value="false" />
         </Connection>
         <Connection Source="Resetting.INITO" Destination="Stopping.INIT">
@@ -1139,7 +1243,7 @@
     </Resource>
   </Device>
   <Device Name="FORTE_PI" Type="iec61499::system::FORTE_PC" x="4000" y="1000">
-    <Parameter Name="MGR_ID" Comment="Device manager socket ID" Value="&quot;192.168.0.134:61499&quot;" />
+    <Parameter Name="MGR_ID" Comment="Device manager socket ID" Value="&quot;172.20.100.155:61499&quot;" />
     <Attribute Name="Profile" Type="STRING" Value="HOLOBLOC" />
     <Attribute Name="Color" Type="STRING" Value="255,190,111" />
     <Resource Name="RES" Type="iec61499::system::EMB_RES" x="0" y="0">
@@ -1158,22 +1262,24 @@
   <Mapping From="Stoppering.Occupation" To="FORTE_PC.RES" />
   <Mapping From="Stoppering.Module" To="FORTE_PC.RES" />
   <Mapping From="Stoppering.LinearAxis" To="FORTE_PC.RES" />
-  <Mapping From="Stoppering.Piston" To="FORTE_PC.RES" />
+  <Mapping From="Stoppering.Arm" To="FORTE_PC.RES" />
   <Mapping From="Stoppering.Home" To="FORTE_PC.RES" />
   <Mapping From="Stoppering.MoveAxis" To="FORTE_PC.RES" />
-  <Mapping From="Stoppering.PressStopper" To="FORTE_PC.RES" />
-  <Mapping From="Stoppering.RetractPiston" To="FORTE_PC.RES" />
+  <Mapping From="Stoppering.LoadStopper" To="FORTE_PC.RES" />
+  <Mapping From="Stoppering.InsertStopper" To="FORTE_PC.RES" />
+  <Mapping From="Stoppering.TurnArm" To="FORTE_PC.RES" />
   <Mapping From="Stoppering.Resetting" To="FORTE_PC.RES" />
   <Mapping From="Stoppering.Stopping" To="FORTE_PC.RES" />
   <Mapping From="Stoppering.Stoppering" To="FORTE_PC.RES" />
   <Mapping From="Stoppering_pi.Occupation" To="FORTE_PI.RES" />
   <Mapping From="Stoppering_pi.Module" To="FORTE_PI.RES" />
   <Mapping From="Stoppering_pi.LinearAxis" To="FORTE_PI.RES" />
-  <Mapping From="Stoppering_pi.Piston" To="FORTE_PI.RES" />
+  <Mapping From="Stoppering_pi.Arm" To="FORTE_PI.RES" />
   <Mapping From="Stoppering_pi.Home" To="FORTE_PI.RES" />
   <Mapping From="Stoppering_pi.MoveAxis" To="FORTE_PI.RES" />
-  <Mapping From="Stoppering_pi.PressStopper" To="FORTE_PI.RES" />
-  <Mapping From="Stoppering_pi.RetractPiston" To="FORTE_PI.RES" />
+  <Mapping From="Stoppering_pi.LoadStopper" To="FORTE_PI.RES" />
+  <Mapping From="Stoppering_pi.InsertStopper" To="FORTE_PI.RES" />
+  <Mapping From="Stoppering_pi.TurnArm" To="FORTE_PI.RES" />
   <Mapping From="Stoppering_pi.Resetting" To="FORTE_PI.RES" />
   <Mapping From="Stoppering_pi.Stopping" To="FORTE_PI.RES" />
   <Mapping From="Stoppering_pi.Stoppering" To="FORTE_PI.RES" />

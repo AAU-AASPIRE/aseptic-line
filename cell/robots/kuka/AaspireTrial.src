@@ -1,0 +1,92 @@
+&ACCESS RVO1
+&REL 1
+&PARAM DISKPATH = KRC:\R1\Program
+DEF  AaspireTrial ( )
+; A robot's trial program (16 Dec 2026): the job loop of AaspireInfeed (AaspireVars), with only the jobs
+; that need nothing taught: 1 Home, and 9 TestMove (from HOME 30 mm straight up and back, three times,
+; slowly), so that the robot module can be tried from its side. Any other job answers error 1.
+;FOLD INI;%{PE}
+  ;FOLD BASISTECH INI
+    GLOBAL INTERRUPT DECL 3 WHEN $STOPMESS==TRUE DO IR_STOPM ( )
+    INTERRUPT ON 3
+    BAS (#INITMOV,0 )
+  ;ENDFOLD (BASISTECH INI)
+  ;FOLD USER INI
+    ;Make your modifications here
+
+  ;ENDFOLD (USER INI)
+;ENDFOLD (INI)
+
+  AAS_READY=FALSE
+  AAS_BUSY=FALSE
+  AAS_DONE=FALSE
+  AAS_JOB_DONE=0
+  AAS_ERROR=FALSE
+  AAS_ERROR_CODE=0
+  HOME_POSE ( )
+
+  LOOP
+    ; a job starts on AAS_START's rising edge: wait for it to be off first
+    WAIT FOR NOT AAS_START
+    AAS_READY=TRUE
+    WAIT FOR AAS_START
+    AAS_READY=FALSE
+    AAS_BUSY=TRUE
+    AAS_ERROR_CODE=0
+
+    SWITCH AAS_JOB
+    CASE 1
+      HOME_POSE ( )
+    CASE 9
+      TEST_MOVE ( )
+    DEFAULT
+      AAS_ERROR_CODE=1
+    ENDSWITCH
+
+    AAS_BUSY=FALSE
+    IF AAS_ERROR_CODE==0 THEN
+      AAS_JOB_DONE=AAS_JOB
+      AAS_DONE=TRUE
+    ELSE
+      AAS_ERROR=TRUE
+    ENDIF
+
+    ; the module drops AAS_START when it has seen the answer
+    WAIT FOR NOT AAS_START
+    AAS_DONE=FALSE
+    AAS_JOB_DONE=0
+    AAS_ERROR=FALSE
+  ENDLOOP
+END
+
+DEF HOME_POSE ( )
+;FOLD SPTP HOME Vel=30 % DEFAULT ;%{PE}
+;FOLD Parameters ;%{h}
+;Params IlfProvider=kukaroboter.basistech.inlineforms.movement.spline; Kuka.IsGlobalPoint=False; Kuka.PointName=HOME; Kuka.BlendingEnabled=False; Kuka.MoveDataPtpName=DEFAULT; Kuka.VelocityPtp=30; Kuka.VelocityFieldEnabled=True; Kuka.CurrentCDSetIndex=0; Kuka.MovementParameterFieldEnabled=True; IlfCommand=SPTP
+;ENDFOLD
+SPTP XHOME WITH $VEL_AXIS[1] = SVEL_JOINT(30.0), $TOOL = STOOL2(FHOME), $BASE = SBASE(FHOME.BASE_NO), $IPO_MODE = SIPO_MODE(FHOME.IPO_FRAME), $LOAD = SLOAD(FHOME.TOOL_NO), $ACC_AXIS[1] = SACC_JOINT(PDEFAULT), $APO = SAPO_PTP(PDEFAULT), $GEAR_JERK[1] = SGEAR_JERK(PDEFAULT), $COLLMON_TOL_PRO[1] = USE_CM_PRO_VALUES(0)
+;ENDFOLD
+END
+
+DEF TEST_MOVE ( )
+  ; From HOME, the flange 30 mm straight up (+Z of the world, the robot's own base) and back down, three
+  ; times with a second's pause at each end. 50 mm/s at 100 %; the override held at 10 % or less, so
+  ; about 5 mm/s, six seconds a stroke.
+  DECL INT I
+  HOME_POSE ( )
+  IF $OV_PRO > 10 THEN
+    $OV_PRO = 10
+  ENDIF
+  $BASE = $NULLFRAME
+  $TOOL = $NULLFRAME
+  $VEL.CP = 0.05
+  $ACC.CP = 0.2
+  $VEL.ORI1 = 10
+  $VEL.ORI2 = 10
+  FOR I = 1 TO 3
+    LIN_REL {Z 30}
+    WAIT SEC 1
+    LIN_REL {Z -30}
+    WAIT SEC 1
+  ENDFOR
+END

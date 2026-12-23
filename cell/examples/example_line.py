@@ -1,7 +1,7 @@
 """Build the AASs of the example line, the lab's reference models: the line, the planar table and
 its shuttles, the modules and their components, three products and the process of each on the line.
 
-    python cell/examples/example_line.py --out <folder> [--publish http://<host>:8081] [--target pi]
+    python cell/examples/example_line.py --out <folder> [--publish http://<host>:8081] [--target pi] [--table lab]
 
 Every AAS is an instance of aas-model's types (``Module``, ``Component``, ``ProductionSystem``,
 ``Product``, ``Process``):
@@ -25,13 +25,14 @@ from __future__ import annotations
 import argparse
 import functools
 import json
+import math
 from pathlib import Path
 import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from modgen import SPECS, load                          # noqa: E402
+from modgen import load                                 # noqa: E402
 from aas_model.constants import BASE_URL                                  # noqa: E402
 from aas_pydantic.submodel_templates.hierarchical_structures import ArcheType      # noqa: E402
 from modgen.spec import Location, Point                  # noqa: E402
@@ -51,6 +52,8 @@ from products.prefilled_syringe_1ml import prefilled_syringe_1ml  # noqa: E402
 from products.vial_2ml import vial_2ml                  # noqa: E402
 
 # The resources of the example line, in the order a product passes them.
+# This line's own specs, whatever modgen's cell is (the tools' tests import this file with theirs).
+SPECS = HERE.parent / "modules"
 RESOURCES = [SPECS / "filling.yaml", SPECS / "stoppering.yaml", SPECS / "capping.yaml",
              SPECS / "planned" / "inspection.yaml"]
 
@@ -65,12 +68,32 @@ SHUTTLES = (1, 2, 3)
 # Kuka robot and a gripper, and a Raspberry Pi of its own).
 LINE = "FillingLine"
 BEFORE, AFTER = ["LoadingModule"], ["UnloadingModule"]
-# Where each module's base is relative to the planar table's base (ARSO 0.13), the root of the
-# line's coordinates: the table's corner, the frame its shuttles move in (4 x 3 flyways, 960 x 720
-# mm). Each module has its front at the table's edge, facing in, so that its transfer point is a
-# station of the planar controller's simulated table (planar-controller/tests/line_scenario.py).
+# Where each module stands relative to the planar table's base (ARSO 0.13), the root of the line's
+# coordinates: the table's corner, the frame its shuttles move in (4 x 3 flyways, 960 x 720 mm). Each
+# module has its front at the table's edge, facing in, so that its point is a station of the planar
+# controller's simulated table (planar-controller/tests/line_scenario.py). The layouts give the middle of
+# the module's front and how far it is turned from facing north (RZ); its base is its back right corner,
+# X towards the table (module_base), and its points are translations from it, as its spec gives them.
 # Placeholders until the modules report where they are (RFID).
 TABLE = "PlanarTable"
+# A module's footprint: one flyway wide and deep, until the modules are measured (mm).
+MODULE_WIDTH = MODULE_DEPTH = 240.0
+
+
+def module_base(front: Location) -> Location:
+    """A module's base from the middle of its front: its back right corner, seen from the module towards the
+    table, turned with the module so that X points towards the table and Y to its left (since 15 Dec 2026,
+    the user's choice). Seen from the module, the corner is W/2 to the right of the front's middle and D
+    back, and the base's yaw is the front's heading (RZ) plus 90."""
+    a = math.radians(front.rz)
+    u, v = MODULE_WIDTH / 2, -MODULE_DEPTH
+    yaw = (front.rz + 90.0) % 360.0
+    yaw = yaw - 360.0 if yaw > 180.0 else yaw                           # in (-180, 180]
+    return Location(x=round(front.x + u * math.cos(a) - v * math.sin(a), 6) + 0.0,
+                    y=round(front.y + u * math.sin(a) + v * math.cos(a), 6) + 0.0,
+                    z=front.z, rz=yaw + 0.0)
+
+
 LAYOUT = {
     "LoadingModule": Location(x=0.0, y=180.0, rz=-90.0),
     "FillingModule": Location(x=240.0, y=720.0, rz=180.0),
@@ -79,16 +102,39 @@ LAYOUT = {
     "InspectionModule": Location(x=960.0, y=120.0, rz=90.0),
     "UnloadingModule": Location(x=660.0, y=0.0),
 }
+# The lab's own table (14 Dec 2026): 3 x 4 flyways, 720 x 960 mm, none missing. Its modules stand where
+# their switch ports put them (deploy's places.yaml, which register.py reads on each Pi), round the top
+# left corner since 15 Dec: filling west of flyway 1, stoppering west of flyway 2 (one down since the
+# evening, so that it and the second stoppering module, beside the line north of flyway 0, do not work
+# over the same flyway), capping north of flyway 1. The inspection module is
+# only planned: east of flyway 1 until it has a port.
+LAB_LAYOUT = {
+    "FillingModule": Location(x=0.0, y=360.0, rz=-90.0),
+    "StopperingModule": Location(x=0.0, y=600.0, rz=-90.0),
+    "CappingModule": Location(x=360.0, y=960.0, rz=180.0),
+    "InspectionModule": Location(x=720.0, y=360.0, rz=90.0),
+}
 # Points of the line itself: where the loading robot places a vial on a shuttle and where the
 # unloading robot picks it (the robots' modules are not described yet), on the table.
 POINTS = {"Infeed": Point(meaning="PlacePoint", location=Location(x=60.0, y=180.0),
                           description="Where the loading robot places a vial on a shuttle"),
           "Outfeed": Point(meaning="PickPoint", location=Location(x=660.0, y=60.0),
                            description="Where the unloading robot picks a vial from a shuttle")}
+# On the lab's table the infeed is in the south-west corner, by KUKA1 (the infeed robot) in the bottom
+# left corner; the outfeed in the south-east, by KUKA4 in the bottom right corner.
+LAB_POINTS = {"Infeed": Point(meaning="PlacePoint", location=Location(x=60.0, y=60.0),
+                              description="Where the loading robot places a vial on a shuttle"),
+              "Outfeed": Point(meaning="PickPoint", location=Location(x=660.0, y=60.0),
+                               description="Where the unloading robot picks a vial from a shuttle")}
+# The tables the line can be described on (``--table``): the planar controller's simulated one (the
+# default, which the tests and the line scenario use) or the lab's; (columns, rows, module places, points).
+TABLES = {"sim": (4, 3, LAYOUT, POINTS), "lab": (3, 4, LAB_LAYOUT, LAB_POINTS)}
+
 # The stations a shuttle stops at on its way through the line, in order, each a point of the line or
-# a module's transfer point (planar-controller/tests/line_scenario.py names them so): (AAS, coordinate).
-STATIONS = {"Infeed": (LINE, "Infeed"), "Filling": ("FillingModule", "Transfer"),
-            "Stoppering": ("StopperingModule", "Transfer"), "Capping": ("CappingModule", "Transfer"),
+# a module's one point, where it works on the product (planar-controller/tests/line_scenario.py names
+# them so): (AAS, coordinate).
+STATIONS = {"Infeed": (LINE, "Infeed"), "Filling": ("FillingModule", "Fill"),
+            "Stoppering": ("StopperingModule", "Press"), "Capping": ("CappingModule", "Crimp"),
             "Outfeed": (LINE, "Outfeed")}
 
 
@@ -113,21 +159,22 @@ def components(target: str | None = None) -> dict[str, dict]:
 
 
 @functools.lru_cache(maxsize=None)
-def planar_table() -> tuple[dict, ...]:
-    """The AASs of the planar table (4 x 3 flyways), whose base is the root of the line's
-    coordinates, and of its shuttles, as the controller would describe them (``modreg profile
-    planar``). The table's is the first."""
-    return tuple(model.build(found) for found in planar.describe_all(planar.Table(columns=4, rows=3, shuttles=SHUTTLES)))
+def planar_table(kind: str = "sim") -> tuple[dict, ...]:
+    """The AASs of the planar table (``kind``: the simulated 4 x 3 flyways or the lab's 3 x 4), whose
+    base is the root of the line's coordinates, and of its shuttles, as the controller would describe
+    them (``modreg profile planar``). The table's is the first."""
+    columns, rows, _, _ = TABLES[kind]
+    return tuple(model.build(found) for found in planar.describe_all(planar.Table(columns=columns, rows=rows, shuttles=SHUTTLES)))
 
 
-def table() -> dict:
+def table(kind: str = "sim") -> dict:
     """The AAS of the planar table."""
-    return planar_table()[0]
+    return planar_table(kind)[0]
 
 
-def shuttles() -> dict[str, dict]:
+def shuttles(kind: str = "sim") -> dict[str, dict]:
     """The AASs of the shuttles on the table, by idShort."""
-    return {plan_check.shell_of(env)["idShort"]: env for env in planar_table()[1:]}
+    return {plan_check.shell_of(env)["idShort"]: env for env in planar_table(kind)[1:]}
 
 
 def table_base() -> tuple[str, str]:
@@ -135,7 +182,7 @@ def table_base() -> tuple[str, str]:
     return plan_check.shell_of(table())["id"], "TableBase"
 
 
-def line_profile(resources: dict[str, dict]) -> dict:
+def line_profile(resources: dict[str, dict], kind: str = "sim") -> dict:
     """The profile of the line: a system made of its modules, each found by its asset id, and the
     coordinates of its own points, relative to the table's base."""
     asset = lambda name: f"{BASE_URL}/aas/{name}"                                          # noqa: E731
@@ -151,7 +198,7 @@ def line_profile(resources: dict[str, dict]) -> dict:
                         "The planar table the shuttles move on (planar-controller)")
     base = profiles.coordinate_ref(table_base()[1], table_base()[0])
     points = {name: profiles.coordinate(name, point.meaning, point.location, base, description=point.description)
-              for name, point in POINTS.items()}
+              for name, point in TABLES[kind][3].items()}
     system = model.ProductionSystem(id_short=LINE, id=f"{BASE_URL}/aas/{LINE}", asset_type=f"{model.RESOURCE}/System",
                                  description="The line a vial passes: loading, filling, stoppering, capping, inspection, unloading")
     system.hierarchical_structures = model.LocatedStructures(
@@ -162,21 +209,20 @@ def line_profile(resources: dict[str, dict]) -> dict:
     return model.profile(model.ProductionSystem.model_validate(system.model_dump()), global_asset_id=asset(LINE))
 
 
-def line(resources: dict[str, dict]) -> dict:
+def line(resources: dict[str, dict], kind: str = "sim") -> dict:
     """The AAS of the line."""
-    return model.build(line_profile(resources))
+    return model.build(line_profile(resources, kind))
 
 
 def stations(envs: list[dict]) -> dict[str, tuple[float, float, float]]:
     """Where a shuttle stops for each station, (x, y, rz) in the planar table's frame, from the AASs
     of the table, the line and its modules (``envs``): what the line scenario of the planar
-    controller drives to."""
+    controller drives to. How the shuttle is turned there is the planner's: rz is 0."""
     found = {}
     for name, point in STATIONS.items():
         pose = relative(envs, (TABLE, "TableBase"), point)
         x, y, _ = pose.position
-        rz = (pose.heading + 180.0) % 360.0 - 180.0                       # in [-180, 180)
-        found[name] = tuple(round(v, 3) + 0.0 for v in (x, y, rz))         # + 0.0: no -0.0
+        found[name] = tuple(round(v, 3) + 0.0 for v in (x, y, 0.0))        # + 0.0: no -0.0
     return found
 
 
@@ -195,15 +241,17 @@ def products() -> dict[str, dict]:
     return found
 
 
-def build(target: str | None = None) -> tuple[dict[str, dict], dict[str, dict]]:
+def build(target: str | None = None, kind: str = "sim") -> tuple[dict[str, dict], dict[str, dict]]:
     """The resources and the products of the example line, each as an AAS environment by idShort;
-    the modules described for ``target`` where their spec has it (``pi``: the module on its Pi)."""
+    the modules described for ``target`` where their spec has it (``pi``: the module on its Pi), and
+    placed on the ``kind`` of table (``TABLES``)."""
     resources = {}
     for path in RESOURCES:
         env = resource(path, target)
-        # Put on the line: the module reports where its base is on the table (later by RFID).
+        # Put on the line: the module reports where its base is on the table (later by RFID); its points
+        # move with it.
         name = plan_check.shell_of(env)["assetInformation"]["globalAssetId"].rsplit("/", 1)[-1]
-        env = place(env, "ModuleBase", table_base(), LAYOUT[name])
+        env = place(env, "ModuleBase", table_base(), module_base(TABLES[kind][2][name]))
         resources[plan_check.shell_of(env)["idShort"]] = env
     return resources, products()
 
@@ -236,11 +284,13 @@ def main(argv=None) -> int:
     parser.add_argument("--publish", metavar="URL", help="AAS server to send them to, e.g. http://localhost:8081")
     parser.add_argument("--target", help="describe the modules for this target of their specs (pi: on their Pis); "
                                          "default each spec's first (pc)")
+    parser.add_argument("--table", choices=sorted(TABLES), default="sim",
+                        help="the table the line is on: the controller's simulated 4 x 3 (default) or the lab's 3 x 4")
     args = parser.parse_args(argv)
 
-    resources, made = build(args.target)
-    system = line(resources)
-    everything = {plan_check.shell_of(system)["idShort"]: system, **{plan_check.shell_of(env)["idShort"]: env for env in planar_table()},
+    resources, made = build(args.target, args.table)
+    system = line(resources, args.table)
+    everything = {plan_check.shell_of(system)["idShort"]: system, **{plan_check.shell_of(env)["idShort"]: env for env in planar_table(args.table)},
                   **resources, **components(args.target), **made, **processes(resources, made)}
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,27 @@
+&ACCESS RVO1
+&REL 1
+&PARAM DISKPATH = KRC:\R1\Program
+DEF  AaspireNudge ( )
+; KUKA1's first careful move (16 Dec 2026): from where the robot stands, 10 mm straight up (+Z of the
+; world, here the robot's own base) and back down, the flange moved without a tool. 20 mm/s at 100 %;
+; the program holds the override at 10 % or less, so about 2 mm/s. Only in T1, the enabling switch in
+; hand, nobody in reach. Nothing else: no gripper, no AaspireVars.
+  BAS (#INITMOV,0 )
+  IF $OV_PRO > 10 THEN
+    $OV_PRO = 10
+  ENDIF
+  $BASE = $NULLFRAME
+  $TOOL = $NULLFRAME
+  $VEL.CP = 0.02
+  $ACC.CP = 0.2
+  $VEL.ORI1 = 10
+  $VEL.ORI2 = 10
+
+  ; BCO run to where the axes already are: no motion
+  PTP $AXIS_ACT
+  WAIT SEC 1
+
+  LIN_REL {Z 10}
+  WAIT SEC 2
+  LIN_REL {Z -10}
+END

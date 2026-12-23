@@ -6,15 +6,15 @@
       <Group Name="ModuleLevel" Comment="Module level: occupation, PackML state manager, start-up and the target's IO lines" x="1000" y="1000" width="7445" height="2993.33" locked="false" />
       <Group Name="ModuleLevelSkills" Comment="Module level skills: Control, Sequences (Execute, Stop) of skill primitives and Release; OPC UA /Skills/&lt;name&gt;" x="1000" y="4100" width="2500" height="2493" locked="false" />
       <Group Name="Procedures" Comment="Procedures the module state manager runs while Resetting and Stopping" x="4000" y="4400" width="3193.33" height="2123" locked="false" />
-      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="6800" width="5920" height="6423" locked="false" />
-      <Group Name="EquipmentIO" Comment="Equipment IO: the only owners of the IO points; skills send them output values over local channels" x="7220" y="6900" width="6530" height="3323" locked="false" />
+      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="6800" width="5920" height="6523" locked="false" />
+      <Group Name="EquipmentIO" Comment="Equipment IO: the only owners of the IO points; skills send them output values over local channels" x="7220" y="6900" width="6710" height="3523" locked="false" />
       <FB Name="Occupation" Type="modlib::MOD_Occupation" x="2400" y="893.33" Comment="Who may command the module. A client calls Occupy(Session) at /Objects/Filling/Occupation first; until it calls Release, only commands with that session id are accepted. Every block hears the owner on loc[Filling/owner].">
         <Parameter Name="Module" Value="&quot;Filling&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="ModuleLevel" />
       </FB>
-      <FB Name="Module" Type="modlib::MOD_StateManager" x="5090" y="293.33" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Filling/Module; State is at /Objects/Filling/Module/State and on loc[Filling/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute.">
+      <FB Name="Module" Type="modlib::MOD_StateManager" x="5090" y="293.33" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Filling/Module; State is at /Objects/Filling/Module/State and on loc[Filling/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute. The unit mode (1 Production, 2 Maintenance, 3 Manual) is at /Objects/Filling/Module/Mode and on loc[Filling/mode]; the owner changes it with SetMode while the module is Stopped, and a skill starts only in the modes it allows.">
         <Parameter Name="Module" Value="&quot;Filling&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
@@ -37,7 +37,7 @@
         <Parameter Name="UaEnable" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="EquipmentIO" />
       </FB>
-      <FB Name="Scale" Type="filling::EQ_Scale" x="4865" y="1593.33" Comment="Equipment Scale: Scale; the hardware has none, so the weight is simulated. The only block that touches its pins (Weight = modbus[127.0.0.1:1502:1:10:i0:]). Skills send it what to switch on loc[Filling/Scale/cmd]; it reports its inputs on loc[Filling/Scale/state] and at /Objects/Filling/Equipment/Scale.">
+      <FB Name="Scale" Type="filling::EQ_Scale" x="5045" y="1593.33" Comment="Equipment Scale: Scale; the hardware has none, so the weight is simulated. The only block that touches its pins (Weight = modbus[127.0.0.1:1502:1:10:i0:]). Skills send it what to switch on loc[Filling/Scale/cmd]; it reports its inputs on loc[Filling/Scale/state] and at /Objects/Filling/Equipment/Scale.">
         <Parameter Name="Module" Value="&quot;Filling&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
@@ -232,7 +232,7 @@
           </SubAppEventOutputs>
         </SubAppInterfaceList>
         <SubAppNetwork>
-          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="1000" width="3540" height="3090" locked="false" />
+          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="1000" width="3540" height="3190" locked="false" />
           <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="4840" y="1000" width="7450" height="3280" locked="false" />
           <Group Name="Sequences" Comment="What the skill does: Execute, and Stop when it is interrupted; private skill primitives in order" x="1000" y="4580" width="6420" height="1680" locked="false" />
           <Group Name="Results" Comment="The results published when Execute is done" x="7720" y="4580" width="3280" height="1480" locked="false" />
@@ -324,7 +324,7 @@
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
                 <Parameter Name="FlowRate" Value="1.0" />
               </FB>
-              <FB Name="Home" Type="filling::SK_Home" x="2450" y="2900" Comment="Step 4 of Filling / Execute: runs the skill Home. Its State and ErrorID are at /Objects/Filling/Skills/Filling/Execute/Home; it keeps the equipment under the name Filling.">
+              <FB Name="Home" Type="filling::SK_Home" x="2450" y="3000" Comment="Step 4 of Filling / Execute: runs the skill Home. Its State and ErrorID are at /Objects/Filling/Skills/Filling/Execute/Home; it keeps the equipment under the name Filling.">
                 <Parameter Name="Module" Value="&quot;Filling&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
                 <Parameter Name="UaPath" Value="&quot;/Skills/Filling/Execute/Home&quot;" />
@@ -333,7 +333,7 @@
                 <Parameter Name="Holder" Value="&quot;Filling&quot;" />
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
               </FB>
-              <FB Name="Weigh" Type="filling::SK_Weigh" x="5890" y="2900" Comment="Step 5 of Filling / Execute: runs the skill Weigh; its Weight is Filling's result. Its State and ErrorID are at /Objects/Filling/Skills/Filling/Execute/Weigh; it keeps the equipment under the name Filling.">
+              <FB Name="Weigh" Type="filling::SK_Weigh" x="5890" y="3000" Comment="Step 5 of Filling / Execute: runs the skill Weigh; its Weight is Filling's result. Its State and ErrorID are at /Objects/Filling/Skills/Filling/Execute/Weigh; it keeps the equipment under the name Filling.">
                 <Parameter Name="Module" Value="&quot;Filling&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
                 <Parameter Name="UaPath" Value="&quot;/Skills/Filling/Execute/Weigh&quot;" />
@@ -342,10 +342,10 @@
                 <Parameter Name="Holder" Value="&quot;Filling&quot;" />
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
               </FB>
-              <FB Name="Fail1" Type="modlib::SKILL_FailMerge" x="8870" y="2900" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
-              <FB Name="Fail2" Type="modlib::SKILL_FailMerge" x="1790" y="4700" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
-              <FB Name="Fail3" Type="modlib::SKILL_FailMerge" x="5025" y="4700" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
-              <FB Name="Fail4" Type="modlib::SKILL_FailMerge" x="8670" y="4700" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
+              <FB Name="Fail1" Type="modlib::SKILL_FailMerge" x="8870" y="3000" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
+              <FB Name="Fail2" Type="modlib::SKILL_FailMerge" x="1790" y="4900" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
+              <FB Name="Fail3" Type="modlib::SKILL_FailMerge" x="5025" y="4900" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
+              <FB Name="Fail4" Type="modlib::SKILL_FailMerge" x="8670" y="4900" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
               <EventConnections>
                 <Connection Source="Tare.SUCCESS" Destination="NeedleDown.START">
                   <Attribute Name="Visible" Value="false" />
@@ -762,20 +762,20 @@
       </EventConnections>
     </SubAppNetwork>
   </Application>
-  <Application Name="Filling_pi" Comment="Module Filling on target pi (192.168.0.203, IO gpio; generated by modgen)">
+  <Application Name="Filling_pi" Comment="Module Filling on target pi (172.20.100.181, IO gpio; generated by modgen)">
     <SubAppNetwork>
       <Group Name="ModuleLevel" Comment="Module level: occupation, PackML state manager, start-up and the target's IO lines" x="1000" y="1000" width="7093.33" height="2993.33" locked="false" />
       <Group Name="ModuleLevelSkills" Comment="Module level skills: Control, Sequences (Execute, Stop) of skill primitives and Release; OPC UA /Skills/&lt;name&gt;" x="1000" y="4100" width="2500" height="2493" locked="false" />
       <Group Name="Procedures" Comment="Procedures the module state manager runs while Resetting and Stopping" x="4000" y="4400" width="3193.33" height="2123" locked="false" />
-      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="6800" width="5920" height="6423" locked="false" />
-      <Group Name="EquipmentIO" Comment="Equipment IO: the only owners of the IO points; skills send them output values over local channels" x="7220" y="6900" width="5940" height="3200" locked="false" />
+      <Group Name="SkillPrimitives" Comment="Skill primitives: one equipment command until a sensor or a time; OPC UA /Skills/&lt;name&gt;" x="1000" y="6800" width="5920" height="6523" locked="false" />
+      <Group Name="EquipmentIO" Comment="Equipment IO: the only owners of the IO points; skills send them output values over local channels" x="7220" y="6900" width="6120" height="3223" locked="false" />
       <FB Name="Occupation" Type="modlib::MOD_Occupation" x="1110" y="693.33" Comment="Who may command the module. A client calls Occupy(Session) at /Objects/Filling/Occupation first; until it calls Release, only commands with that session id are accepted. Every block hears the owner on loc[Filling/owner].">
         <Parameter Name="Module" Value="&quot;Filling&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="ModuleLevel" />
       </FB>
-      <FB Name="Module" Type="modlib::MOD_StateManager" x="4610" y="393.33" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Filling/Module; State is at /Objects/Filling/Module/State and on loc[Filling/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute.">
+      <FB Name="Module" Type="modlib::MOD_StateManager" x="4610" y="393.33" Comment="The module's PackML state. The owner calls Reset, Start, Stop, Abort or Clear at /Objects/Filling/Module; State is at /Objects/Filling/Module/State and on loc[Filling/state]. Reset runs the Resetting procedure, Stop the Stopping procedure; skills may be started only in Execute. The unit mode (1 Production, 2 Maintenance, 3 Manual) is at /Objects/Filling/Module/Mode and on loc[Filling/mode]; the owner changes it with SetMode while the module is Stopped, and a skill starts only in the modes it allows.">
         <Parameter Name="Module" Value="&quot;Filling&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
@@ -792,13 +792,13 @@
         <Parameter Name="Step_Address" Value="'pwm[0:2:500000:/hostsys/class/pwm]'" />
         <Attribute Name="GroupName" Type="STRING" Value="EquipmentIO" />
       </FB>
-      <FB Name="Pump" Type="filling::EQ_Pump" x="4275" y="293.33" Comment="Equipment Pump: Filling pump; none is wired yet, so it has no outputs and dispensing is a time at the station's flow rate. The only block that touches its pins (no pins). Skills send it what to switch on loc[Filling/Pump/cmd]; it reports its inputs on loc[Filling/Pump/state] and at /Objects/Filling/Equipment/Pump.">
+      <FB Name="Pump" Type="filling::EQ_Pump" x="4455" y="293.33" Comment="Equipment Pump: Filling pump; none is wired yet, so it has no outputs and dispensing is a time at the station's flow rate. The only block that touches its pins (no pins). Skills send it what to switch on loc[Filling/Pump/cmd]; it reports its inputs on loc[Filling/Pump/state] and at /Objects/Filling/Equipment/Pump.">
         <Parameter Name="Module" Value="&quot;Filling&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="EquipmentIO" />
       </FB>
-      <FB Name="Scale" Type="filling::EQ_Scale" x="4275" y="1293.33" Comment="Equipment Scale: Scale; the hardware has none, so the weight is simulated. The only block that touches its pins (Weight = sim). Skills send it what to switch on loc[Filling/Scale/cmd]; it reports its inputs on loc[Filling/Scale/state] and at /Objects/Filling/Equipment/Scale.">
+      <FB Name="Scale" Type="filling::EQ_Scale" x="4455" y="1293.33" Comment="Equipment Scale: Scale; the hardware has none, so the weight is simulated. The only block that touches its pins (Weight = sim). Skills send it what to switch on loc[Filling/Scale/cmd]; it reports its inputs on loc[Filling/Scale/state] and at /Objects/Filling/Equipment/Scale.">
         <Parameter Name="Module" Value="&quot;Filling&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
@@ -993,7 +993,7 @@
           </SubAppEventOutputs>
         </SubAppInterfaceList>
         <SubAppNetwork>
-          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="1000" width="3540" height="3090" locked="false" />
+          <Group Name="Core" Comment="The skill's state machine: Stop, Abort, Reset, State and ErrorID over OPC UA; gives up everything the skill holds when a run ends" x="1000" y="1000" width="3540" height="3190" locked="false" />
           <Group Name="Start" Comment="The Start method: one block per parameter (range check, value for this run), the values published" x="4840" y="1000" width="7450" height="3280" locked="false" />
           <Group Name="Sequences" Comment="What the skill does: Execute, and Stop when it is interrupted; private skill primitives in order" x="1000" y="4580" width="6420" height="1680" locked="false" />
           <Group Name="Results" Comment="The results published when Execute is done" x="7720" y="4580" width="3280" height="1480" locked="false" />
@@ -1085,7 +1085,7 @@
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
                 <Parameter Name="FlowRate" Value="1.0" />
               </FB>
-              <FB Name="Home" Type="filling::SK_Home" x="2450" y="2900" Comment="Step 4 of Filling / Execute: runs the skill Home. Its State and ErrorID are at /Objects/Filling/Skills/Filling/Execute/Home; it keeps the equipment under the name Filling.">
+              <FB Name="Home" Type="filling::SK_Home" x="2450" y="3000" Comment="Step 4 of Filling / Execute: runs the skill Home. Its State and ErrorID are at /Objects/Filling/Skills/Filling/Execute/Home; it keeps the equipment under the name Filling.">
                 <Parameter Name="Module" Value="&quot;Filling&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
                 <Parameter Name="UaPath" Value="&quot;/Skills/Filling/Execute/Home&quot;" />
@@ -1094,7 +1094,7 @@
                 <Parameter Name="Holder" Value="&quot;Filling&quot;" />
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
               </FB>
-              <FB Name="Weigh" Type="filling::SK_Weigh" x="5890" y="2900" Comment="Step 5 of Filling / Execute: runs the skill Weigh; its Weight is Filling's result. Its State and ErrorID are at /Objects/Filling/Skills/Filling/Execute/Weigh; it keeps the equipment under the name Filling.">
+              <FB Name="Weigh" Type="filling::SK_Weigh" x="5890" y="3000" Comment="Step 5 of Filling / Execute: runs the skill Weigh; its Weight is Filling's result. Its State and ErrorID are at /Objects/Filling/Skills/Filling/Execute/Weigh; it keeps the equipment under the name Filling.">
                 <Parameter Name="Module" Value="&quot;Filling&quot;" />
                 <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
                 <Parameter Name="UaPath" Value="&quot;/Skills/Filling/Execute/Weigh&quot;" />
@@ -1103,10 +1103,10 @@
                 <Parameter Name="Holder" Value="&quot;Filling&quot;" />
                 <Parameter Name="ReleaseAfter" Value="FALSE" />
               </FB>
-              <FB Name="Fail1" Type="modlib::SKILL_FailMerge" x="8870" y="2900" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
-              <FB Name="Fail2" Type="modlib::SKILL_FailMerge" x="1790" y="4700" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
-              <FB Name="Fail3" Type="modlib::SKILL_FailMerge" x="5025" y="4700" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
-              <FB Name="Fail4" Type="modlib::SKILL_FailMerge" x="8670" y="4700" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
+              <FB Name="Fail1" Type="modlib::SKILL_FailMerge" x="8870" y="3000" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
+              <FB Name="Fail2" Type="modlib::SKILL_FailMerge" x="1790" y="4900" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
+              <FB Name="Fail3" Type="modlib::SKILL_FailMerge" x="5025" y="4900" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
+              <FB Name="Fail4" Type="modlib::SKILL_FailMerge" x="8670" y="4900" Comment="Joins the failures of the steps into one (with its error code), so any step's failure ends the sequence." />
               <EventConnections>
                 <Connection Source="Tare.SUCCESS" Destination="NeedleDown.START">
                   <Attribute Name="Visible" Value="false" />
@@ -1541,7 +1541,7 @@
     </Resource>
   </Device>
   <Device Name="FORTE_PI" Type="iec61499::system::FORTE_PC" x="4000" y="1000">
-    <Parameter Name="MGR_ID" Comment="Device manager socket ID" Value="&quot;192.168.0.203:61499&quot;" />
+    <Parameter Name="MGR_ID" Comment="Device manager socket ID" Value="&quot;172.20.100.181:61499&quot;" />
     <Attribute Name="Profile" Type="STRING" Value="HOLOBLOC" />
     <Attribute Name="Color" Type="STRING" Value="255,190,111" />
     <Resource Name="RES" Type="iec61499::system::EMB_RES" x="0" y="0">

@@ -1,0 +1,84 @@
+&ACCESS RVO1
+&REL 1
+&PARAM DISKPATH = KRC:\R1\Program
+DEF  AaspireScrap ( )
+; KUKA5, the scrap robot (scrapping module): waits for a job from the module, runs it and answers (AaspireVars).
+; Jobs as cell/modules/python/scrapping.yaml has them: 1 Home, 2 PickReject, 3 CarryToBin.
+;FOLD INI;%{PE}
+  ;FOLD BASISTECH INI
+    GLOBAL INTERRUPT DECL 3 WHEN $STOPMESS==TRUE DO IR_STOPM ( )
+    INTERRUPT ON 3
+    BAS (#INITMOV,0 )
+  ;ENDFOLD (BASISTECH INI)
+  ;FOLD USER INI
+    ;Make your modifications here
+
+  ;ENDFOLD (USER INI)
+;ENDFOLD (INI)
+
+  AAS_READY=FALSE
+  AAS_BUSY=FALSE
+  AAS_DONE=FALSE
+  AAS_JOB_DONE=0
+  AAS_ERROR=FALSE
+  AAS_ERROR_CODE=0
+  HOME_POSE ( )
+
+  LOOP
+    ; a job starts on AAS_START's rising edge: wait for it to be off first
+    WAIT FOR NOT AAS_START
+    AAS_READY=TRUE
+    WAIT FOR AAS_START
+    AAS_READY=FALSE
+    AAS_BUSY=TRUE
+    AAS_ERROR_CODE=0
+
+    SWITCH AAS_JOB
+    CASE 1
+      HOME_POSE ( )
+    CASE 2
+      PICK_REJECT ( )
+    CASE 3
+      CARRY_TO_BIN ( )
+    DEFAULT
+      AAS_ERROR_CODE=1
+    ENDSWITCH
+
+    AAS_BUSY=FALSE
+    IF AAS_ERROR_CODE==0 THEN
+      AAS_JOB_DONE=AAS_JOB
+      AAS_DONE=TRUE
+    ELSE
+      AAS_ERROR=TRUE
+    ENDIF
+
+    ; the module drops AAS_START when it has seen the answer
+    WAIT FOR NOT AAS_START
+    AAS_DONE=FALSE
+    AAS_JOB_DONE=0
+    AAS_ERROR=FALSE
+  ENDLOOP
+END
+
+DEF HOME_POSE ( )
+;FOLD SPTP HOME Vel=30 % DEFAULT ;%{PE}
+;FOLD Parameters ;%{h}
+;Params IlfProvider=kukaroboter.basistech.inlineforms.movement.spline; Kuka.IsGlobalPoint=False; Kuka.PointName=HOME; Kuka.BlendingEnabled=False; Kuka.MoveDataPtpName=DEFAULT; Kuka.VelocityPtp=30; Kuka.VelocityFieldEnabled=True; Kuka.CurrentCDSetIndex=0; Kuka.MovementParameterFieldEnabled=True; IlfCommand=SPTP
+;ENDFOLD
+SPTP XHOME WITH $VEL_AXIS[1] = SVEL_JOINT(30.0), $TOOL = STOOL2(FHOME), $BASE = SBASE(FHOME.BASE_NO), $IPO_MODE = SIPO_MODE(FHOME.IPO_FRAME), $LOAD = SLOAD(FHOME.TOOL_NO), $ACC_AXIS[1] = SACC_JOINT(PDEFAULT), $APO = SAPO_PTP(PDEFAULT), $GEAR_JERK[1] = SGEAR_JERK(PDEFAULT), $COLLMON_TOL_PRO[1] = USE_CM_PRO_VALUES(0)
+;ENDFOLD
+END
+
+DEF PICK_REJECT ( )
+  ; To teach: the approach and grasp points over the shuttle at the pick point, per product
+  ; (AAS_PRODUCT) and gripper (AAS_GRIPPER), shifted by AAS_OFFSET_X/Y/Z. The job ends with the open
+  ; gripper around the rejected container: the module closes it (its ESP32). Until then the job
+  ; reports error 90 and moves nothing.
+  AAS_ERROR_CODE=90
+END
+
+DEF CARRY_TO_BIN ( )
+  ; To teach: up from the shuttle and over the scrap bin. The job ends with the container over the
+  ; bin: the module opens the gripper to drop it. Until then the job reports error 90.
+  AAS_ERROR_CODE=90
+END

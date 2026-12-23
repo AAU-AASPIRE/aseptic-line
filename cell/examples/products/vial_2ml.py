@@ -137,7 +137,7 @@ def vial_2ml() -> Product:
                     ProcessId=pp.ProcessId(value="Stoppering"),
                     ProcessName=pp.ProcessName(value="Stoppering"),
                     ProcessDescription=pp.ProcessDescription(value={"en": "Place the stopper on the filled vial and press it in"}),
-                    PlannedProcessTime=pp.PlannedProcessTime(value="PT5S"),
+                    PlannedProcessTime=pp.PlannedProcessTime(value="PT20S"),
                     ProductParameters=pp.ProductParameters(Parameter={
                         "ContainerType": pp.Parameter(id_short="ContainerType", semantic_id=f"{MEANS}/ContainerType",
                                                       value="vial"),

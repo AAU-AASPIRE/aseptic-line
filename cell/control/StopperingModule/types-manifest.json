@@ -174,6 +174,18 @@
     "exported": false
   },
   {
+    "type": "modlib::MOD_ModeLatch",
+    "kind": "SimpleFB",
+    "file": "Module/Base/MOD_ModeLatch.fbt",
+    "exported": false
+  },
+  {
+    "type": "modlib::MOD_ModeView",
+    "kind": "CompositeFB",
+    "file": "Module/Base/MOD_ModeView.fbt",
+    "exported": false
+  },
+  {
     "type": "modlib::MOD_OccupationIds",
     "kind": "SimpleFB",
     "file": "Module/Base/MOD_OccupationIds.fbt",
@@ -378,33 +390,33 @@
     "exported": true
   },
   {
-    "type": "stoppering::EL_Piston",
+    "type": "stoppering::EL_Arm",
     "kind": "BasicFB",
-    "file": "Equipment/Base/EL_Piston.fbt",
+    "file": "Equipment/Base/EL_Arm.fbt",
     "exported": true
   },
   {
-    "type": "stoppering::EQ_Piston",
+    "type": "stoppering::EQ_Arm",
     "kind": "CompositeFB",
-    "file": "Equipment/EQ_Piston.fbt",
+    "file": "Equipment/EQ_Arm.fbt",
     "exported": true
   },
   {
-    "type": "stoppering::EC_Piston",
+    "type": "stoppering::EC_Arm",
     "kind": "BasicFB",
-    "file": "Equipment/Commands/EC_Piston.fbt",
+    "file": "Equipment/Commands/EC_Arm.fbt",
     "exported": true
   },
   {
-    "type": "stoppering::EV_Piston",
+    "type": "stoppering::EV_Arm",
     "kind": "SimpleFB",
-    "file": "Equipment/Base/EV_Piston.fbt",
+    "file": "Equipment/Base/EV_Arm.fbt",
     "exported": true
   },
   {
-    "type": "stoppering::EP_Piston",
+    "type": "stoppering::EP_Arm",
     "kind": "CompositeFB",
-    "file": "Equipment/Ports/EP_Piston.fbt",
+    "file": "Equipment/Ports/EP_Arm.fbt",
     "exported": true
   },
   {
@@ -432,27 +444,39 @@
     "exported": true
   },
   {
-    "type": "stoppering::SC_PressStopper",
+    "type": "stoppering::SC_LoadStopper",
     "kind": "BasicFB",
-    "file": "Skills/Contract/SC_PressStopper.fbt",
+    "file": "Skills/Contract/SC_LoadStopper.fbt",
     "exported": true
   },
   {
-    "type": "stoppering::SK_PressStopper",
+    "type": "stoppering::SK_LoadStopper",
     "kind": "CompositeFB",
-    "file": "Skills/SK_PressStopper.fbt",
+    "file": "Skills/SK_LoadStopper.fbt",
     "exported": true
   },
   {
-    "type": "stoppering::SC_RetractPiston",
+    "type": "stoppering::SC_InsertStopper",
     "kind": "BasicFB",
-    "file": "Skills/Contract/SC_RetractPiston.fbt",
+    "file": "Skills/Contract/SC_InsertStopper.fbt",
     "exported": true
   },
   {
-    "type": "stoppering::SK_RetractPiston",
+    "type": "stoppering::SK_InsertStopper",
     "kind": "CompositeFB",
-    "file": "Skills/SK_RetractPiston.fbt",
+    "file": "Skills/SK_InsertStopper.fbt",
+    "exported": true
+  },
+  {
+    "type": "stoppering::SC_TurnArm",
+    "kind": "BasicFB",
+    "file": "Skills/Contract/SC_TurnArm.fbt",
+    "exported": true
+  },
+  {
+    "type": "stoppering::SK_TurnArm",
+    "kind": "CompositeFB",
+    "file": "Skills/SK_TurnArm.fbt",
     "exported": true
   },
   {
@@ -501,6 +525,12 @@
     "type": "iec61499::net::SERVER_2_2",
     "kind": "GenericComm",
     "file": "Generic/SERVER_2_2.fbt",
+    "exported": false
+  },
+  {
+    "type": "iec61499::net::SERVER_2_3",
+    "kind": "GenericComm",
+    "file": "Generic/SERVER_2_3.fbt",
     "exported": false
   },
   {

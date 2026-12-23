@@ -12,7 +12,12 @@ equipment item (``sim`` in cell/modules/*.yaml):
 ``stepper`` a position in the item's own unit, moved at ``speed`` units per second while the
            ``step`` output (an LREAL: the pulses) is on and, if named, ``enable``; with the
            ``direction`` output on it increases, else it decreases; it stays within 0..``travel``;
-           ``switches`` are inputs that are TRUE at their position (an end of the travel).
+           ``switches`` are inputs that are TRUE at their position (an end of the travel). For a
+           counted position (the spec's ``steps_per_unit``) it is the PWM channel too: it counts the
+           pulses at the step output's rate into the position's ``steps`` input (modulo 65536) and
+           stops a run after the ``budget`` output's steps, as FORTE's pwmsysfs does; a run is the
+           step output from on until off. ``speed`` is the axis's real one: its real steps per unit
+           are the rate over it, which a spec can state wrongly.
 ``servo``  records the angle of an LREAL output (None while it is off).
 ``values`` constant values of inputs.
 
@@ -53,6 +58,10 @@ class Stepper:
         self.speed, self.travel = float(cfg["speed"]), float(cfg["travel"])
         self.position = float(cfg.get("start", 0.0))
         self.switches = {name: float(at) for name, at in cfg.get("switches", {}).items()}
+        self.steps = self.budget = None          # a counted position's step count and budget (ModuleSim)
+        self.rate = 0.0                          # the step output's pulses per second
+        self.count = self.run = 0.0              # pulses since start; of the run
+        self.running = self.was_on = False
 
 
 class ModuleSim:
@@ -78,7 +87,9 @@ class ModuleSim:
             if "axis" in sim:
                 self.axes[eq_name] = Axis(sim["axis"])
             if "stepper" in sim:
-                self.axes[eq_name] = Stepper(sim["stepper"])
+                self.axes[eq_name] = stepper = Stepper(sim["stepper"])
+                if eq.step_output() is not None:
+                    stepper.steps, stepper.budget, stepper.rate = eq.position.steps, eq.position.budget, eq.step_rate()
             if "servo" in sim:
                 self.servos[eq_name] = sim["servo"]["output"]
             for name, value in sim.get("values", {}).items():
@@ -165,9 +176,24 @@ class ModuleSim:
             now = time.monotonic()
             for eq, axis in self.axes.items():
                 if isinstance(axis, Stepper):
-                    stepping = self.output(eq, axis.step) and (axis.enable is None or self.output(eq, axis.enable))
-                    if stepping:
-                        way = 1 if self.output(eq, axis.direction) else -1
+                    enabled = axis.enable is None or self.output(eq, axis.enable)
+                    way = 1 if self.output(eq, axis.direction) else -1
+                    if axis.steps is not None:              # the channel: a run, its budget, its count
+                        on = bool(self.output(eq, axis.step))
+                        if on and not axis.was_on:
+                            axis.running, axis.run = True, 0.0
+                        axis.running, axis.was_on = axis.running and on, on
+                        if axis.running:
+                            budget = self.output(eq, axis.budget) or 0.0
+                            pulses = axis.rate * dt if not budget else min(axis.rate * dt, budget - axis.run)
+                            axis.run += pulses
+                            axis.count += pulses
+                            if enabled:
+                                axis.position = min(axis.travel, max(0.0, axis.position + way * pulses * axis.speed / axis.rate))
+                            if budget and axis.run >= budget:
+                                axis.running = False
+                        self.set_input(eq, axis.steps, int(round(axis.count)) % 65536)
+                    elif self.output(eq, axis.step) and enabled:
                         axis.position = min(axis.travel, max(0.0, axis.position + way * axis.speed * dt))
                     for name, at in axis.switches.items():
                         near = axis.position >= at - 1e-6 if at > axis.travel / 2 else axis.position <= at + 1e-6

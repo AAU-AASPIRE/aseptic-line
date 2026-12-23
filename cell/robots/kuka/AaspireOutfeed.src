@@ -1,0 +1,124 @@
+&ACCESS RVO1
+&REL 1
+&PARAM DISKPATH = KRC:\R1\Program
+DEF  AaspireOutfeed ( )
+; KUKA4, the outfeed (unloading module): waits for a job from the module, runs it and answers (AaspireVars).
+; Jobs as cell/modules/python/unloading.yaml has them: 1 Home, 2 PickFromShuttle, 3 PlaceInTray.
+;FOLD INI;%{PE}
+  ;FOLD BASISTECH INI
+    GLOBAL INTERRUPT DECL 3 WHEN $STOPMESS==TRUE DO IR_STOPM ( )
+    INTERRUPT ON 3
+    BAS (#INITMOV,0 )
+  ;ENDFOLD (BASISTECH INI)
+  ;FOLD USER INI
+    ;Make your modifications here
+
+  ;ENDFOLD (USER INI)
+;ENDFOLD (INI)
+
+  AAS_READY=FALSE
+  AAS_BUSY=FALSE
+  AAS_DONE=FALSE
+  AAS_JOB_DONE=0
+  AAS_ERROR=FALSE
+  AAS_ERROR_CODE=0
+  HOME_POSE ( )
+
+  LOOP
+    ; a job starts on AAS_START's rising edge: wait for it to be off first
+    WAIT FOR NOT AAS_START
+    AAS_READY=TRUE
+    WAIT FOR AAS_START
+    AAS_READY=FALSE
+    AAS_BUSY=TRUE
+    AAS_ERROR_CODE=0
+
+    SWITCH AAS_JOB
+    CASE 1
+      HOME_POSE ( )
+    CASE 2
+      PICK_FROM_SHUTTLE ( )
+    CASE 3
+      PLACE_IN_TRAY ( )
+    DEFAULT
+      AAS_ERROR_CODE=1
+    ENDSWITCH
+
+    AAS_BUSY=FALSE
+    IF AAS_ERROR_CODE==0 THEN
+      AAS_JOB_DONE=AAS_JOB
+      AAS_DONE=TRUE
+    ELSE
+      AAS_ERROR=TRUE
+    ENDIF
+
+    ; the module drops AAS_START when it has seen the answer
+    WAIT FOR NOT AAS_START
+    AAS_DONE=FALSE
+    AAS_JOB_DONE=0
+    AAS_ERROR=FALSE
+  ENDLOOP
+END
+
+DEF HOME_POSE ( )
+;FOLD SPTP HOME Vel=30 % DEFAULT ;%{PE}
+;FOLD Parameters ;%{h}
+;Params IlfProvider=kukaroboter.basistech.inlineforms.movement.spline; Kuka.IsGlobalPoint=False; Kuka.PointName=HOME; Kuka.BlendingEnabled=False; Kuka.MoveDataPtpName=DEFAULT; Kuka.VelocityPtp=30; Kuka.VelocityFieldEnabled=True; Kuka.CurrentCDSetIndex=0; Kuka.MovementParameterFieldEnabled=True; IlfCommand=SPTP
+;ENDFOLD
+SPTP XHOME WITH $VEL_AXIS[1] = SVEL_JOINT(30.0), $TOOL = STOOL2(FHOME), $BASE = SBASE(FHOME.BASE_NO), $IPO_MODE = SIPO_MODE(FHOME.IPO_FRAME), $LOAD = SLOAD(FHOME.TOOL_NO), $ACC_AXIS[1] = SACC_JOINT(PDEFAULT), $APO = SAPO_PTP(PDEFAULT), $GEAR_JERK[1] = SGEAR_JERK(PDEFAULT), $COLLMON_TOL_PRO[1] = USE_CM_PRO_VALUES(0)
+;ENDFOLD
+END
+
+DEF PICK_FROM_SHUTTLE ( )
+  ; To teach: the approach and grasp points over the shuttle at the pick point, per product
+  ; (AAS_PRODUCT) and gripper (AAS_GRIPPER), shifted by AAS_OFFSET_X/Y/Z. The job ends with the open
+  ; gripper around the container: the module closes it (its ESP32), not this program. Until then the
+  ; job reports error 90 and moves nothing.
+  AAS_ERROR_CODE=90
+END
+
+DEF PLACE_IN_TRAY ( )
+  ; The slot first (FIND_SLOT: error 91 if there is no such nest or slot), then, to teach: up from the
+  ; shuttle, the approach and place points over slot 1 of the tray (P_TRAY_ABOVE, P_TRAY; tray base 6),
+  ; per gripper, moved to the slot by TRAY_DX and TRAY_DY. The job ends with the container in the slot:
+  ; the module opens the gripper, and Home (job 1) leaves upwards. Until then the job reports error 90.
+  IF NOT FIND_SLOT ( ) THEN
+    AAS_ERROR_CODE=91
+    RETURN
+  ENDIF
+  AAS_ERROR_CODE=90
+END
+
+DEFFCT BOOL FIND_SLOT ( )
+  ; The slot of this place from AAS_SLOT (the nest times 100 plus the slot): TRAY_NEST, TRAY_SLOT and
+  ; the shift from slot 1 in the tray base, TRAY_DX and TRAY_DY (AaspireVars' nests). AAS_SLOT 0: the
+  ; next slot this program counts itself, in the nest last given (nest 1 at first). FALSE: no such
+  ; nest or slot. KRL evaluates every operand of a condition, so the nest is checked before it indexes.
+  DECL INT N, COLS
+  IF AAS_SLOT==0 THEN
+    IF TRAY_NEST==0 THEN
+      TRAY_NEST=1
+    ENDIF
+    TRAY_COUNTED=TRAY_COUNTED+1
+    IF TRAY_COUNTED>AAS_NEST_SLOTS[TRAY_NEST] THEN
+      TRAY_COUNTED=1
+    ENDIF
+    TRAY_SLOT=TRAY_COUNTED
+  ELSE
+    TRAY_NEST=AAS_SLOT/100
+    TRAY_SLOT=AAS_SLOT-TRAY_NEST*100
+    TRAY_COUNTED=TRAY_SLOT
+  ENDIF
+  IF (TRAY_NEST<1) OR (TRAY_NEST>4) THEN
+    TRAY_NEST=0
+    RETURN FALSE
+  ENDIF
+  IF (TRAY_SLOT<1) OR (TRAY_SLOT>AAS_NEST_SLOTS[TRAY_NEST]) THEN
+    RETURN FALSE
+  ENDIF
+  COLS=AAS_NEST_COLS[TRAY_NEST]
+  N=TRAY_SLOT-1
+  TRAY_DX=(N-(N/COLS)*COLS)*AAS_NEST_PITCH_X[TRAY_NEST]
+  TRAY_DY=(N/COLS)*AAS_NEST_PITCH_Y[TRAY_NEST]
+  RETURN TRUE
+ENDFCT
