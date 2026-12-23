@@ -756,7 +756,7 @@ def document() -> str:
         "What the submodels are and how they link is in [aas-models.md](aas-models.md).",
         "",
         "This file is written by `python cell/examples/describe.py`. The modules' and their components'",
-        "AASs are built by `modreg` from the module specs (`cell/modules`, `cell/modules/planned`), the",
+        "AASs are built by `modreg` from the module specs (`cell/modules`), the",
         "table's and the shuttles' from what the planar controller says; the products and the processes are",
         "written out in Python (`cell/examples/products`, `cell/examples/processes`).",
         "`python cell/examples/example_line.py --out <folder> --publish <server>` builds them all and puts",

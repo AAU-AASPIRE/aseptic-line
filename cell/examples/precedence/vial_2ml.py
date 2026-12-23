@@ -420,7 +420,7 @@ def vial_2ml_sequence() -> m.Submodel:
                             ]),
                         ]),
 
-                        # Inspection: after Capping; declares the two cameras' results.
+                        # Inspection: after Capping; declares its verdict and the image's number.
                         m.SubmodelElementCollection("Step_0003", semantic_id=sem("Step"), value=[
                             text("NodeId", "Inspection"), text("Kind", "step"), text("Name", "Inspection"), order(3),
                             m.ReferenceElement("ProcessReference", process("Inspection"), semantic_id=sem("ProcessReference")),
@@ -428,12 +428,12 @@ def vial_2ml_sequence() -> m.Submodel:
                                                   value=[before("Step_0002")]),
                             m.SubmodelElementCollection("Outputs", semantic_id=sem("Outputs"), value=[
                                 m.SubmodelElementCollection("Output_0000", semantic_id=sem("Output"), value=[
-                                    text("OutputId", "TopPassed"), text("Name", "Top camera passed"),
+                                    text("OutputId", "Passed"), text("Name", "The vial passed"),
                                     text("DataType", "boolean"), text("Unit", ""),
                                 ]),
                                 m.SubmodelElementCollection("Output_0001", semantic_id=sem("Output"), value=[
-                                    text("OutputId", "SidePassed"), text("Name", "Side camera passed"),
-                                    text("DataType", "boolean"), text("Unit", ""),
+                                    text("OutputId", "ImageNo"), text("Name", "The number of its image"),
+                                    text("DataType", "number"), text("Unit", ""),
                                 ]),
                             ]),
                         ]),

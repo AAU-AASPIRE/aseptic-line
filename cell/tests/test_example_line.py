@@ -243,7 +243,7 @@ def test_every_component_has_an_aas_of_its_own_and_the_line_names_its_modules(li
     components = example_line.components()
     assert list(components) == [
         "FillingLinearAxis", "FillingPump", "FillingScale", "StopperingLinearAxis",
-        "StopperingArm", "CappingLinearAxis", "CappingCrimper", "InspectionTopCamera", "InspectionSideCamera"]
+        "StopperingArm", "CappingLinearAxis", "CappingCrimper", "InspectionSideCamera"]
     blueprint = Blueprint(ARSO)
     kinds = {}
     for name, env in components.items():

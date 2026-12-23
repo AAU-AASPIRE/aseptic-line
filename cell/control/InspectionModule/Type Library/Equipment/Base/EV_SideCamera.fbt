@@ -1,0 +1,84 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="EV_SideCamera" Comment="Names the equipment's two channels, and unpacks its state channel into named values (its inputs and who holds it) for a skill. Technical: Names SideCamera's channels; typed view of its state channel (inputs and holder)">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="inspection" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="INIT" Type="EInit" Comment="Name the equipment's channels">
+        <With Var="Module" />
+      </Event>
+      <Event Name="REQ" Type="Event" Comment="The equipment's state arrived">
+        <With Var="I_Ready" />
+        <With Var="I_Done" />
+        <With Var="I_Passed" />
+        <With Var="I_Forced" />
+        <With Var="I_Armed" />
+        <With Var="I_ImageNo" />
+        <With Var="I_FailingEvery" />
+        <With Var="I_Holder" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="INITO" Type="EInit" Comment="IdState and IdCmd are set">
+        <With Var="IdState" />
+        <With Var="IdCmd" />
+      </Event>
+      <Event Name="CNF" Type="Event" Comment="The values below are updated">
+        <With Var="Ready" />
+        <With Var="Done" />
+        <With Var="Passed" />
+        <With Var="Forced" />
+        <With Var="Armed" />
+        <With Var="ImageNo" />
+        <With Var="FailingEvery" />
+        <With Var="Holder" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Module" Type="WSTRING" Comment="The module's name; its local channels are named after it (loc[&lt;Module&gt;/...])" />
+      <VarDeclaration Name="I_Ready" Type="BOOL" Comment="Ready as read or received" />
+      <VarDeclaration Name="I_Done" Type="BOOL" Comment="Done as read or received" />
+      <VarDeclaration Name="I_Passed" Type="BOOL" Comment="Passed as read or received" />
+      <VarDeclaration Name="I_Forced" Type="BOOL" Comment="Forced as read or received" />
+      <VarDeclaration Name="I_Armed" Type="BOOL" Comment="Armed as read or received" />
+      <VarDeclaration Name="I_ImageNo" Type="LREAL" Comment="ImageNo as read or received" />
+      <VarDeclaration Name="I_FailingEvery" Type="LREAL" Comment="FailingEvery as read or received" />
+      <VarDeclaration Name="I_Holder" Type="WSTRING" Comment="Holder as read or received" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="Ready" Type="BOOL" Comment="SideCamera: Ready, an input" />
+      <VarDeclaration Name="Done" Type="BOOL" Comment="SideCamera: Done, an input" />
+      <VarDeclaration Name="Passed" Type="BOOL" Comment="SideCamera: Passed, an input" />
+      <VarDeclaration Name="Forced" Type="BOOL" Comment="SideCamera: Forced, an input" />
+      <VarDeclaration Name="Armed" Type="BOOL" Comment="SideCamera: Armed, an input" />
+      <VarDeclaration Name="ImageNo" Type="LREAL" Comment="SideCamera: ImageNo, an input" />
+      <VarDeclaration Name="FailingEvery" Type="LREAL" Comment="SideCamera: FailingEvery, an input" />
+      <VarDeclaration Name="Holder" Type="WSTRING" Comment="Who holds the equipment (empty: free)" />
+      <VarDeclaration Name="IdState" Type="WSTRING" Comment="Local channel of the equipment's state" />
+      <VarDeclaration Name="IdCmd" Type="WSTRING" Comment="Local channel of the equipment's commands" />
+    </OutputVars>
+  </InterfaceList>
+  <SimpleFB>
+    <ECState Name="INIT">
+      <ECAction Algorithm="INIT" Output="INITO" />
+    </ECState>
+    <ECState Name="REQ">
+      <ECAction Algorithm="REQ" Output="CNF" />
+    </ECState>
+    <Algorithm Name="INIT">
+      <ST>IdState := CONCAT(CONCAT("loc[", Module), "/SideCamera/state]");
+IdCmd := CONCAT(CONCAT("loc[", Module), "/SideCamera/cmd]");</ST>
+    </Algorithm>
+    <Algorithm Name="REQ">
+      <ST>Ready := I_Ready;
+Done := I_Done;
+Passed := I_Passed;
+Forced := I_Forced;
+Armed := I_Armed;
+ImageNo := I_ImageNo;
+FailingEvery := I_FailingEvery;
+Holder := I_Holder;</ST>
+    </Algorithm>
+  </SimpleFB>
+</FBType>

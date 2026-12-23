@@ -159,10 +159,12 @@ def test_skill_primitive_with_parameters(filler):
     assert ua.call(f"{skill}/Start", a, 80.0) == [False, E["OutOfRange"]]
     run = ua.start(f"{skill}/Start", a, 20.0)
     ua.expect(f"{skill}/State", S["Running"], timeout=1)
-    # Start answers when its run has ended; one Start at a time: a second while it runs is refused by the server.
-    with pytest.raises(Exception, match="BadInvalidState"):
-        ua.call(f"{skill}/Start", a, 30.0)
-    assert run.result(timeout=5) == [True, 0]
+    # Start answers when its run has ended; a second one meanwhile waits for that, then starts a run of its own
+    # (forte-runtime's patch 0011): already at the target, it succeeds without driving.
+    second = ua.start(f"{skill}/Start", a, 20.0)
+    time.sleep(0.2)
+    assert not run.done() and not second.done()
+    assert run.result(timeout=5) == [True, 0] and second.result(timeout=5) == [True, 0]
     assert ua.value(f"{skill}/State") == S["Succeeded"]
     ua.expect(f"{skill}/Parameters/Distance", 20.0)
     assert 20.0 <= sim.position("NeedleAxis") * 50 <= 20.8                 # 10 ms poll, 10 ms simulator step
@@ -279,21 +281,20 @@ def test_stoppering_module_homes_and_stoppers(request, tmp_path):
         assert ua.call("Occupation/Occupy", a) == [True, 0]
         assert ua.call("Module/Reset", a) == [True, 0]
         ua.expect("Module/State", M["Idle"], timeout=15)
-        # Resetting: the piston in first, then the head up to its limit switch.
-        assert [n for n, v in outputs(sim, "Piston.Retract", "LinearAxis.Enable") if v] == ["Piston.Retract", "LinearAxis.Enable"]
+        # Resetting: the head up to its limit switch, then the arm back.
+        assert [n for n, v in outputs(sim, "Arm.Angle", "LinearAxis.Enable") if v is not None and v is not False] == ["LinearAxis.Enable", "Arm.Angle"]
         assert ua.value("Equipment/LinearAxis/Homed") is True and sim.position("LinearAxis") == 0.0
         assert ua.call("Module/Start", a) == [True, 0]
         ua.expect("Module/State", M["Execute"])
         sim.trace.clear()
         assert ua.call("Skills/Stoppering/Start", a) == [True, 0]
         assert ua.value("Skills/Stoppering/State") == S["Succeeded"]
-        # Head down, piston out and back in, head up.
-        order = [n for n, v in outputs(sim, "Piston.Extend", "Piston.Retract", "LinearAxis.Step") if v]
-        assert order == ["LinearAxis.Step", "Piston.Extend", "Piston.Retract", "LinearAxis.Step"]
-        assert outputs(sim, "LinearAxis.Down") == [("LinearAxis.Down", True), ("LinearAxis.Down", False)]   # down once
+        # The arm out for a stopper and back, head down to approach and on to insert, head up.
+        order = [n for n, v in outputs(sim, "Arm.Angle", "LinearAxis.Step") if v is not None]
+        assert order[:2] == ["Arm.Angle", "Arm.Angle"] and set(order[2:]) == {"LinearAxis.Step"}
+        down = outputs(sim, "LinearAxis.Down")
+        assert down[0] == ("LinearAxis.Down", True) and down[-1] == ("LinearAxis.Down", False)
         assert ua.value("Equipment/LinearAxis/ActualPosition") == 0.0
-        assert sim.position("Piston") == pytest.approx(0.0, abs=0.05)     # in for as long as out, to a few ms
-        assert sim.shoot_through == 0
 
 
 def test_capping_module_homes_and_crimps(request, tmp_path):
@@ -308,3 +309,31 @@ def test_capping_module_homes_and_crimps(request, tmp_path):
         closed, opened = [t for t, n, _ in sim.trace if n == "Crimper.Close"]
         assert opened - closed == pytest.approx(1.5, abs=0.3)
         assert ua.value("Equipment/LinearAxis/ActualPosition") == 0.0
+
+
+def test_inspection_module_judges_vials_and_rejects_them_on_demand(request, tmp_path):
+    """The camera's points over Modbus: the verdict, the image's number, and FailNext and FailEvery."""
+    with running(request, tmp_path, "inspection") as (sim, ua):
+        a = str(uuid.uuid4())
+        ready(sim, ua, a)
+
+        def run(skill, *args):
+            answer = ua.call(f"Skills/{skill}/Start", a, *args)               # answered when its run has ended, with its results
+            assert answer[:2] == [True, 0] and ua.value(f"Skills/{skill}/State") == S["Succeeded"]
+            return answer[2:]
+
+        def inspect():
+            passed, image, forced = run("Inspection")
+            assert [ua.value(f"Skills/Inspection/Results/{r}") for r in ("Passed", "ImageNo", "Forced")] == [passed, image, forced]
+            return passed, forced, image
+
+        assert inspect() == (True, False, 1.0)
+        run("FailNext")
+        assert ua.value("Equipment/SideCamera/Armed") is True
+        assert [inspect(), inspect()] == [(False, True, 2.0), (True, False, 3.0)]      # that one only
+        run("FailEvery", 2.0)
+        assert [inspect()[1] for _ in range(4)] == [False, True, False, True]
+        assert ua.call("Skills/FailEvery/Start", a, 101.0) == [False, E["OutOfRange"]]
+        run("FailEvery", 0.0)
+        assert [inspect()[1] for _ in range(2)] == [False, False]
+        assert ua.value("Equipment/SideCamera/ImageNo") == 9.0
