@@ -36,7 +36,7 @@ from modgen import load                                 # noqa: E402
 from aas_model.constants import BASE_URL                                  # noqa: E402
 from aas_pydantic.submodel_templates.hierarchical_structures import ArcheType      # noqa: E402
 from modgen.spec import Location, Point                  # noqa: E402
-from modreg import model, planar, profile as profiles   # noqa: E402
+from modreg import cad, model, planar, profile as profiles   # noqa: E402
 from modreg.frames import place, relative               # noqa: E402
 from aas_model.submodel_templates.coordinates import Coordinates                 # noqa: E402
 from aas_model.submodel_templates.variables import MeasurementsGroup, Variables   # noqa: E402
@@ -302,7 +302,7 @@ def main(argv=None) -> int:
         server = AasServer(args.publish)
         names = {id(env): name for name, env in everything.items()}
         for env in mapped_last(list(everything.values())):
-            name, done = names[id(env)], server.publish(env)
+            name, done = names[id(env)], server.publish(*cad.dress(env))        # with its picture and 3D models
             print(f"{name}: {sum(d.startswith('POST') for d in done)} created, {sum(d.startswith('PUT') for d in done)} replaced")
     return 0
 
