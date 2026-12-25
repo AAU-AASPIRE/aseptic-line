@@ -1,9 +1,9 @@
 &ACCESS RVO1
 &REL 1
 &PARAM DISKPATH = KRC:\R1\Program
-DEF  AaspireScrap ( )
-; KUKA5, the scrap robot (scrapping module): waits for a job from the module, runs it and answers (AaspireVars).
-; Jobs as cell/modules/python/scrapping.yaml has them: 1 Home, 2 PickReject, 3 CarryToBin.
+DEF  AaspireReject ( )
+; KUKA5, the reject robot (rejecting module): waits for a job from the module, runs it and answers (AaspireVars).
+; Jobs as cell/modules/python/rejecting.yaml has them: 1 Home, 2 PickReject, 3 CarryToBin.
 ;FOLD INI;%{PE}
   ;FOLD BASISTECH INI
     GLOBAL INTERRUPT DECL 3 WHEN $STOPMESS==TRUE DO IR_STOPM ( )
@@ -78,7 +78,7 @@ DEF PICK_REJECT ( )
 END
 
 DEF CARRY_TO_BIN ( )
-  ; To teach: up from the shuttle and over the scrap bin. The job ends with the container over the
+  ; To teach: up from the shuttle and over the reject bin. The job ends with the container over the
   ; bin: the module opens the gripper to drop it. Until then the job reports error 90.
   AAS_ERROR_CODE=90
 END
