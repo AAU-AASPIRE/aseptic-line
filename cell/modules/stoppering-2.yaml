@@ -1,11 +1,11 @@
 # The second stoppering module (11 Dec 2026; until then this Pi was the second filling module's,
-# filling-2.yaml): the same station as stoppering.yaml, built the same way, so a copy of its spec with a
+# filling-2.yaml): the same module as stoppering.yaml, built the same way, so a copy of its spec with a
 # name, an OPC UA root, a simulator port and a Pi of its own. It keeps the package `stoppering`: its
 # blocks are the first module's, already in FORTE, so it needs no build of its own. Its positions and
 # its servo's range are the first module's until measured.
 # Since 22 Dec 2026 (the user): load, move, insert, home. The servo arm loads the stopper from the magazine
 # (LoadStopper), the head moves down to the approach position (MoveAxis) and on to the press position,
-# pressing the stopper in (InsertStopper: a move that presses); no piston (the station has none in use).
+# pressing the stopper in (InsertStopper: a move that presses); no piston (the module has none in use).
 # Regenerate: python -m modgen
 module: Stoppering2
 project: Stoppering2Module
@@ -117,7 +117,7 @@ composites:
   Stoppering:
     description: Load a stopper from the magazine, head down to the approach position, insert the stopper, head up again
     # As the user put it (22 Dec 2026): load, move, insert, home. The approach (40 mm) and press (50 mm, where the
-    # program of 19 Nov brought the head down) positions are placeholders until the station is measured: constants
+    # program of 19 Nov brought the head down) positions are placeholders until the module is measured: constants
     # of the steps, changed by reconfiguration.
     execute:
       - LoadStopper
@@ -142,8 +142,8 @@ procedures:
 points:
   Press: {meaning: ProcessingPoint, location: {x: 300.0, y: 120.0, z: 50.0}, description: The head on the stopper at the press position (50 mm down)}
 
-# What the module offers (see filling.yaml): illustrative values, as the vial stoppering station of
-# the process planner's pharma example, until the station is measured.
+# What the module offers (see filling.yaml): illustrative values, as the vial stoppering module of
+# the process planner's pharma example, until the module is measured.
 capabilities:
   Stoppering:
     description: Place a rubber stopper on a filled container (vial, syringe, cartridge) and press it in

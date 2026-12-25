@@ -79,7 +79,7 @@ BOTTOM_UP = Composite(**{
                 "Home", "Weigh"],
     "stop": ["Home"],
     "results": {"Weight": "Weigh.Weight"}})
-# The syringe's plunger stopper goes in deeper than a vial's stopper (a placeholder, as the station's 40.0).
+# The syringe's plunger stopper goes in deeper than a vial's stopper (a placeholder, as the module's 40.0).
 STOPPER_DEPTH = 52.0
 
 

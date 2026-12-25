@@ -1,4 +1,4 @@
-# Stoppering module. It began as a port of the ESP32-S3 station (StopperingModule.cpp: a piston on a
+# Stoppering module. It began as a port of the ESP32-S3 module (StopperingModule.cpp: a piston on a
 # DC motor, a servo arm and a plunger); since 8 Oct 2026 it is built like the other modules of the
 # line: a linear axis that brings the head down onto the vial (a stepper motor with a limit switch,
 # moved to a position) and, until 22 Dec, a small linear actuator that pressed the stopper in. Since 19 Nov a servo arm
@@ -7,7 +7,7 @@
 # without the piston (a filling project has none). Taken over here on 10 Dec, with the piston still pressing.
 # Since 22 Dec 2026 (the user): load, move, insert, home. The servo arm loads the stopper from the magazine
 # (LoadStopper), the head moves down to the approach position (MoveAxis) and on to the press position,
-# pressing the stopper in (InsertStopper: a move that presses); no piston (the station has none in use).
+# pressing the stopper in (InsertStopper: a move that presses); no piston (the module has none in use).
 # Regenerate: python -m modgen
 module: Stoppering
 project: StopperingModule
@@ -119,7 +119,7 @@ composites:
   Stoppering:
     description: Load a stopper from the magazine, head down to the approach position, insert the stopper, head up again
     # As the user put it (22 Dec 2026): load, move, insert, home. The approach (40 mm) and press (50 mm, where the
-    # program of 19 Nov brought the head down) positions are placeholders until the station is measured: constants
+    # program of 19 Nov brought the head down) positions are placeholders until the module is measured: constants
     # of the steps, changed by reconfiguration.
     execute:
       - LoadStopper
@@ -144,8 +144,8 @@ procedures:
 points:
   Press: {meaning: ProcessingPoint, location: {x: 300.0, y: 120.0, z: 50.0}, description: The head on the stopper at the press position (50 mm down)}
 
-# What the module offers (see filling.yaml): illustrative values, as the vial stoppering station of
-# the process planner's pharma example, until the station is measured.
+# What the module offers (see filling.yaml): illustrative values, as the vial stoppering module of
+# the process planner's pharma example, until the module is measured.
 capabilities:
   Stoppering:
     description: Place a rubber stopper on a filled container (vial, syringe, cartridge) and press it in

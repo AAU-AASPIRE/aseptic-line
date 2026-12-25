@@ -254,7 +254,7 @@ def test_timeout_fails_the_skill_and_abort_switches_everything_off(filler):
 
 
 # --------------------------------------------------------------------------------------------
-# The modules ported from the ESP32 stations
+# The modules ported from the ESP32
 # --------------------------------------------------------------------------------------------
 
 def test_filling_module_dispenses_and_weighs(request, tmp_path):

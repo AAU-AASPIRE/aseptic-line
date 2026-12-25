@@ -1,6 +1,6 @@
 """Q4 of docs/cirp-evaluation.md: are the skills right for the product? The method's check on every
 single mutant of three skills (Q4a), and its matching and planning on products and module variants
-(Q4b), both against the process model of the filling station (cell/eval/process_model.py), which
+(Q4b), both against the process model of the filling module (cell/eval/process_model.py), which
 knows none of the AAS's capability conditions.
 
     python cell/eval/q4.py            # writes cell/eval/results/q4-<when>.jsonl
@@ -13,7 +13,7 @@ geometry (inner diameter, inner bottom and rim above the face it stands on in th
 filled from the bottom, the least immersion of the needle (2 mm above the liquid, as O5 says the
 product needs). A skill is checked in time from that state, against the requirement (BottomUpFilling
 keeps the needle no more than 2 mm above the liquid), and the module's nest is where its spec says (70
-mm down the stroke, 75 on the raised station). The oracle is unchanged and knows none of it.
+mm down the stroke, 75 on the raised module). The oracle is unchanged and knows none of it.
 """
 from __future__ import annotations
 

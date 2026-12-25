@@ -279,17 +279,17 @@ def test_every_component_has_an_aas_of_its_own_and_the_line_names_its_modules(li
 
 
 
-def test_the_line_on_the_labs_table_fits_and_its_stations_are_on_its_flyways():
+def test_the_line_on_the_labs_table_fits_and_its_docks_are_on_its_flyways():
     """On the lab's 3 x 4 table (720 x 960 mm) every process still fits, and a shuttle (120 mm) at
-    each station is on the table."""
+    each dock is on the table."""
     resources, products = example_line.build(kind="lab")
     assert len(example_line.processes(resources, products)) == len(example_line.PROCESSES)
     envs = [example_line.table("lab"), example_line.line(resources, "lab"), *resources.values()]
-    stations = example_line.stations(envs)
-    assert stations["Stoppering"] == (60.0, 600.0, 0.0)        # west of flyway 2
-    assert stations["Capping"] == (360.0, 840.0, 0.0)          # north of flyway 1
-    assert stations["Infeed"] == (60.0, 60.0, 0.0)             # by KUKA1, bottom left
-    for name, (x, y, _) in stations.items():
+    docks = example_line.docks(envs)
+    assert docks["Stoppering"] == (60.0, 600.0, 0.0)        # west of flyway 2
+    assert docks["Capping"] == (360.0, 840.0, 0.0)          # north of flyway 1
+    assert docks["Infeed"] == (60.0, 60.0, 0.0)             # by KUKA1, bottom left
+    for name, (x, y, _) in docks.items():
         assert 60 <= x <= 720 - 60 and 60 <= y <= 960 - 60, name
 
 

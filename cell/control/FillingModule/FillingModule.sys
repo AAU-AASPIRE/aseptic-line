@@ -31,7 +31,7 @@
         <Parameter Name="Step_Address" Value="'modbus[127.0.0.1:1502:1:0::h0]'" />
         <Attribute Name="GroupName" Type="STRING" Value="EquipmentIO" />
       </FB>
-      <FB Name="Pump" Type="filling::EQ_Pump" x="4500" y="393.33" Comment="Equipment Pump: Filling pump; none is wired yet, so it has no outputs and dispensing is a time at the station's flow rate. The only block that touches its pins (no pins). Skills send it what to switch on loc[Filling/Pump/cmd]; it reports its inputs on loc[Filling/Pump/state] and at /Objects/Filling/Equipment/Pump.">
+      <FB Name="Pump" Type="filling::EQ_Pump" x="4500" y="393.33" Comment="Equipment Pump: Filling pump; none is wired yet, so it has no outputs and dispensing is a time at the module's flow rate. The only block that touches its pins (no pins). Skills send it what to switch on loc[Filling/Pump/cmd]; it reports its inputs on loc[Filling/Pump/state] and at /Objects/Filling/Equipment/Pump.">
         <Parameter Name="Module" Value="&quot;Filling&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
@@ -64,7 +64,7 @@
         <Parameter Name="ReleaseAfter" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="SkillPrimitives" />
       </FB>
-      <FB Name="Dispensing" Type="filling::SK_Dispensing" x="1200" y="4093" Comment="Skill Dispensing, offered on its own: Dispense a volume at the station's flow rate (open loop, by time, until a pump is wired), using Pump. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Filling/Skills/Dispensing; State, ErrorID, Parameters and Results are there too.">
+      <FB Name="Dispensing" Type="filling::SK_Dispensing" x="1200" y="4093" Comment="Skill Dispensing, offered on its own: Dispense a volume at the module's flow rate (open loop, by time, until a pump is wired), using Pump. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Filling/Skills/Dispensing; State, ErrorID, Parameters and Results are there too.">
         <Parameter Name="Module" Value="&quot;Filling&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
         <Parameter Name="UaPath" Value="&quot;/Skills/Dispensing&quot;" />
@@ -792,7 +792,7 @@
         <Parameter Name="Step_Address" Value="'pwm[0:2:500000:/hostsys/class/pwm]'" />
         <Attribute Name="GroupName" Type="STRING" Value="EquipmentIO" />
       </FB>
-      <FB Name="Pump" Type="filling::EQ_Pump" x="4455" y="293.33" Comment="Equipment Pump: Filling pump; none is wired yet, so it has no outputs and dispensing is a time at the station's flow rate. The only block that touches its pins (no pins). Skills send it what to switch on loc[Filling/Pump/cmd]; it reports its inputs on loc[Filling/Pump/state] and at /Objects/Filling/Equipment/Pump.">
+      <FB Name="Pump" Type="filling::EQ_Pump" x="4455" y="293.33" Comment="Equipment Pump: Filling pump; none is wired yet, so it has no outputs and dispensing is a time at the module's flow rate. The only block that touches its pins (no pins). Skills send it what to switch on loc[Filling/Pump/cmd]; it reports its inputs on loc[Filling/Pump/state] and at /Objects/Filling/Equipment/Pump.">
         <Parameter Name="Module" Value="&quot;Filling&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
         <Parameter Name="UaEnable" Value="TRUE" />
@@ -825,7 +825,7 @@
         <Parameter Name="ReleaseAfter" Value="TRUE" />
         <Attribute Name="GroupName" Type="STRING" Value="SkillPrimitives" />
       </FB>
-      <FB Name="Dispensing" Type="filling::SK_Dispensing" x="1200" y="4093" Comment="Skill Dispensing, offered on its own: Dispense a volume at the station's flow rate (open loop, by time, until a pump is wired), using Pump. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Filling/Skills/Dispensing; State, ErrorID, Parameters and Results are there too.">
+      <FB Name="Dispensing" Type="filling::SK_Dispensing" x="1200" y="4093" Comment="Skill Dispensing, offered on its own: Dispense a volume at the module's flow rate (open loop, by time, until a pump is wired), using Pump. A client calls Start (with the parameters), Stop, Abort or Reset at /Objects/Filling/Skills/Dispensing; State, ErrorID, Parameters and Results are there too.">
         <Parameter Name="Module" Value="&quot;Filling&quot;" />
         <Parameter Name="UaRoot" Value="&quot;/Objects/Filling&quot;" />
         <Parameter Name="UaPath" Value="&quot;/Skills/Dispensing&quot;" />

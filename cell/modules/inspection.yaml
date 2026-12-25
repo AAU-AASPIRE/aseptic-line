@@ -1,5 +1,5 @@
 # Inspection module: one FPV camera on USB looks at the vial from the side (the user, 23 Dec 2026). Built
-# like the other stations: a Raspberry Pi 4 with Ubuntu Server, FORTE in Docker running the program made
+# like the other modules: a Raspberry Pi 4 with Ubuntu Server, FORTE in Docker running the program made
 # from this spec, a manifest and the module service. The camera has no pins: the camera service (modpy's
 # camera, deploy/camera) runs beside FORTE, owns the camera, and serves the points
 # below over Modbus on the Pi itself. OPC UA carries the command and the verdict; the image goes from the

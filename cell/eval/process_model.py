@@ -1,4 +1,4 @@
-"""The oracle of Q4 (docs/cirp-evaluation.md): a process model of the filling station that runs a skill's
+"""The oracle of Q4 (docs/cirp-evaluation.md): a process model of the filling module that runs a skill's
 flow and says whether the product comes out right, from the containers and the physics alone.
 
 It knows nothing of the AAS's capability conditions (no fill position, no rest state, no pre- or
@@ -58,7 +58,7 @@ CONTAINERS = {
 
 @dataclass(frozen=True)
 class Hardware:
-    """What the station can do, the ranges of its hardware; ``lowered``: the station raised by so
+    """What the module can do, the ranges of its hardware; ``lowered``: the module raised by so
     many mm, every container that much further down the stroke."""
     travel: tuple[float, float] = (0.0, 60.0)
     speed: float = 12.5                        # mm/s
@@ -129,7 +129,7 @@ def value(step: Step, name: str, given: dict, default: float | None = None):
 
 
 def run(flow: Composite, product: Product, hw: Hardware = Hardware(), given: dict | None = None) -> Outcome:
-    """``flow``'s Execute run on ``product`` by the station ``hw``, its parameters ``given`` (else their
+    """``flow``'s Execute run on ``product`` by the module ``hw``, its parameters ``given`` (else their
     defaults)."""
     given = {n: p.default for n, p in flow.parameters.items() if p.default is not None} | (given or {})
     container = CONTAINERS[product.container].lowered(hw.lowered)

@@ -69,7 +69,7 @@ LINE = "FillingLine"
 BEFORE, AFTER = ["LoadingModule"], ["UnloadingModule"]
 # Where each module stands relative to the planar table's base (ARSO 0.13), the root of the line's
 # coordinates: the table's corner, the frame its shuttles move in (4 x 3 flyways, 960 x 720 mm). Each
-# module has its front at the table's edge, facing in, so that its point is a station of the planar
+# module has its front at the table's edge, facing in, so that its point is a dock of the planar
 # controller's simulated table (planar-controller/tests/line_scenario.py). The layouts give the middle of
 # the module's front and how far it is turned from facing north (RZ); its base is its back right corner,
 # X towards the table (module_base), and its points are translations from it, as its spec gives them.
@@ -129,12 +129,12 @@ LAB_POINTS = {"Infeed": Point(meaning="PlacePoint", location=Location(x=60.0, y=
 # default, which the tests and the line scenario use) or the lab's; (columns, rows, module places, points).
 TABLES = {"sim": (4, 3, LAYOUT, POINTS), "lab": (3, 4, LAB_LAYOUT, LAB_POINTS)}
 
-# The stations a shuttle stops at on its way through the line, in order, each a point of the line or
+# The docks a shuttle stops at on its way through the line, in order, each a point of the line or
 # a module's one point, where it works on the product (planar-controller/tests/line_scenario.py names
 # them so): (AAS, coordinate).
-STATIONS = {"Infeed": (LINE, "Infeed"), "Filling": ("FillingModule", "Fill"),
-            "Stoppering": ("StopperingModule", "Press"), "Capping": ("CappingModule", "Crimp"),
-            "Outfeed": (LINE, "Outfeed")}
+DOCKS = {"Infeed": (LINE, "Infeed"), "Filling": ("FillingModule", "Fill"),
+         "Stoppering": ("StopperingModule", "Press"), "Capping": ("CappingModule", "Crimp"),
+         "Outfeed": (LINE, "Outfeed")}
 
 
 @functools.lru_cache(maxsize=None)
@@ -213,12 +213,12 @@ def line(resources: dict[str, dict], kind: str = "sim") -> dict:
     return model.build(line_profile(resources, kind))
 
 
-def stations(envs: list[dict]) -> dict[str, tuple[float, float, float]]:
-    """Where a shuttle stops for each station, (x, y, rz) in the planar table's frame, from the AASs
+def docks(envs: list[dict]) -> dict[str, tuple[float, float, float]]:
+    """Where a shuttle stops at each dock, (x, y, rz) in the planar table's frame, from the AASs
     of the table, the line and its modules (``envs``): what the line scenario of the planar
     controller drives to. How the shuttle is turned there is the planner's: rz is 0."""
     found = {}
-    for name, point in STATIONS.items():
+    for name, point in DOCKS.items():
         pose = relative(envs, (TABLE, "TableBase"), point)
         x, y, _ = pose.position
         found[name] = tuple(round(v, 3) + 0.0 for v in (x, y, 0.0))        # + 0.0: no -0.0

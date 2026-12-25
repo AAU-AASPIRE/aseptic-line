@@ -67,7 +67,7 @@ def vial_2ml_on_filling_line() -> Process:
                     Resource=b.Resource(value=reference(("AssetAdministrationShell", FILLING))),
                     Skill=b.BoundSkill(value=reference(
                         ("Submodel", f"{FILLING}/submodels/Skills"), ("SubmodelElementCollection", "Filling"))),
-                    ExecutionMode=b.ExecutionMode(value="station"),
+                    ExecutionMode=b.ExecutionMode(value="module"),
                     Bindings=b.InputBindings(Binding={
                         # Filling's Volume is the vial's fill volume.
                         "Binding_0000": b.InputBinding(
@@ -92,7 +92,7 @@ def vial_2ml_on_filling_line() -> Process:
                     Resource=b.Resource(value=reference(("AssetAdministrationShell", STOPPERING))),
                     Skill=b.BoundSkill(value=reference(
                         ("Submodel", f"{STOPPERING}/submodels/Skills"), ("SubmodelElementCollection", "Stoppering"))),
-                    ExecutionMode=b.ExecutionMode(value="station"),
+                    ExecutionMode=b.ExecutionMode(value="module"),
                 ),
                 "Capping": b.ProcessStepBinding(
                     id_short="Capping",
@@ -103,7 +103,7 @@ def vial_2ml_on_filling_line() -> Process:
                     Resource=b.Resource(value=reference(("AssetAdministrationShell", CAPPING))),
                     Skill=b.BoundSkill(value=reference(
                         ("Submodel", f"{CAPPING}/submodels/Skills"), ("SubmodelElementCollection", "Capping"))),
-                    ExecutionMode=b.ExecutionMode(value="station"),
+                    ExecutionMode=b.ExecutionMode(value="module"),
                 ),
                 "Inspection": b.ProcessStepBinding(
                     id_short="Inspection",
@@ -114,7 +114,7 @@ def vial_2ml_on_filling_line() -> Process:
                     Resource=b.Resource(value=reference(("AssetAdministrationShell", INSPECTION))),
                     Skill=b.BoundSkill(value=reference(
                         ("Submodel", f"{INSPECTION}/submodels/Skills"), ("SubmodelElementCollection", "Inspection"))),
-                    ExecutionMode=b.ExecutionMode(value="station"),
+                    ExecutionMode=b.ExecutionMode(value="module"),
                 ),
             },
         ),

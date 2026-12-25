@@ -13,7 +13,7 @@ Two cases, each written to ``<folder>/<case>/<idShort>.json`` and, all of them i
 
 What is checked, and printed:
 - every reference in these AASs: found, found in ``--against`` (the line's AASs, e.g. a copy of the
-  server), or not found (the battery cell's stations are not modelled yet);
+  server), or not found (the battery cell's modules are not modelled yet);
 - every partial block: After names only siblings, no cycle, Order respects After;
 - every joint: first and second are entities of the bill of material of the AAS holding the step,
   each joint is defined once in its AAS, a joint referred to from another archetype exists;
