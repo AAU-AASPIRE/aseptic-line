@@ -95,7 +95,7 @@ const tasks = {
   // T1: Filling's dose at 2.0 mL/s instead of 1.0.
   async 'value/editor' () {
     await openSkill('Filling')
-    await click(card('Dispense'), 'the Dispense step')
+    await click(card('Dispensing'), 'the Dispensing step')
     await type(valueOf('FlowRate'), '2.0', 'FlowRate')
     await save()
   },
@@ -103,10 +103,10 @@ const tasks = {
   async 'double/editor' () {
     await openSkill('Filling')
     await newFrom('DoubleDose')
-    await click(card('Dispense'), 'the Dispense step')
+    await click(card('Dispensing'), 'the Dispensing step')
     await click(editor().getByRole('button', { name: 'Add step' }), 'Add step')
-    await choose(select('Runs the skill'), 'Dispense (FillingPump)', 'Runs the skill')
-    await click(card('Dispense_2'), 'the new step again (choosing its skill renamed it)')
+    await choose(select('Runs the skill'), 'Dispensing (FillingPump)', 'Runs the skill')
+    await click(card('Dispensing_2'), 'the new step again (choosing its skill renamed it)')
     await choose(select('Volume'), "The skill's Volume", 'Volume from')
     await click(card('Start'), 'Start (the skill itself)')
     await type(field('default'), '0.5', 'Volume default')
@@ -122,8 +122,8 @@ const tasks = {
     await click(page.locator('.v-overlay .v-list-item').filter({ hasText: 'Parallel block' }), 'Parallel block')
     await click(card('Branch 1'), 'Branch 1')
     await click(editor().getByRole('button', { name: 'Add step' }), 'Add step')
-    await choose(select('Runs the skill'), 'Dispense (FillingPump)', 'Runs the skill')
-    await click(card('Dispense_2'), 'the new step again (choosing its skill renamed it)')
+    await choose(select('Runs the skill'), 'Dispensing (FillingPump)', 'Runs the skill')
+    await click(card('Dispensing_2'), 'the new step again (choosing its skill renamed it)')
     await choose(select('Volume'), "The skill's Volume", 'Volume from')
     await type(valueOf('FlowRate'), '0.7', 'FlowRate')
     await click(card('Branch 2'), 'Branch 2')
@@ -131,7 +131,7 @@ const tasks = {
     await choose(select('Runs the skill'), 'MoveAxis (FillingLinearAxis)', 'Runs the skill')
     await click(card('MoveAxis'), 'the new step again (choosing its skill renamed it)')
     await type(valueOf('Position'), '40', 'Position')
-    await click(card('Dispense'), 'the old Dispense step')
+    await click(card('Dispensing'), 'the old Dispensing step')
     await click(editor().getByRole('button', { name: 'Remove selected' }), 'Remove selected')
     await save()
   },
@@ -139,12 +139,12 @@ const tasks = {
   async 'fifteen/editor' () {
     await openSkill('Filling')
     await newFrom('Filling15')
-    await click(card('Dispense'), 'the Dispense step')
+    await click(card('Dispensing'), 'the Dispensing step')
     await choose(select('Volume'), 'A constant', 'Volume from')
     await type(valueOf('Volume'), '7.5', 'Volume')
     await click(editor().getByRole('button', { name: 'Add step' }), 'Add step')
-    await choose(select('Runs the skill'), 'Dispense (FillingPump)', 'Runs the skill')
-    await click(card('Dispense_2'), 'the new step again (choosing its skill renamed it)')
+    await choose(select('Runs the skill'), 'Dispensing (FillingPump)', 'Runs the skill')
+    await click(card('Dispensing_2'), 'the new step again (choosing its skill renamed it)')
     await type(valueOf('Volume'), '7.5', 'Volume')
     await save()
   },

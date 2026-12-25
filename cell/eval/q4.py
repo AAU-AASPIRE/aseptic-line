@@ -60,8 +60,8 @@ SKILLS = {
 GIVEN = {"Filling": {"Volume": 1.0}, "DoubleDose": {"Dose": 0.5}, "BottomUpFilling": {"Volume": 1.0}}
 INSERTED = [("Home", {}), ("Tare", {}), ("Weigh", {}), ("MoveAxis", {"Position": 0.0}), ("MoveAxis", {"Position": 20.0}),
             ("MoveAxis", {"Position": 40.0}), ("MoveAxis", {"Position": 58.0}),
-            ("Dispense", {"Volume": 1.0, "FlowRate": 1.0})]
-EQUIPMENT = {"Home": "LinearAxis", "MoveAxis": "LinearAxis", "Dispense": "Pump", "Tare": "Scale", "Weigh": "Scale"}
+            ("Dispensing", {"Volume": 1.0, "FlowRate": 1.0})]
+EQUIPMENT = {"Home": "LinearAxis", "MoveAxis": "LinearAxis", "Dispensing": "Pump", "Tare": "Scale", "Weigh": "Scale"}
 
 # Q4b. Up to 10 mL, the largest a product here holds (a multi-dose vial of 10 mL; 11 Nov).
 VOLUMES = {"vial 2R": (0.25, 0.5, 1.0, 2.0), "vial 10R": (2.0, 5.0, 10.0), "syringe 1 mL": (0.25, 0.5, 1.0)}
@@ -290,7 +290,7 @@ def rules_check(spec: dict, skill: Composite, given: dict) -> list[str]:
             v = given.get(v) if isinstance(v, str) else v
             if (step.skill, p) in lim and v is not None and not lim[(step.skill, p)][0] <= v <= lim[(step.skill, p)][1]:
                 found.append(f"R4 {step.name}: {p} = {v} beyond its limits")
-        if step.skill == "Dispense":
+        if step.skill == "Dispensing":
             if before < 40.0:                                              # R1
                 found.append(f"R1 {step.name}: dispensing with the needle at {before} mm")
             dispensed, weighed_after = True, False
@@ -325,9 +325,9 @@ def rules_check(spec: dict, skill: Composite, given: dict) -> list[str]:
     if pos != 0.0:                                                         # R3
         found.append(f"R3: ends with the needle at {pos} mm")
     if not dispensed:                                                      # R6
-        found.append("R6: no Dispense")
+        found.append("R6: no Dispensing")
     if skill.results and not weighed_after:
-        found.append("R6: no Weigh after the last Dispense")
+        found.append("R6: no Weigh after the last Dispensing")
     return found
 
 
@@ -376,13 +376,13 @@ def variant_spec(variant: str) -> tuple[dict, Composite, Hardware]:
         bottom["results"] = {}
         hw = Hardware(scale=False)
     elif variant == "small pump":
-        spec["skills"]["Dispense"]["parameters"]["Volume"]["maximum"] = 5.0
+        spec["skills"]["Dispensing"]["parameters"]["Volume"]["maximum"] = 5.0
         disp["parameters"]["Volume"]["maximum"] = 5.0
         bottom["parameters"]["Volume"]["maximum"] = 5.0
         hw = Hardware(dose=(0.5, 5.0))
     elif variant == "raised":
-        spec["skills"]["Dispense"]["capability"]["values"]["FillPosition"]["value"] = 45.0
-        for skill in ("Dispense", "MoveAxis"):                 # the nest's face 5 mm further down the stroke
+        spec["skills"]["Dispensing"]["capability"]["values"]["FillPosition"]["value"] = 45.0
+        for skill in ("Dispensing", "MoveAxis"):                 # the nest's face 5 mm further down the stroke
             spec["skills"][skill]["capability"]["values"]["NestPosition"]["value"] = NEST_FACE + 5.0
         disp["execute"][0]["MoveAxis"]["Position"] = 45.0
         for s in bottom["execute"]:
@@ -470,7 +470,7 @@ def witness(product: Product, hw: Hardware) -> list[Composite]:
     tail = (["Home"] + (["Weigh"] if product.weight and hw.scale else []))
     if not c.from_bottom:
         depth = min(c.rim + 5.0, hw.travel[1])
-        doses = [{"Dispense": {"Volume": dose, "FlowRate": 1.0}, "as": f"Dose{i + 1}"} for i in range(k)]
+        doses = [{"Dispensing": {"Volume": dose, "FlowRate": 1.0}, "as": f"Dose{i + 1}"} for i in range(k)]
         return [Composite(execute=[{"MoveAxis": {"Position": depth}, "as": "In"}, *doses, *tail])]
     flows = []
     start = min(c.bottom - 1.0, hw.travel[1])
@@ -480,7 +480,7 @@ def witness(product: Product, hw: Hardware) -> list[Composite]:
         for i in range(k):
             content += dose
             end = max(c.rim + 1.0, min(start, c.surface(content) + 1.0))
-            execute.append({"parallel": [[{"Dispense": {"Volume": dose, "FlowRate": rate}, "as": f"Dose{i + 1}"}],
+            execute.append({"parallel": [[{"Dispensing": {"Volume": dose, "FlowRate": rate}, "as": f"Dose{i + 1}"}],
                                          [{"MoveAxis": {"Position": round(end, 2)}, "as": f"Rise{i + 1}"}]],
                             "as": f"Rising{i + 1}"})
         flows.append(Composite(execute=execute + tail))

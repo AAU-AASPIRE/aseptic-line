@@ -108,10 +108,10 @@ def program(m: int):
     return spec.model_copy(update={"composites": {**spec.composites, **extra}})
 
 
-CYCLE = [("MoveAxis", {"Position": 40.0}), ("Dispense", {"Volume": "Volume", "FlowRate": 1.0}), ("Home", {}),
+CYCLE = [("MoveAxis", {"Position": 40.0}), ("Dispensing", {"Volume": "Volume", "FlowRate": 1.0}), ("Home", {}),
          ("Weigh", {})]
 BRANCH = {"axis": [("MoveAxis", {"Position": 40.0}), ("Home", {})],
-          "pump": [("Dispense", {"Volume": "Volume", "FlowRate": 1.0})],
+          "pump": [("Dispensing", {"Volume": "Volume", "FlowRate": 1.0})],
           "scale": [("Tare", {}), ("Weigh", {})]}
 
 
@@ -143,7 +143,7 @@ def with_flow(spec, n: int, k: int):
 
 def with_parameter(spec):
     composites = dict(spec.composites)
-    composites["Filling"] = sc._with_bound(composites["Filling"].model_copy(deep=True), "Dispense", "FlowRate", 2.0)
+    composites["Filling"] = sc._with_bound(composites["Filling"].model_copy(deep=True), "Dispensing", "FlowRate", 2.0)
     return spec.model_copy(update={"composites": composites})
 
 

@@ -65,7 +65,7 @@ def double_dose() -> dict:
     skill = copy.deepcopy(DISPENSING)
     skill["description"] = "Needle down, two doses, home, weigh"
     skill["parameters"]["Volume"]["default"] = 0.5
-    skill["execute"].insert(2, {"Dispense": {"Volume": "Volume", "FlowRate": 1.0}, "as": "Dispense_2"})
+    skill["execute"].insert(2, {"Dispensing": {"Volume": "Volume", "FlowRate": 1.0}, "as": "Dispensing_2"})
     return skill
 
 

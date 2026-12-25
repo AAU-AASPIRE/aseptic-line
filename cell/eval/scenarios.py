@@ -74,7 +74,7 @@ BOTTOM_UP = Composite(**{
     "parameters": {"Volume": {"unit": "mL", "minimum": 0.5, "maximum": 10.0, "default": 1.0,
                               "description": "Fill volume"}},
     "execute": [{"MoveAxis": {"Position": 58.0}, "as": "NeedleDeep"},
-                {"parallel": [[{"Dispense": {"Volume": "Volume", "FlowRate": 0.7}}],
+                {"parallel": [[{"Dispensing": {"Volume": "Volume", "FlowRate": 0.7}}],
                               [{"MoveAxis": {"Position": 40.0}, "as": "NeedleRise"}]], "as": "Rising"},
                 "Home", "Weigh"],
     "stop": ["Home"],
@@ -91,9 +91,9 @@ def delivered(spec: Path = FILLING, target: str = "pc") -> tuple[dict, list[dict
 
 # The changes, in the AAS ----------------------------------------------------------------------------
 
-def with_value(module: dict, skill: str = "Filling", step: str = "Dispense", name: str = "FlowRate",
+def with_value(module: dict, skill: str = "Filling", step: str = "Dispensing", name: str = "FlowRate",
                value: float = 2.0) -> dict:
-    """A step's constant changed: by default Filling's step Dispense at FlowRate 2.0 instead of 1.0."""
+    """A step's constant changed: by default Filling's step Dispensing at FlowRate 2.0 instead of 1.0."""
     module = copy.deepcopy(module)
     steps = at(submodel(module, "Skills"), skill, "Start", "Steps")
     found = next(s for s in children(steps) if at(s, "NodeId")["value"] == step)
@@ -299,7 +299,7 @@ def change(bench: Bench, scenario: str, module: dict, components: list[dict]) ->
         changed = load(FILLING)
         composites = dict(changed.composites)
         dispensing = composites["Filling"].model_copy(deep=True)
-        changed = changed.model_copy(update={"composites": {**composites, "Filling": _with_bound(dispensing, "Dispense", "FlowRate", 2.0)}})
+        changed = changed.model_copy(update={"composites": {**composites, "Filling": _with_bound(dispensing, "Dispensing", "FlowRate", 2.0)}})
     else:
         changed = load(FILLING)
         changed = changed.model_copy(update={"composites": {**changed.composites, name: spec.composites[name]}})

@@ -474,15 +474,15 @@
     "exported": true
   },
   {
-    "type": "filling::SC_Dispense",
+    "type": "filling::SC_Dispensing",
     "kind": "BasicFB",
-    "file": "Skills/Contract/SC_Dispense.fbt",
+    "file": "Skills/Contract/SC_Dispensing.fbt",
     "exported": true
   },
   {
-    "type": "filling::SK_Dispense",
+    "type": "filling::SK_Dispensing",
     "kind": "CompositeFB",
-    "file": "Skills/SK_Dispense.fbt",
+    "file": "Skills/SK_Dispensing.fbt",
     "exported": true
   },
   {

@@ -99,9 +99,9 @@ def test_a_product_can_require_only_process_capabilities(vocabulary):
 
 
 def test_the_fill_volume_is_set_by_a_skill_parameter(vocabulary):
-    """A required fill volume has to reach the controller: Dispense contributes Filling, and its
+    """A required fill volume has to reach the controller: Dispensing contributes Filling, and its
     Volume means FillVolume, a property of Filling (so a skill handing Volume on offers its range)."""
-    volume = load(SPECS / "filling.yaml").skills["Dispense"].parameters["Volume"]
+    volume = load(SPECS / "filling.yaml").skills["Dispensing"].parameters["Volume"]
     assert volume.meaning == "FillVolume" and volume.unit == "mL"
-    assert (SKILLS.Dispense, LAB.contributes, LAB.Filling) in vocabulary
+    assert (SKILLS.Dispensing, LAB.contributes, LAB.Filling) in vocabulary
     assert (LAB.FillVolume, LAB.characterizes, LAB.Filling) in vocabulary

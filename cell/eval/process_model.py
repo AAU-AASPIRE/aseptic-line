@@ -78,7 +78,7 @@ class Product:
     tolerance: float = 0.05                    # mL, AbsoluteFillError
 
 
-ITEM = {"Home": "LinearAxis", "MoveAxis": "LinearAxis", "Dispense": "Pump", "Tare": "Scale", "Weigh": "Scale"}
+ITEM = {"Home": "LinearAxis", "MoveAxis": "LinearAxis", "Dispensing": "Pump", "Tare": "Scale", "Weigh": "Scale"}
 
 
 class Stop(Exception):
@@ -208,7 +208,7 @@ def primitive(step: Step, s: State, given: dict):
         if step.skill in ("Home", "MoveAxis"):
             target = 0.0 if step.skill == "Home" else value(step, "Position", given, 0.0)
             yield from move(step, s, target)
-        elif step.skill == "Dispense":
+        elif step.skill == "Dispensing":
             yield from dispense(step, s, value(step, "Volume", given, 1.0), value(step, "FlowRate", given, 1.0))
         elif step.skill == "Tare":
             yield from measure(s, s.hw.tare_s, tare=True)
