@@ -262,18 +262,18 @@ def test_filling_scale_skills(filling):
 
 
 def test_filling_the_pump_dispenses_on_its_own_and_for_the_volume(filling):
-    """Dispense is a skill like any other. No pump is wired yet: the volume is a time at the flow rate."""
+    """Dispensing is a skill like any other. No pump is wired yet: the volume is a time at the flow rate."""
     sim, ua = filling
     a = str(uuid.uuid4())
     ready(sim, ua, a)
-    assert ua.call("Skills/Dispense/Start", a, 20.0, 1.0) == [False, E["OutOfRange"]]
+    assert ua.call("Skills/Dispensing/Start", a, 20.0, 1.0) == [False, E["OutOfRange"]]
     started = time.monotonic()
-    run = ua.start("Skills/Dispense/Start", a, 3.0, 2.0)                    # 3 mL at 2 mL/s
-    ua.expect("Skills/Dispense/State", S["Running"], timeout=1)
+    run = ua.start("Skills/Dispensing/Start", a, 3.0, 2.0)                    # 3 mL at 2 mL/s
+    ua.expect("Skills/Dispensing/State", S["Running"], timeout=1)
     meanwhile = ua.start("Skills/Filling/Start", a, 1.0, *PLACE)         # its needle goes down meanwhile
     assert run.result(timeout=4) == [True, 0]
     assert 1.2 <= time.monotonic() - started <= 2.2
-    assert (ua.value("Skills/Dispense/Parameters/Volume"), ua.value("Skills/Dispense/Parameters/FlowRate")) == (3.0, 2.0)
+    assert (ua.value("Skills/Dispensing/Parameters/Volume"), ua.value("Skills/Dispensing/Parameters/FlowRate")) == (3.0, 2.0)
     assert meanwhile.result(timeout=30)[:2] == [True, 0]
     assert outputs(sim, "LinearAxis.Step") != []                             # only the needle moved meanwhile
 
@@ -287,10 +287,10 @@ def test_filling_the_volume_decides_how_long_it_dispenses(filling):
     took = {}
     for volume in (1.0, 2.5):
         run = ua.start("Skills/Filling/Start", a, volume, *PLACE)
-        ua.expect("Skills/Filling/Execute/Dispense/State", S["Running"], timeout=6)
+        ua.expect("Skills/Filling/Execute/Dispensing/State", S["Running"], timeout=6)
         started = time.monotonic()
         assert ua.value("Skills/Filling/Parameters/Volume") == volume
-        assert ua.value("Skills/Filling/Execute/Dispense/Parameters/Volume") == volume
+        assert ua.value("Skills/Filling/Execute/Dispensing/Parameters/Volume") == volume
         ua.expect("Skills/Filling/Execute/Home/State", S["Running"], timeout=6)
         took[volume] = time.monotonic() - started
         assert run.result(timeout=8)[:2] == [True, 0]
@@ -303,9 +303,9 @@ def test_filling_dispensing_runs_its_steps_in_order_and_holds_the_needle(filling
     sim, ua = filling
     a = str(uuid.uuid4())
     ready(sim, ua, a)
-    steps = {s: ua.record(f"Skills/Filling/Execute/{s}/State") for s in ["NeedleDown", "Dispense", "Home", "Weigh"]}
+    steps = {s: ua.record(f"Skills/Filling/Execute/{s}/State") for s in ["NeedleDown", "Dispensing", "Home", "Weigh"]}
     run = ua.start("Skills/Filling/Start", a, 1.0, *PLACE)
-    ua.expect("Skills/Filling/Execute/Dispense/State", S["Running"], timeout=6)
+    ua.expect("Skills/Filling/Execute/Dispensing/State", S["Running"], timeout=6)
     assert at(sim, ua, 40.0)                                                # dispensing at the filling position
     assert ua.value("Skills/Filling/Execute/NeedleDown/Parameters/Position") == 40.0
     assert ua.value("Skills/Filling/Execute/NeedleDown/State") in DONE
@@ -329,13 +329,13 @@ def test_filling_stop_of_dispensing_homes_the_needle(filling):
     ready(sim, ua, a)
     states = ua.record("Skills/Filling/State")
     run = ua.start("Skills/Filling/Start", a, 1.0, *PLACE)
-    ua.expect("Skills/Filling/Execute/Dispense/State", S["Running"], timeout=6)
+    ua.expect("Skills/Filling/Execute/Dispensing/State", S["Running"], timeout=6)
     assert ua.call("Skills/Filling/Stop", a) == [True, 0]
     assert run.result(timeout=6)[:2] == [True, E["Interrupted"]]
     ua.expect("Skills/Filling/State", S["Failed"], timeout=6)
     assert ua.value("Skills/Filling/ErrorID") == E["Interrupted"]
     assert in_order(states, S["Running"], S["Stopping"], S["Failed"]), states
-    assert ua.value("Skills/Filling/Execute/Dispense/ErrorID") == E["Interrupted"]
+    assert ua.value("Skills/Filling/Execute/Dispensing/ErrorID") == E["Interrupted"]
     assert ua.value("Skills/Filling/Stopping/Home/State") in DONE
     assert ua.value(f"{AXIS}/AtHome") is True and sim.position("LinearAxis") == 0.0
     assert ua.value("Module/State") == M["Execute"]
@@ -494,7 +494,10 @@ def test_stoppering_runs_its_steps_in_order_and_holds_its_equipment(stoppering):
     assert run.result(timeout=20) == [True, 0]
     assert ua.value("Skills/Stoppering/State") == S["Succeeded"]
     assert all(in_order(h, S["Running"], S["Succeeded"]) for h in steps.values()), steps
-    assert in_order(positions, 40.0, 50.0, 0.0), positions                   # approach, press, home
+    # Approach, press, home. The head is at 40 only until the next step moves it on, some milliseconds: a
+    # subscription may miss that value, so the approach is read from its step (which succeeded).
+    assert ua.value("Skills/Stoppering/Execute/Approach/Parameters/Position") == 40.0
+    assert in_order(positions, 50.0, 0.0) and any(0.0 < p <= 40.0 for p in positions), positions
     assert ua.value("Module/State") == M["Execute"]
     assert settled(sim) == []                                                # released: the arm, back already, without pulses
 
