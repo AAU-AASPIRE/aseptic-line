@@ -26,7 +26,7 @@ from aas_model.submodel_templates.process import bindings as b, process_informat
 from aas_pydantic import Key, ModelReference
 
 AAS_ID = f"{BASE_URL}/aas/PrefilledSyringe1mLOnFillingLine"
-ASSET_ID = f"{BASE_URL}/assets/PrefilledSyringe1mLOnFillingLine"
+ASSET_ID = AAS_ID
 PRODUCT = f"{BASE_URL}/aas/PrefilledSyringe1mL"
 LINE = f"{BASE_URL}/aas/FillingLine"
 RECIPE = plan_id(PRODUCT)                       # the product's Production Sequence
@@ -46,7 +46,7 @@ def prefilled_syringe_1ml_on_filling_line() -> Process:
         id_short="PrefilledSyringe1mLOnFillingLine", id=AAS_ID,
         description="The process of the prefilled syringe of 1 mL on the filling line: its recipe bound to the line's modules",
         display_name={"en": "Prefilled syringe 1 mL on the filling line"},
-        specific_asset_ids={"product": f"{BASE_URL}/assets/PrefilledSyringe1mL", "line": f"{BASE_URL}/aas/FillingLine"},
+        specific_asset_ids={"product": f"{BASE_URL}/aas/PrefilledSyringe1mL", "line": f"{BASE_URL}/aas/FillingLine"},
 
         # ── Process Information: what is bound, and how far ─────────────────────────────────────
         process_information=pi.ProcessInformation(

@@ -45,14 +45,14 @@ from aas_pydantic.submodel_templates.nameplate import (
 from basyx.aas import model as m
 
 AAS_ID = f"{BASE_URL}/aas/BatteryPack"
-ASSET_ID = f"{BASE_URL}/assets/BatteryPack/SN-0042"
+ASSET_ID = AAS_ID
 PROCESSES = f"{AAS_ID}/submodels/ProcessParameters"
 BILL = f"{AAS_ID}/submodels/HierarchicalStructures"
 CAPABILITIES = f"{AAS_ID}/submodels/CapabilityDescription"
 DISASSEMBLY = f"{plan_id(AAS_ID)}/Disassembly"
 ASSEMBLY = f"{plan_id(AAS_ID)}/Assembly"
 MODULES = [f"{BASE_URL}/aas/BatteryModule{n}" for n in (1, 2, 3, 4)]
-MODULE_ASSETS = [f"{BASE_URL}/assets/BatteryModule/SN-0042-{n}" for n in (1, 2, 3, 4)]
+MODULE_ASSETS = MODULES
 MEANS = f"{BASE_URL}/semantics"
 CAPABILITY = "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
 REQUIRED = "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"

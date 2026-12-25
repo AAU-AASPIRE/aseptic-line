@@ -12,7 +12,7 @@ from aas_pydantic.submodel_templates.nameplate import (
 )
 
 AAS_ID = f"{BASE_URL}/aas/Cell"
-ASSET_ID = f"{BASE_URL}/assets/Cell/Prismatic60Ah"
+ASSET_ID = AAS_ID
 
 
 def battery_cell() -> Product:

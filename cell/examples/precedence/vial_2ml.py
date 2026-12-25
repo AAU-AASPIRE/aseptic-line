@@ -34,7 +34,7 @@ from aas_pydantic.submodel_templates.nameplate import (
 )
 
 AAS_ID = f"{BASE_URL}/aas/Vial2mL"
-ASSET_ID = f"{BASE_URL}/assets/Vial2mL"
+ASSET_ID = AAS_ID
 PROCESSES = f"{AAS_ID}/submodels/ProcessParameters"
 BILL = f"{AAS_ID}/submodels/HierarchicalStructures"
 CAPABILITIES = f"{AAS_ID}/submodels/CapabilityDescription"
@@ -43,7 +43,7 @@ MEANS = f"{BASE_URL}/semantics"
 CAPABILITY = "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
 REQUIRED = "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
 ASSEMBLY = f"{plan_id(AAS_ID)}/Assembly"
-SEAL_ASSET = f"{BASE_URL}/assets/FlipOffSeal13mm"
+SEAL_ASSET = f"{BASE_URL}/aas/FlipOffSeal"
 # The Production Sequence 4.0: the submodel's semantic id, and its elements' (the planner's namespace).
 SEQUENCE = f"{BASE_URL}/SubmodelTemplate/ProductionSequence/4/0"
 SEQ = f"{BASE_URL}/ProductionSequence"

@@ -17,7 +17,7 @@ from aas_pydantic.submodel_templates.nameplate import (
 from aluminium_seal import ASSET_ID as ALUMINIUM_SEAL
 
 AAS_ID = f"{BASE_URL}/aas/FlipOffSeal"
-ASSET_ID = f"{BASE_URL}/assets/FlipOffSeal13mm"
+ASSET_ID = AAS_ID
 
 
 def flip_off_seal() -> Product:

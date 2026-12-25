@@ -29,7 +29,7 @@ from aas_pydantic.submodel_templates.nameplate import (
 )
 
 AAS_ID = f"{BASE_URL}/aas/Vial2mL"
-ASSET_ID = f"{BASE_URL}/assets/Vial2mL"
+ASSET_ID = AAS_ID
 PROCESSES = f"{AAS_ID}/submodels/ProcessParameters"
 BILL = f"{AAS_ID}/submodels/HierarchicalStructures"
 CAPABILITIES = f"{AAS_ID}/submodels/CapabilityDescription"

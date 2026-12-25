@@ -42,7 +42,7 @@ SEQ = f"{BASE_URL}/ProductionSequence"
 def ids(n: int) -> dict[str, str]:
     """The ids of module ``n``: its AAS, asset and submodels."""
     aas = f"{BASE_URL}/aas/BatteryModule{n}"
-    return {"aas": aas, "asset": f"{BASE_URL}/assets/BatteryModule/SN-0042-{n}",
+    return {"aas": aas, "asset": aas,
             "processes": f"{aas}/submodels/ProcessParameters", "bill": f"{aas}/submodels/HierarchicalStructures",
             "capabilities": f"{aas}/submodels/CapabilityDescription", "disassembly": f"{plan_id(aas)}/Disassembly"}
 

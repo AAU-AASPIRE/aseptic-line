@@ -31,7 +31,7 @@ from aas_pydantic.submodel_templates.nameplate import (
 )
 
 AAS_ID = f"{BASE_URL}/aas/PrefilledSyringe1mL"
-ASSET_ID = f"{BASE_URL}/assets/PrefilledSyringe1mL"
+ASSET_ID = AAS_ID
 PROCESSES = f"{AAS_ID}/submodels/ProcessParameters"
 BILL = f"{AAS_ID}/submodels/HierarchicalStructures"
 CAPABILITIES = f"{AAS_ID}/submodels/CapabilityDescription"
