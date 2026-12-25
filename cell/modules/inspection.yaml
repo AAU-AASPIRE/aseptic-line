@@ -11,6 +11,7 @@ project: InspectionModule
 package: inspection
 opcua_root: /Objects/Inspection
 modbus: {host: 127.0.0.1, port: 1509, unit: 1, poll_ms: 10}   # the camera service, or cell/sim/module_sim.py
+aas: {derived_from: InspectionModule}   # its AAS: of aas-model's Type AAS InspectionModule (asset type its class)
 
 targets:
   pc: {host: localhost, io: modbus, images: "http://localhost:8333/inspection"}
