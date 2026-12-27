@@ -15,8 +15,8 @@ aas: {derived_from: InspectionModule}   # its AAS: of aas-model's Type AAS Inspe
 
 targets:
   pc: {host: localhost, io: modbus, images: "http://localhost:8333/inspection"}
-  # Its name, as its address is not known yet (the Pi is not set up). The image store is the lab stack's.
-  pi: {host: inspection-module, user: admin, io: modbus, board: pi4, images: "http://172.20.100.172:8333/inspection"}
+  # Set up on 27 Dec 2026; this is its cable's address. The image store is the lab stack's.
+  pi: {host: 172.20.100.148, user: admin, io: modbus, board: pi4, images: "http://172.20.100.172:8333/inspection"}
 
 equipment:
   SideCamera:
@@ -45,7 +45,7 @@ equipment:
     sim: {camera: {seconds: 0.4}}
     # Live (modpy): the first USB camera. In the store the images of vials that passed are deleted after 2 days, those
     # of vials that did not stay (the user, 23 Dec).
-    device: {camera: {source: 0, width: 1280, height: 720, keep_passed_days: 2}}
+    device: {camera: {source: 0, width: 1280, height: 720, rotate: 90, keep_passed_days: 2}}
 
 skills:
   CaptureSide:
