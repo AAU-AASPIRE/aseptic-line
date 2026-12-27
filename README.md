@@ -11,7 +11,7 @@ KRL programs and the evaluation of the CIRP paper.
 | --- | --- |
 | `cell/modules/` | The module specs: filling, stoppering, stoppering 2, capping, inspection (its camera: `python -m modpy camera` in aaspire-tools; `python/`: loading, unloading and rejecting, the robot modules, run by modpy on the research server) |
 | `cell/control/` | The 4diac projects generated from them by modgen (do not edit; regenerate) |
-| `cell/robots/kuka/` | The robot modules' KRL programs (AaspireInfeed, AaspireOutfeed, AaspireReject) and the globals modpy drives over the C3 Bridge (AaspireVars.dat) |
+| `cell/robots/kuka/` | The robot modules' KRL programs (AaspireInfeed, AaspireOutfeed, AaspireReject), one to teach a nest with (AaspireTeach) and the globals modpy drives over the C3 Bridge (AaspireVars.dat) |
 | `cell/sim/` | The Modbus simulator of the modules' equipment, `run_module.py`, an OPC UA client |
 | `cell/examples/` | The example line's AASs: products, processes, precedence; `example_line.py` builds, checks and publishes them |
 | `cell/eval/` | The CIRP paper's evaluation (each change online and by a restart, the planners timed, the figures) |

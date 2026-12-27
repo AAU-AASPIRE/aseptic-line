@@ -1,0 +1,102 @@
+&ACCESS RVO1
+&REL 1
+&PARAM DISKPATH = KRC:\R1\Program
+DEF  AaspireTeach ( )
+; Teaching a nest with the pins of the CAD's teaching folder. Only in T1, the enabling switch in hand, nobody in reach;
+; the program holds the override at 10 % or less. No gripper, no AaspireVars: open and close by hand.
+; Needs the gripper measured as tool 6 (its Z out of the flange, along the fingers) and the tray as base 6 (its origin the
+; point of the plug in slot 1, X along the row, Z up). Set WHAT below, jog to where the comment says, select, start.
+;   WHAT=1  turn the gripper upright over the nest where it is (10 degrees at most), for the last bit of jogging
+;   WHAT=2  the pointer over the four corner plugs, 3 mm over each point, a halt at each: shows whether the base is right.
+;           Start more than 60 mm over the nest
+;   WHAT=3  straight up 80 mm and back five times, a halt at each end: does a gripped product return to its cup?
+  DECL INT WHAT, I
+  DECL E6POS HERE, UP
+  DECL REAL PITCH, OVER, HIGH, TILT
+
+  WHAT=1
+  PITCH=40.0       ; the nest's places
+  OVER=3.0         ; over a plug's point, the pointer's end
+  HIGH=60.0        ; between two plugs
+
+  BAS (#INITMOV,0 )
+  IF $MODE_OP<>#T1 THEN
+    HALT
+    RETURN
+  ENDIF
+  IF $OV_PRO > 10 THEN
+    $OV_PRO = 10
+  ENDIF
+  ; an empty tool or base would send the flange where the fingers belong
+  IF (TOOL_DATA[6].Z < 50.0) OR ((BASE_DATA[6].X == 0.0) AND (BASE_DATA[6].Y == 0.0)) THEN
+    HALT
+    RETURN
+  ENDIF
+  $TOOL = TOOL_DATA[6]
+  $LOAD = LOAD_DATA[6]
+  $BASE = BASE_DATA[6]
+  $VEL.CP = 0.05
+  $ACC.CP = 0.2
+  $VEL.ORI1 = 10
+  $VEL.ORI2 = 10
+
+  ; BCO run to where the axes already are: no motion
+  PTP $AXIS_ACT
+  WAIT SEC 0
+
+  ; upright: B 0 and C 180 is the tool's Z against the base's. A stays as it is
+  HERE=$POS_ACT
+  TILT=180.0-ABS(HERE.C)
+  IF (ABS(HERE.B) > 10.0) OR (TILT > 10.0) THEN
+    HALT           ; not over this nest, or the base's Z points down
+    RETURN
+  ENDIF
+  HERE.B=0.0
+  IF HERE.C < 0.0 THEN
+    HERE.C=-180.0
+  ELSE
+    HERE.C=180.0
+  ENDIF
+
+  SWITCH WHAT
+  CASE 1
+    LIN HERE
+  CASE 2
+    ; the pointer's end is 50 mm under the tool point
+    IF HERE.Z < (HIGH+50.0) THEN
+      HALT
+      RETURN
+    ENDIF
+    LIN HERE
+    HERE.Z=HIGH+50.0
+    FOR I=1 TO 4
+      HERE.X=0.0
+      HERE.Y=0.0
+      IF (I==2) OR (I==3) THEN
+        HERE.X=4.0*PITCH
+      ENDIF
+      IF I>=3 THEN
+        HERE.Y=4.0*PITCH
+      ENDIF
+      LIN HERE
+      UP=HERE
+      UP.Z=OVER+50.0
+      LIN UP
+      HALT         ; the two points over each other, seen from two sides? Then start again
+      LIN HERE
+    ENDFOR
+  CASE 3
+    ; from where it stands, not turned upright: this is the test of the taught point as it is
+    HERE=$POS_ACT
+    UP=HERE
+    UP.Z=HERE.Z+80.0
+    $VEL.CP = 0.02
+    FOR I=1 TO 5
+      LIN UP
+      WAIT SEC 1
+      HALT         ; before it goes down: is the product over its cup?
+      LIN HERE
+      HALT         ; open, look, close, start again
+    ENDFOR
+  ENDSWITCH
+END
