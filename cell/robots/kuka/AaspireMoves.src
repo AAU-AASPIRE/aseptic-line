@@ -1,0 +1,82 @@
+&ACCESS RVO1
+&REL 1
+&PARAM DISKPATH = KRC:\R1\Program
+DEF  AaspireMoves ( )
+; How the three robots move (AaspireInfeed, AaspireOutfeed, AaspireReject call these; nothing here runs by itself).
+; Straight up and down over a place, with tool 6, the gripper; never sideways below AAS_UP over it. Written 27 Dec 2026,
+; not run on a robot yet: the first time in T1, one job at a time.
+END
+
+GLOBAL DEFFCT BOOL AAS_TAUGHT ( NEST:IN, SHUTTLE:IN, BIN:IN )
+  ; Is there what the job needs? An empty tool or base would send the flange where the fingers belong.
+  DECL BOOL NEST, SHUTTLE, BIN
+  IF TOOL_DATA[6].Z < 50.0 THEN
+    RETURN FALSE
+  ENDIF
+  IF NEST AND (BASE_DATA[6].X == 0.0) AND (BASE_DATA[6].Y == 0.0) THEN
+    RETURN FALSE
+  ENDIF
+  IF SHUTTLE AND (AAS_P_SHUTTLE.X == 0.0) AND (AAS_P_SHUTTLE.Y == 0.0) THEN
+    RETURN FALSE
+  ENDIF
+  IF BIN AND (AAS_P_BIN.X == 0.0) AND (AAS_P_BIN.Y == 0.0) THEN
+    RETURN FALSE
+  ENDIF
+  RETURN TRUE
+ENDFCT
+
+GLOBAL DEF AAS_FRAMES ( B:IN )
+  ; The gripper as the tool, base B (0: the robot's own), and the speeds.
+  DECL INT B, I
+  $TOOL = TOOL_DATA[6]
+  $LOAD = LOAD_DATA[6]
+  IF B == 0 THEN
+    $BASE = $NULLFRAME
+  ELSE
+    $BASE = BASE_DATA[B]
+  ENDIF
+  FOR I = 1 TO 6
+    $VEL_AXIS[I] = 20
+    $ACC_AXIS[I] = 50
+  ENDFOR
+  $ACC.CP = 0.5
+  $VEL.ORI1 = 60
+  $VEL.ORI2 = 60
+END
+
+GLOBAL DEF AAS_DOWN_TO ( B:IN, P:IN, FAR:IN )
+  ; Over P, then straight down to it, the last 30 mm slowly. FAR: from HOME, the way over it along the axes.
+  DECL INT B
+  DECL FRAME P, Q
+  DECL BOOL FAR
+  AAS_FRAMES ( B )
+  Q = P
+  Q.Z = P.Z + AAS_UP
+  IF FAR THEN
+    PTP Q
+  ELSE
+    $VEL.CP = AAS_FAST
+    LIN Q
+  ENDIF
+  $VEL.CP = AAS_FAST
+  Q.Z = P.Z + 30.0
+  LIN Q
+  $VEL.CP = AAS_SLOW
+  AAS_BELOW = TRUE
+  LIN P
+END
+
+GLOBAL DEF AAS_RISE ( B:IN )
+  ; Straight up from where the last job ended, if it ended at a place.
+  DECL INT B
+  IF AAS_BELOW THEN
+    AAS_FRAMES ( B )
+    PTP $AXIS_ACT  ; no motion: a program just started has to begin with one
+    WAIT SEC 0.3   ; the gripper has had its time to close or open
+    $VEL.CP = AAS_SLOW
+    LIN_REL {Z 30.0}
+    $VEL.CP = AAS_FAST
+    LIN_REL {Z 60.0}
+    AAS_BELOW = FALSE
+  ENDIF
+END

@@ -32,32 +32,59 @@ DECL GLOBAL REAL AAS_OFFSET_Y=0.0
 DECL GLOBAL REAL AAS_OFFSET_Z=0.0
 ;ENDFOLD
 
-;FOLD The nests the robot picks from and places in: the robot's own, measured (plan-points-and-teaching B.4)
-; 1: 12 vials 18 mm, 2: 21 vials 10 mm, 3: 21 prefilled syringes, 4: 21 cartridges (as aaspire-mas
-; protocols/stock.py numbers them). Slot 1 is the tray base's origin (base 6), X along a row, Y along a
-; column: slot n lies (n-1) MOD columns pitches along X and (n-1) DIV columns along Y. The rows and
-; pitches are placeholders until the nests are measured (17 Dec 2026).
+;FOLD The nests the robot picks from and places in (aaspire-internal cad/nests): 25 places 40 mm apart in each
+; 1: big vials 19 mm, 2: small vials 12 mm, 3: prefilled syringes, 4: cartridges (as aaspire-mas protocols/stock.py
+; numbers them). The tray base (base 6) has its origin at the point of the plug in slot 1 of the big vials' nest, X along
+; a row, Y along a column: slot n lies (n-1) MOD columns pitches along X and (n-1) DIV columns along Y.
 DECL GLOBAL INT AAS_NEST_SLOTS[4]
-AAS_NEST_SLOTS[1]=12
-AAS_NEST_SLOTS[2]=21
-AAS_NEST_SLOTS[3]=21
-AAS_NEST_SLOTS[4]=21
+AAS_NEST_SLOTS[1]=25
+AAS_NEST_SLOTS[2]=25
+AAS_NEST_SLOTS[3]=25
+AAS_NEST_SLOTS[4]=25
 DECL GLOBAL INT AAS_NEST_COLS[4]
-AAS_NEST_COLS[1]=4
-AAS_NEST_COLS[2]=7
-AAS_NEST_COLS[3]=7
-AAS_NEST_COLS[4]=7
+AAS_NEST_COLS[1]=5
+AAS_NEST_COLS[2]=5
+AAS_NEST_COLS[3]=5
+AAS_NEST_COLS[4]=5
 DECL GLOBAL REAL AAS_NEST_PITCH_X[4]
-AAS_NEST_PITCH_X[1]=25.0
-AAS_NEST_PITCH_X[2]=16.0
-AAS_NEST_PITCH_X[3]=16.0
-AAS_NEST_PITCH_X[4]=16.0
+AAS_NEST_PITCH_X[1]=40.0
+AAS_NEST_PITCH_X[2]=40.0
+AAS_NEST_PITCH_X[3]=40.0
+AAS_NEST_PITCH_X[4]=40.0
 DECL GLOBAL REAL AAS_NEST_PITCH_Y[4]
-AAS_NEST_PITCH_Y[1]=25.0
-AAS_NEST_PITCH_Y[2]=16.0
-AAS_NEST_PITCH_Y[3]=16.0
-AAS_NEST_PITCH_Y[4]=16.0
+AAS_NEST_PITCH_Y[1]=40.0
+AAS_NEST_PITCH_Y[2]=40.0
+AAS_NEST_PITCH_Y[3]=40.0
+AAS_NEST_PITCH_Y[4]=40.0
+; The tool point's height in the tray base, around a product that stands in its cup (cad/teaching/teaching.txt)
+DECL GLOBAL REAL AAS_NEST_Z[4]
+AAS_NEST_Z[1]=16.15
+AAS_NEST_Z[2]=-20.7
+AAS_NEST_Z[3]=31.8
+AAS_NEST_Z[4]=-0.45
+; The same over the shuttle's taught point (AAS_P_SHUTTLE), each product in its own holder in the pedestal
+DECL GLOBAL REAL AAS_SHUTTLE_Z[4]
+AAS_SHUTTLE_Z[1]=8.15
+AAS_SHUTTLE_Z[2]=-17.7
+AAS_SHUTTLE_Z[3]=24.75
+AAS_SHUTTLE_Z[4]=-8.25
 ;ENDFOLD
 
-; AAS_ERROR_CODE: 1 no such job, 90 the job's points are not taught yet, 91 no such nest or slot.
+;FOLD How it moves over a place (AaspireMoves)
+DECL GLOBAL REAL AAS_UP=90.0       ; a product comes out of its cup and over the others: 81.3 mm the longest (AAS_RISE goes as far: 30 and 60)
+DECL GLOBAL REAL AAS_FAST=0.1      ; m/s
+DECL GLOBAL REAL AAS_SLOW=0.02     ; m/s, the last 30 mm down and the first up
+DECL GLOBAL BOOL AAS_BELOW=FALSE   ; the last job ended down at a place: straight up first
+;ENDFOLD
+
+;FOLD Taught on this robot, with the pins (aaspire-internal cad/teaching/guide.pdf); all zero: not taught, error 90
+; The shuttle at the robot's place, the big vial's master in its holder, the ring flush: tool 6, base 0
+DECL GLOBAL FRAME AAS_P_SHUTTLE={X 0.0,Y 0.0,Z 0.0,A 0.0,B 0.0,C 0.0}
+; How the gripper is turned over the nest: A in the tray base
+DECL GLOBAL REAL AAS_NEST_A=0.0
+; KUKA5 only: the tool point over the middle of the reject bin: tool 6, base 0
+DECL GLOBAL FRAME AAS_P_BIN={X 0.0,Y 0.0,Z 0.0,A 0.0,B 0.0,C 0.0}
+;ENDFOLD
+
+; AAS_ERROR_CODE: 1 no such job, 90 not taught yet (tool 6, base 6, AAS_P_SHUTTLE or AAS_P_BIN), 91 no such nest or slot.
 ENDDAT

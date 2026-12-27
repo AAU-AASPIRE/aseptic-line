@@ -44,6 +44,7 @@ DEF  AaspireReject ( )
       AAS_ERROR_CODE=1
     ENDSWITCH
 
+    WAIT SEC 0     ; the program runs ahead of the motion: only now is the robot there, and the gripper may close or open
     AAS_BUSY=FALSE
     IF AAS_ERROR_CODE==0 THEN
       AAS_JOB_DONE=AAS_JOB
@@ -61,6 +62,7 @@ DEF  AaspireReject ( )
 END
 
 DEF HOME_POSE ( )
+  AAS_RISE ( 0 )
 ;FOLD SPTP HOME Vel=30 % DEFAULT ;%{PE}
 ;FOLD Parameters ;%{h}
 ;Params IlfProvider=kukaroboter.basistech.inlineforms.movement.spline; Kuka.IsGlobalPoint=False; Kuka.PointName=HOME; Kuka.BlendingEnabled=False; Kuka.MoveDataPtpName=DEFAULT; Kuka.VelocityPtp=30; Kuka.VelocityFieldEnabled=True; Kuka.CurrentCDSetIndex=0; Kuka.MovementParameterFieldEnabled=True; IlfCommand=SPTP
@@ -70,15 +72,37 @@ SPTP XHOME WITH $VEL_AXIS[1] = SVEL_JOINT(30.0), $TOOL = STOOL2(FHOME), $BASE = 
 END
 
 DEF PICK_REJECT ( )
-  ; To teach: the approach and grasp points over the shuttle at the pick point, per product
-  ; (AAS_PRODUCT) and gripper (AAS_GRIPPER), shifted by AAS_OFFSET_X/Y/Z. The job ends with the open
-  ; gripper around the rejected container: the module closes it (its ESP32). Until then the job
-  ; reports error 90 and moves nothing.
-  AAS_ERROR_CODE=90
+  ; The open gripper around the rejected container on the shuttle; the module closes it afterwards (its ESP32).
+  ; Which product: AAS_PRODUCT if the module gave one, else that of the nest last used, else the big vial.
+  DECL FRAME GRASP
+  DECL INT NEST
+  IF NOT AAS_TAUGHT ( FALSE, TRUE, FALSE ) THEN
+    AAS_ERROR_CODE=90
+    RETURN
+  ENDIF
+  NEST = 0
+  IF (AAS_PRODUCT > 0) AND (AAS_PRODUCT < 5) THEN
+    NEST = AAS_PRODUCT
+  ENDIF
+  IF NEST < 1 THEN
+    NEST = 1
+  ENDIF
+  GRASP = AAS_P_SHUTTLE
+  GRASP.X = GRASP.X + AAS_OFFSET_X
+  GRASP.Y = GRASP.Y + AAS_OFFSET_Y
+  GRASP.Z = GRASP.Z + AAS_SHUTTLE_Z[NEST] + AAS_OFFSET_Z
+  AAS_RISE ( 0 )
+  AAS_DOWN_TO ( 0, GRASP, TRUE )
 END
 
 DEF CARRY_TO_BIN ( )
-  ; To teach: up from the shuttle and over the reject bin. The job ends with the container over the
-  ; bin: the module opens the gripper to drop it. Until then the job reports error 90.
-  AAS_ERROR_CODE=90
+  ; Up from the shuttle and over the bin; the module opens the gripper to drop the container.
+  IF NOT AAS_TAUGHT ( FALSE, TRUE, TRUE ) THEN
+    AAS_ERROR_CODE=90
+    RETURN
+  ENDIF
+  AAS_RISE ( 0 )
+  AAS_FRAMES ( 0 )
+  $VEL.CP = AAS_FAST
+  LIN AAS_P_BIN
 END
