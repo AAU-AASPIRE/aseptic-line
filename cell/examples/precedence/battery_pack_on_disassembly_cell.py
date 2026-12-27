@@ -28,7 +28,7 @@ import battery_module
 import battery_pack
 
 AAS_ID = f"{BASE_URL}/aas/BatteryPackOnDisassemblyCell"
-ASSET_ID = f"{BASE_URL}/assets/BatteryPackOnDisassemblyCell"
+ASSET_ID = AAS_ID
 PRODUCT = battery_pack.AAS_ID
 LINE = f"{BASE_URL}/aas/DisassemblyCell"
 RECIPE = battery_pack.DISASSEMBLY
@@ -105,7 +105,7 @@ def battery_pack_on_disassembly_cell() -> Process:
         id_short="BatteryPackOnDisassemblyCell", id=AAS_ID,
         description="The battery pack in the simulated disassembly cell: its Disassembly sequence bound to the modules",
         display_name={"en": "Battery pack in the disassembly cell"},
-        specific_asset_ids={"product": battery_pack.ASSET_ID, "line": f"{BASE_URL}/assets/DisassemblyCell"},
+        specific_asset_ids={"product": battery_pack.ASSET_ID, "line": LINE},
 
         process_information=pi.ProcessInformation(
             id_short="ProcessInformation",

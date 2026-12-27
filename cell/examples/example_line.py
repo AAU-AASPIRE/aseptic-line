@@ -225,18 +225,13 @@ def docks(envs: list[dict]) -> dict[str, tuple[float, float, float]]:
     return found
 
 
-def asset_id(asset) -> str:
-    """The asset of a product or a process: ``<base>/assets/<idShort>``."""
-    return f"{BASE_URL}/assets/{asset.id_short.removesuffix('AAS')}"
-
-
 def products() -> dict[str, dict]:
     """The AASs of the products, by idShort."""
     found = {}
     for make in PRODUCTS:
         asset = make()
         inject_ids(asset)
-        found[asset.id_short] = model.environment(asset, asset_id(asset))
+        found[asset.id_short] = model.environment(asset)
     return found
 
 
@@ -266,7 +261,7 @@ def processes(resources: dict[str, dict], products: dict[str, dict]) -> dict[str
     for make in PROCESSES:
         asset = make()
         inject_ids(asset)
-        env = model.environment(asset, asset_id(asset))
+        env = model.environment(asset)
         product = next(p for p in products.values()
                        if plan_check.shell_of(p)["id"] == asset.process_information.Product.value.key[0].value)
         findings = plan_check.check_process(product, env, resources)
