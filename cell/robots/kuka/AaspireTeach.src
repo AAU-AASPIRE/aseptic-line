@@ -6,13 +6,17 @@ DEF  AaspireTeach ( )
 ; the program holds the override at 10 % or less. No gripper, no AaspireVars: open and close by hand.
 ; Needs the gripper measured as tool 6 (its Z out of the flange, along the fingers) and the tray as base 6 (its origin the
 ; point of the plug in slot 1, X along the row, Z up). Set WHAT below, jog to where the comment says, select, start.
+; With the printed holder (nests/holder.py) base 6 is computed instead: measure base 8 with the pointer in the holder's seats, front left
+; (origin), front right (on X), back left (XY), then WHAT=4. No plugs, and once for all nests in that holder.
 ;   WHAT=1  turn the gripper upright over the nest where it is (10 degrees at most), for the last bit of jogging
 ;   WHAT=2  the pointer over the four corner plugs, 3 mm over each point, a halt at each: shows whether the base is right.
 ;           Start more than 60 mm over the nest
 ;   WHAT=3  straight up 80 mm and back five times, a halt at each end: does a gripped product return to its cup?
+;   WHAT=4  base 6 from base 8, the holder's; nothing moves
   DECL INT WHAT, I
   DECL E6POS HERE, UP
   DECL REAL PITCH, OVER, HIGH, TILT
+  DECL FRAME SLOT1
 
   WHAT=1
   PITCH=40.0       ; the nest's places
@@ -26,6 +30,16 @@ DEF  AaspireTeach ( )
   ENDIF
   IF $OV_PRO > 10 THEN
     $OV_PRO = 10
+  ENDIF
+  IF WHAT==4 THEN
+    ; from the seat front left to the point of the plug in slot 1, the big vial's nest (nests/holder.txt)
+    SLOT1={X 27.0,Y 37.0,Z 42.0,A 0.0,B 0.0,C 0.0}
+    IF (BASE_DATA[8].X == 0.0) AND (BASE_DATA[8].Y == 0.0) THEN
+      HALT         ; base 8 is not measured
+      RETURN
+    ENDIF
+    BASE_DATA[6]=BASE_DATA[8]:SLOT1
+    RETURN
   ENDIF
   ; an empty tool or base would send the flange where the fingers belong
   IF (TOOL_DATA[6].Z < 50.0) OR ((BASE_DATA[6].X == 0.0) AND (BASE_DATA[6].Y == 0.0)) THEN
