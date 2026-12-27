@@ -5,7 +5,7 @@ DEF  AaspireLook ( )
 ; Do the points this robot was given, computed or taught, meet the real things? It goes over them one by one and halts; it touches
 ; nothing itself. Only in T1, the enabling switch in hand, nobody in reach; it holds the override at 10 % or less.
 ; Before: the table empty (no shuttle within the robot's reach but for WHAT=3), AaspireVars and tools 5 and 6, bases 5, 6, 8 filled in.
-;   WHAT=1  the pointer over four corners of the tiles (tool 5, base 5): does the robot stand where it is thought to?
+;   WHAT=1  the pointer over three or four corners of the tiles (tool 5, base 5): does the robot stand where it is thought to?
 ;   WHAT=2  the pointer over the four seats of the printed holder, the nest taken out (tool 5, base 8): front left, front right,
 ;           back right, back left
 ;   WHAT=3  the open gripper over the shuttle's place (tool 6)
@@ -46,6 +46,9 @@ DEF  AaspireLook ( )
   ENDIF
 
   N=4
+  IF WHAT==1 THEN
+    N=AAS_LOOK_N
+  ENDIF
   IF WHAT==3 THEN
     N=1
   ENDIF

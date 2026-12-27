@@ -92,7 +92,8 @@ DECL GLOBAL REAL AAS_NEST_A=0.0
 DECL GLOBAL FRAME AAS_P_BIN={X 0.0,Y 0.0,Z 0.0,A 0.0,B 0.0,C 0.0}
 ;ENDFOLD
 
-; What AaspireLook goes over with the pointer (WHAT=1): four corners of the table's tiles, in base 5, and how the gripper is turned there
+; What AaspireLook goes over with the pointer (WHAT=1): so many corners of the table's tiles, in base 5, and how the gripper is turned there
+DECL GLOBAL INT AAS_LOOK_N=4
 DECL GLOBAL REAL AAS_LOOK_X[4]
 AAS_LOOK_X[1]=0.0
 AAS_LOOK_X[2]=0.0
