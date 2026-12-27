@@ -1,19 +1,27 @@
 """The robots' KRL programs (cell/robots/kuka) run in Python against a robot that only writes down where it is sent.
 
 The few statements they use are turned into Python line by line, so a name that is not declared, a block that is not closed
-or a wrong height shows here and not in T1. The controller's own checks (reach, singularities) are not in it.
+or a wrong height shows here and not in T1. The arm is the lab's KR 3 (cell/robots/kuka/arm.py): where the programs work out its
+axes, the place those axes bring the tool to is what counts. The controller's own checks are not in it.
 """
 from __future__ import annotations
 
+import ast
 import math
 import re
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 KUKA = Path(__file__).resolve().parents[1] / "robots" / "kuka"
-SHUTTLE = dict(X=250.0, Y=-240.0, Z=180.0, A=90.0, B=0.0, C=180.0)
+sys.path.insert(0, str(KUKA))
+import arm as kuka  # noqa: E402
+
+HOME = dict(A1=-45.0, A2=-90.0, A3=115.0, A4=0.0, A5=65.0, A6=45.0)
+SHUTTLE = dict(X=240.0, Y=207.0, Z=190.8, A=-90.0, B=0.0, C=180.0)
 
 
 class Array(dict):
@@ -22,34 +30,72 @@ class Array(dict):
 
 
 def frame(text: str) -> str:
-    return "Frame(" + ", ".join(f"{k}={v}" for k, v in re.findall(r"([XYZABC])\s+(-?[\d.]+)", text)) + ")"
+    values = re.findall(r"(A[1-6]|[XYZABC])\s+(-?[\d.]+)", text)
+    return ("Axes(" if "A1" in dict(values) else "Frame(") + ", ".join(f"{k}={v}" for k, v in values) + ")"
 
 
 class Frame(SimpleNamespace):
     def copy(self):
-        return Frame(**vars(self))
+        return type(self)(**vars(self))
+
+    @property
+    def m(self):
+        return kuka.frame(self.X, self.Y, self.Z, self.A, self.B, self.C)
+
+    @classmethod
+    def of(cls, m):
+        return cls(**dict(zip("XYZABC", kuka.values(m))))
+
+
+class Axes(Frame):
+    @property
+    def q(self):
+        return [getattr(self, f"A{i}") for i in range(1, 7)]
+
+
+class Divide(ast.NodeTransformer):
+    """KRL: two INTs divide to an INT, cut off."""
+
+    def visit_BinOp(self, node):
+        self.generic_visit(node)
+        return ast.Call(ast.Name("divide", ast.Load()), [node.left, node.right], []) if isinstance(node.op, ast.Div) else node
+
+
+def divide(a, b):
+    return a // b if isinstance(a, int) and isinstance(b, int) else a / b
+
+
+def degrees(f):
+    return lambda *a: math.degrees(f(*a))
 
 
 def expression(text: str) -> str:
     text = re.sub(r"\{[^}]*\}", lambda m: frame(m[0]), text)
+    text = text.replace("$BASE:P:INV_POS($TOOL)", "product(S_BASE, P, inverse(S_TOOL))")
+    text = text.replace("$POS_ACT", "here()")                                  # in the base and with the tool of now
     text = text.replace("<>", "!=").replace("$", "S_")
     text = re.sub(r"\b(AND|OR|NOT)\b", lambda m: m[0].lower(), text)
     text = re.sub(r"\bTRUE\b", "True", text)
     text = re.sub(r"\bFALSE\b", "False", text)
     text = re.sub(r"#(\w+)", r"'\1'", text)
-    return re.sub(r"(?<![\w.\]])/(?!/)|(?<=\w)/(?=\w)", "//", text)          # the programs divide integers only
+    return text
 
 
 class Robot:
-    """Loads the .dat and .src files and runs a routine; ``moves``: (kind, base, x, y, z, a, speed) in that base."""
+    """Loads the .dat and .src files and runs a routine; ``moves``: (kind, base, x, y, z, a, speed) in that base; ``axes``: the
+    arm's at each PTP."""
 
-    def __init__(self, *programs: str):
-        self.moves, self.base, self.at, self.waited = [], None, None, 0
+    def __init__(self, *programs: str, arm=kuka.KR3):
+        self.moves, self.axes, self.at, self.waited, self.arm = [], [], None, 0, arm
         tool = Array({6: Frame(X=0, Y=0, Z=110.7, A=0, B=0, C=0)})
-        base = Array({6: Frame(X=5.0, Y=-240.0, Z=60.0, A=90.0, B=0.0, C=0.0)})
+        base = Array({6: Frame(X=-70.0, Y=320.0, Z=119.0, A=-90.0, B=0.0, C=0.0)})
         zero = Frame(X=0, Y=0, Z=0, A=0, B=0, C=0)
-        self.v = dict(Frame=Frame, TOOL_DATA=tool, BASE_DATA=base, LOAD_DATA=Array({6: 0}), S_NULLFRAME=zero, S_AXIS_ACT="here", S_VEL=SimpleNamespace(), S_ACC=SimpleNamespace(),
-                      S_VEL_AXIS={}, S_ACC_AXIS={}, move=self.move, relative=self.relative, home=lambda: self.moves.append(("HOME",)), wait=self.wait, value=lambda x: x.copy() if isinstance(x, Frame) else x)
+        self.v = dict(Frame=Frame, Axes=Axes, TOOL_DATA=tool, BASE_DATA=base, LOAD_DATA=Array({6: 0}), S_NULLFRAME=zero, S_AXIS_ACT="here", here=lambda: Frame.of(np.linalg.inv(self.v["S_BASE"].m) @ self.at @ self.v["S_TOOL"].m), S_APO=SimpleNamespace(), S_VEL=SimpleNamespace(), S_ACC=SimpleNamespace(),
+                      S_VEL_AXIS={}, S_ACC_AXIS={}, move=self.move, halt=lambda: self.moves.append(("HALT",)), S_MODE_OP="T1", S_OV_PRO=100, wait=self.wait, value=lambda x: x.copy() if isinstance(x, Frame) else x,
+                      S_LENGTH_A=arm["out"], S_LENGTH_B=arm["upper"], S_TIRORO=Frame(X=0, Y=0, Z=arm["high"], A=0, B=0, C=0), S_TX3P3=Frame(X=arm["fore"], Y=0, Z=arm["step"], A=0, B=90, C=0),
+                      S_TFLWP=Frame(X=0, Y=0, Z=arm["wrist"], A=0, B=0, C=0), S_SOFTN_END=Array(enumerate(arm["low"], 1)), S_SOFTP_END=Array(enumerate(arm["top"], 1)),
+                      product=lambda a, b, c: Frame.of(a.m @ b.m @ c), inverse=lambda a: np.linalg.inv(a.m), divide=divide, ABS=abs, SQRT=math.sqrt, ACOS=degrees(math.acos),
+                      ATAN2=lambda y, x: math.degrees(math.atan2(y, x)) % 360, SIN=lambda a: math.sin(math.radians(a)), COS=lambda a: math.cos(math.radians(a)))
         for name in ("AaspireVars", *programs):
             self.data(name)
         self.known = set(self.v)
@@ -62,14 +108,22 @@ class Robot:
     def move(self, kind, where):
         if where == "here":
             return
-        base = "nest" if self.v["S_BASE"] is self.v["BASE_DATA"][6] else "robot"
-        assert self.v["S_TOOL"] is self.v["TOOL_DATA"][6] and where.B == 0 and where.C == 180
-        self.at = where.copy()
-        self.moves.append((kind, base, where.X, where.Y, round(where.Z, 3), where.A, self.v["S_VEL"].CP if kind == "LIN" else None))
-
-    def relative(self, by):
-        self.at.Z += by.Z
-        self.moves.append(("UP", None, self.at.X, self.at.Y, round(self.at.Z, 3), self.at.A, self.v["S_VEL"].CP))
+        base, tool = self.v["S_BASE"], self.v["S_TOOL"]
+        assert tool is self.v["TOOL_DATA"][6] or tool is self.v["TOOL_DATA"].get(5)
+        if isinstance(where, Axes):
+            self.axes.append(where.q)
+            if where is self.v["AAS_HOME"]:
+                kind = "HOME"
+            assert all(lo < v < hi for v, lo, hi in zip(where.q, self.arm["low"], self.arm["top"])) and where.A4 == 0
+            where = Frame.of(np.linalg.inv(base.m) @ kuka.flange(self.arm, where.q) @ tool.m)
+            where = Frame(**{k: round(v, 6) for k, v in vars(where).items()})
+        assert abs(where.B) < 1e-4 and abs(abs(where.C) - 180) < 1e-4
+        self.at = base.m @ where.m @ np.linalg.inv(tool.m)                        # the flange, from the robot
+        if kind == "HOME":
+            self.moves.append((kind,))
+            return
+        place = next((k for k, b in {"tiles": 5, "nest": 6, "holder": 8}.items() if base is self.v["BASE_DATA"].get(b)), "robot")
+        self.moves.append((kind, place, round(where.X, 3), round(where.Y, 3), round(where.Z, 3), round(where.A, 3), self.v["S_VEL"].CP if kind == "LIN" else None))
 
     def data(self, name):
         path = KUKA / f"{name}.dat"
@@ -80,10 +134,17 @@ class Robot:
             elif m := re.fullmatch(r"(?:DECL (?:GLOBAL )?\w+ )?(\w+(?:\[\d+\])?)\s*=\s*(.+)", line):
                 exec(f"{m[1]} = {expression(m[2])}", self.v)
 
-    def source(self, name):
+    def source(self, name, text=None):
         out, deep, shared = [], 0, [k for k in self.known if re.fullmatch(r"(AAS|TRAY)_\w+", k)]
-        for line in (KUKA / f"{name}.src").read_text(encoding="utf8").splitlines():
+        whole, given = set(), []
+        for line in (text or (KUKA / f"{name}.src").read_text(encoding="utf8")).splitlines():
             line = line.split(";")[0].strip()
+            if m := re.fullmatch(r"DECL INT (.+)", line):
+                whole |= {v.strip() for v in m[1].split(",")}
+            if m := re.fullmatch(r"DECL (FRAME|E6AXIS) (.+)", line):
+                fresh = [v.strip() for v in m[2].split(",") if v.strip() not in given]
+                if fresh and deep == 1:
+                    out.extend(f"    {v} = Frame(X=0, Y=0, Z=0, A=0, B=0, C=0)" for v in fresh)
             say = lambda text: out.append("    " * deep + text)
             if not line or line.startswith("&") or line.startswith("DECL ") or line.startswith(("GLOBAL INTERRUPT", "INTERRUPT", "BAS ")):
                 continue
@@ -101,8 +162,10 @@ class Robot:
                 say(f"if {expression(m[1])}:"); deep += 1
             elif line == "ELSE":
                 deep -= 1; say("else:"); deep += 1
-            elif m := re.fullmatch(r"FOR (\w+)\s*=\s*(\d+) TO (\d+)", line):
+            elif m := re.fullmatch(r"FOR (\w+)\s*=\s*(\d+) TO (\d+|N-1|N)", line):
                 say(f"for {m[1]} in range({m[2]}, {m[3]} + 1):"); deep += 1
+            elif m := re.fullmatch(r"WHILE (.+)", line):
+                say(f"while {expression(m[1])}:"); deep += 1
             elif line == "LOOP":
                 say("while True:"); deep += 1
             elif m := re.fullmatch(r"SWITCH (.+)", line):
@@ -111,26 +174,24 @@ class Robot:
                 deep -= 1; say(f"elif which == {m[1]}:"); deep += 1
             elif line == "DEFAULT":
                 deep -= 1; say("else:"); deep += 1
-            elif line in ("ENDIF", "ENDFOR", "ENDLOOP", "ENDSWITCH"):
+            elif line in ("ENDIF", "ENDFOR", "ENDLOOP", "ENDWHILE", "ENDSWITCH"):
                 deep -= 1
             elif m := re.fullmatch(r"WAIT FOR (.+)", line):
                 say(f"while not ({expression(m[1])}): yield")
+            elif line == "HALT":
+                say("halt()")
             elif line.startswith("WAIT SEC"):
                 say("wait()")
-            elif line.startswith("SPTP XHOME"):
-                say("home()")
-            elif m := re.fullmatch(r"(PTP|LIN) (.+)", line):
+            elif m := re.fullmatch(r"(PTP|LIN) (.+?)(?: C_PTP)?", line):
                 say(f"move({m[1]!r}, {expression(m[2])})")
-            elif m := re.fullmatch(r"LIN_REL (.+)", line):
-                say(f"relative({expression(m[1])})")
             elif m := re.fullmatch(r"RETURN ?(.*)", line):
                 say(f"return {expression(m[1])}")
             elif m := re.fullmatch(r"(\$?[\w.]+(?:\[\w+\])?)\s*=\s*(.+)", line):
                 left = m[1].replace("$", "S_")
-                if left in ("S_TOOL", "S_BASE", "S_LOAD"):
+                if left in ("S_TOOL", "S_BASE", "S_LOAD", "S_OV_PRO"):
                     say(f"globals()[{left!r}] = {expression(m[2])}")
                 else:
-                    say(f"{left} = value({expression(m[2])})")
+                    say(f"{left} = round({expression(m[2])})" if left in whole and "/" in m[2] else f"{left} = value({expression(m[2])})")
             elif re.fullmatch(r"\w+\s*\(.*\)", line):
                 say(expression(line))
             else:
@@ -138,7 +199,7 @@ class Robot:
         for i, line in enumerate(out):                                           # a routine with only a comment in it
             if line.startswith("def ") and (i + 2 == len(out) or out[i + 2].startswith("def ")):
                 out[i + 1] += "\n    pass"
-        exec(compile("\n".join(out), name, "exec"), self.v)
+        exec(compile(ast.fix_missing_locations(Divide().visit(ast.parse("\n".join(out)))), name, "exec"), self.v)
 
     def job(self, number, slot=0):
         """As the module does it: the job and its slot with Start off, Start, the answer, Start off."""
@@ -161,15 +222,26 @@ class Robot:
 
 def taught(program: str, **more) -> Robot:
     robot = Robot(program)
-    robot.v.update(AAS_P_SHUTTLE=Frame(**SHUTTLE), AAS_NEST_A=90.0, **more)
+    robot.v.update(AAS_P_SHUTTLE=Frame(**SHUTTLE), AAS_NEST_A=0.0, AAS_HOME=Axes(**HOME), **more)
     return robot.start(program)
+
+
+def straight(moves, base, x, y, heights, last):
+    """Only up or down over (x, y), through these heights to the last one: LIN, or joint by joint in steps of at most 5.1 mm."""
+    z = [m[4] for m in moves]
+    assert all(m[1] == base and abs(m[2] - x) < 0.01 and abs(m[3] - y) < 0.01 for m in moves)
+    assert z == sorted(z, reverse=heights[0] > last) and abs(z[-1] - last) < 0.01
+    assert all(any(abs(h - v) < 0.01 for v in z) for h in heights)
+    kinds = {m[0] for m in moves}
+    assert kinds == {"LIN"} or kinds == {"PTP"} and max(abs(a - b) for a, b in zip(z, z[1:])) < 5.1
+    return kinds == {"PTP"}
 
 
 @pytest.mark.parametrize("program, jobs", [("AaspireInfeed", (2, 3)), ("AaspireOutfeed", (2, 3)), ("AaspireReject", (2, 3))])
 def test_nothing_moves_until_it_is_taught(program, jobs):
     robot = Robot(program).start(program)
     assert [robot.job(n, 101) for n in jobs] == [90, 90] and robot.moves == []
-    assert robot.job(7) == 1 and robot.job(1) == 0
+    assert robot.job(7) == 1 and robot.job(1) == 90
 
 
 @pytest.mark.parametrize("program", ["AaspireInfeed", "AaspireOutfeed"])
@@ -181,18 +253,50 @@ def test_no_job_without_the_tool_or_the_nests_base(program):
 
 
 def test_a_vial_from_every_place_of_every_nest_onto_the_shuttle():
-    robot = taught("AaspireInfeed")
+    robot, bent = taught("AaspireInfeed"), set()
     for nest, (z, over) in {1: (16.15, 8.15), 2: (-20.7, -17.7), 3: (31.8, 24.75), 4: (-0.45, -8.25)}.items():
         for slot in range(1, 26):
             x, y = (slot - 1) % 5 * 40.0, (slot - 1) // 5 * 40.0
             assert robot.job(2, nest * 100 + slot) == 0
-            assert robot.moves == [("PTP", "nest", x, y, round(z + 90, 3), 90.0, None), ("LIN", "nest", x, y, round(z + 30, 3), 90.0, 0.1), ("LIN", "nest", x, y, z, 90.0, 0.02)]
+            first, *down = robot.moves
+            assert first[:2] == ("PTP", "nest") and first[2:5] == pytest.approx((x, y, z + 90), abs=0.01)
+            steps = straight(down, "nest", x, y, (z + 30,), z)
+            if steps:
+                bent.add((nest, slot))
             assert robot.job(3) == 0
-            up, away = robot.moves[:2], robot.moves[2:]
-            assert [m[4] for m in up] == [round(z + 30, 3), round(z + 90, 3)] and {m[0] for m in up} == {"UP"}
-            assert [m[4] for m in away] == [pytest.approx(180 + over + 1 + d) for d in (90, 30, 0)] and {m[1:4] for m in away} == {("robot", 250.0, -240.0)}
-            assert robot.job(1) == 0 and [m[0] for m in robot.moves] == ["UP", "UP", "HOME"]      # never sideways out of the holder
+            n = next(i for i, m in enumerate(robot.moves) if m[1] == "robot")
+            assert straight(robot.moves[:n], "nest", x, y, (z + 30, z + 90), z + 90) == steps
+            assert robot.moves[n][0] == "LIN"                                                       # across, 90 mm over both
+            assert not straight(robot.moves[n:], "robot", 240.0, 207.0, [190.8 + over + 1 + d for d in (90, 30)], 191.8 + over)
+            assert robot.job(1) == 0 and [m[0] for m in robot.moves] == ["LIN", "LIN", "HOME"]      # never sideways out of the holder
+    assert bent and {(slot - 1) % 5 for _, slot in bent} <= {2, 3, 4}                               # only nearest to the robot
     assert robot.job(2, 126) == 91 and robot.job(2, 501) == 91 and robot.moves == []
+
+
+def test_the_axes_are_the_arms_own():
+    """AAS_AXES against the arm's own ways to the same place."""
+    for arm in (kuka.KR3, kuka.KR4):
+        robot = Robot("AaspireInfeed", arm=arm)
+        robot.v["AAS_FRAMES"](0)
+        reached = 0
+        for x in range(-400, 401, 80):
+            for y in range(-400, 401, 80):
+                for z in (100, 200, 300):
+                    place = Frame(X=x, Y=y, Z=z, A=35.0, B=0.0, C=180.0)
+                    q = robot.v["AAS_AXES"](place)
+                    ways = kuka.axes(arm, place.m @ np.linalg.inv(robot.v["S_TOOL"].m), q.q)
+                    if robot.v["AAS_REACH"]:
+                        reached += 1
+                        assert min(max(abs(a - b) for a, b in zip(q.q, w)) for w in ways) < 1e-3 or abs(q.A5) < 1e-3
+        assert reached > 100
+        robot.v["AAS_AXES"](Frame(X=300, Y=0, Z=200, A=0.0, B=10.0, C=180.0))
+        assert not robot.v["AAS_REACH"]
+
+
+def test_out_of_reach_is_an_error_and_nothing_moves():
+    robot = taught("AaspireInfeed")
+    robot.v["BASE_DATA"][6].X = 600.0
+    assert robot.job(2, 125) == 92 and robot.moves == []
 
 
 def test_what_it_carries_passes_over_what_stands_in_the_nest():
@@ -205,18 +309,19 @@ def test_what_it_carries_passes_over_what_stands_in_the_nest():
 
 def test_from_the_shuttle_into_the_tray():
     robot = taught("AaspireOutfeed")
-    assert robot.job(2) == 0 and robot.moves[-1][1:5] == ("robot", 250.0, -240.0, 188.15)
-    assert robot.job(3, 107) == 0 and robot.moves[-1][1:5] == ("nest", 40.0, 40.0, 17.15)
-    assert robot.job(1) == 0 and [m[0] for m in robot.moves] == ["UP", "UP", "HOME"]
+    assert robot.job(2) == 0 and robot.moves[-1][1:5] == pytest.approx(("robot", 240.0, 207.0, 198.95))
+    assert robot.job(3, 107) == 0 and robot.moves[-1][1:5] == pytest.approx(("nest", 40.0, 40.0, 17.15))
+    assert robot.job(1) == 0 and [m[0] for m in robot.moves] == ["LIN", "LIN", "HOME"]
+    assert robot.moves[1][1:5] == pytest.approx(("robot", -30.0, 280.0, 226.15), abs=0.01)                # straight up, in the robot's own base
     assert robot.job(2) == 0 and robot.job(3, 126) == 91 and robot.moves == []
 
 
 def test_a_reject_into_the_bin():
     robot = taught("AaspireReject")
     assert robot.job(2) == 0 and robot.job(3) == 90                              # the bin is not taught
-    robot = taught("AaspireReject", AAS_P_BIN=Frame(X=0.0, Y=250.0, Z=200.0, A=0.0, B=0.0, C=180.0))
+    robot = taught("AaspireReject", AAS_P_BIN=Frame(X=240.0, Y=0.0, Z=195.0, A=-90.0, B=0.0, C=180.0))
     assert robot.job(2) == 0 and robot.job(3) == 0
-    assert [m[0] for m in robot.moves] == ["UP", "UP", "LIN"] and robot.moves[-1][2:5] == (0.0, 250.0, 200.0)
+    assert [m[0] for m in robot.moves] == ["LIN", "LIN", "LIN"] and robot.moves[-1][2:5] == (240.0, 0.0, 195.0)
     assert robot.job(1) == 0 and [m[0] for m in robot.moves] == ["HOME"]
 
 

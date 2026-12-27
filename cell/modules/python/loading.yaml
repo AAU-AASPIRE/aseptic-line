@@ -31,7 +31,7 @@ equipment:
       Done:      {var: AAS_DONE}                  # the job ended well
       JobDone:   {type: LREAL, var: AAS_JOB_DONE}    # which job ended with Done; 0 none
       Error:     {var: AAS_ERROR}                 # the job failed, with ErrorCode
-      ErrorCode: {type: LREAL, var: AAS_ERROR_CODE}  # 1 no such job, 90 not taught, 91 no such nest or slot
+      ErrorCode: {type: LREAL, var: AAS_ERROR_CODE}  # 1 no such job, 90 not taught, 91 no such nest or slot, 92 out of reach
     outputs:
       Job:   {type: LREAL, var: AAS_JOB, minimum: 0, maximum: 99}
       Start: {var: AAS_START}

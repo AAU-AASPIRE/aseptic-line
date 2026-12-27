@@ -75,7 +75,13 @@ DECL GLOBAL REAL AAS_UP=90.0       ; a product comes out of its cup and over the
 DECL GLOBAL REAL AAS_FAST=0.1      ; m/s
 DECL GLOBAL REAL AAS_SLOW=0.02     ; m/s, the last 30 mm down and the first up
 DECL GLOBAL BOOL AAS_BELOW=FALSE   ; the last job ended down at a place: straight up first
+DECL GLOBAL BOOL AAS_REACH=FALSE   ; AAS_AXES: the arm gets there
+DECL GLOBAL BOOL AAS_BEND=FALSE    ; AAS_COLUMN: axis 5 comes near 0 on the way up or down
 ;ENDFOLD
+
+; The home of these programs, high and drawn back. In the robot's own XHOME the gripper is where a shuttle's vial comes.
+; All zero: not set, error 90
+DECL GLOBAL E6AXIS AAS_HOME={A1 0.0,A2 0.0,A3 0.0,A4 0.0,A5 0.0,A6 0.0,E1 0.0,E2 0.0,E3 0.0,E4 0.0,E5 0.0,E6 0.0}
 
 ;FOLD Taught on this robot, with the pins (aaspire-internal cad/teaching/guide.pdf); all zero: not taught, error 90
 ; The shuttle at the robot's place, the big vial's master in its holder, the ring flush: tool 6, base 0
@@ -86,5 +92,19 @@ DECL GLOBAL REAL AAS_NEST_A=0.0
 DECL GLOBAL FRAME AAS_P_BIN={X 0.0,Y 0.0,Z 0.0,A 0.0,B 0.0,C 0.0}
 ;ENDFOLD
 
-; AAS_ERROR_CODE: 1 no such job, 90 not taught yet (tool 6, base 6, AAS_P_SHUTTLE or AAS_P_BIN), 91 no such nest or slot.
+; What AaspireLook goes over with the pointer (WHAT=1): four corners of the table's tiles, in base 5, and how the gripper is turned there
+DECL GLOBAL REAL AAS_LOOK_X[4]
+AAS_LOOK_X[1]=0.0
+AAS_LOOK_X[2]=0.0
+AAS_LOOK_X[3]=0.0
+AAS_LOOK_X[4]=0.0
+DECL GLOBAL REAL AAS_LOOK_Y[4]
+AAS_LOOK_Y[1]=0.0
+AAS_LOOK_Y[2]=0.0
+AAS_LOOK_Y[3]=0.0
+AAS_LOOK_Y[4]=0.0
+DECL GLOBAL REAL AAS_LOOK_A=0.0
+
+; AAS_ERROR_CODE: 1 no such job, 90 not taught yet (AAS_HOME, tool 6, base 6, AAS_P_SHUTTLE or AAS_P_BIN), 91 no such nest or slot,
+; 92 the arm cannot reach the place, or the air over it.
 ENDDAT

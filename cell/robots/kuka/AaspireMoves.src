@@ -3,14 +3,15 @@
 &PARAM DISKPATH = KRC:\R1\Program
 DEF  AaspireMoves ( )
 ; How the three robots move (AaspireInfeed, AaspireOutfeed, AaspireReject call these; nothing here runs by itself).
-; Straight up and down over a place, with tool 6, the gripper; never sideways below AAS_UP over it. Written 27 Dec 2026,
-; not run on a robot yet: the first time in T1, one job at a time.
+; Straight up and down over a place, with tool 6, the gripper; never sideways below AAS_UP over it. Written 27 Dec 2026, the axes
+; worked out since 28 Dec (a nest's places nearest to the robot are where axis 5 passes 0); not run on a robot yet: the first time in
+; T1, one job at a time.
 END
 
 GLOBAL DEFFCT BOOL AAS_TAUGHT ( NEST:IN, SHUTTLE:IN, BIN:IN )
   ; Is there what the job needs? An empty tool or base would send the flange where the fingers belong.
   DECL BOOL NEST, SHUTTLE, BIN
-  IF TOOL_DATA[6].Z < 50.0 THEN
+  IF (TOOL_DATA[6].Z < 50.0) OR (AAS_HOME.A3 == 0.0) THEN
     RETURN FALSE
   ENDIF
   IF NEST AND (BASE_DATA[6].X == 0.0) AND (BASE_DATA[6].Y == 0.0) THEN
@@ -44,39 +45,173 @@ GLOBAL DEF AAS_FRAMES ( B:IN )
   $VEL.ORI2 = 60
 END
 
+GLOBAL DEF AAS_GO_HOME ( )
+  ; Straight up out of the place it stands in, then to AAS_HOME.
+  IF (TOOL_DATA[6].Z < 50.0) OR (AAS_HOME.A3 == 0.0) THEN
+    AAS_ERROR_CODE = 90
+    RETURN
+  ENDIF
+  AAS_RISE ( 0 )
+  AAS_FRAMES ( 0 )
+  PTP AAS_HOME
+END
+
+GLOBAL DEFFCT E6AXIS AAS_AXES ( P:IN )
+  ; The axes for the tool upright at P (in $BASE, with $TOOL), worked out here: with the gripper upright axis 4 is 0, so there is
+  ; one answer, also where axis 5 passes 0 (over the places nearest to the robot), where the controller's own way would let axes 4
+  ; and 6 spin. The arm's lengths are the controller's. AAS_REACH: FALSE if P is not upright, or an axis would pass its end.
+  DECL FRAME P, W
+  DECL E6AXIS Q
+  DECL REAL R, H, D, G, E, S, L
+  Q = AAS_HOME
+  AAS_REACH = FALSE
+  W = $BASE:P:INV_POS($TOOL)
+  IF (ABS(W.B) > 3.0) OR (ABS(W.C) < 177.0) THEN
+    RETURN Q
+  ENDIF
+  R = SQRT(W.X*W.X+W.Y*W.Y) - $LENGTH_A
+  H = W.Z + $TFLWP.Z - $TIRORO.Z
+  D = SQRT(R*R+H*H)
+  L = SQRT($TX3P3.X*$TX3P3.X+$TX3P3.Z*$TX3P3.Z)
+  IF (D > ($LENGTH_B+L-1.0)) OR (D < 50.0) THEN
+    RETURN Q
+  ENDIF
+  G = AAS_ANGLE(H,R) + ACOS(($LENGTH_B*$LENGTH_B+D*D-L*L)/(2.0*$LENGTH_B*D))   ; the upper arm, over level
+  E = R - $LENGTH_B*COS(G)
+  S = H - $LENGTH_B*SIN(G)
+  Q.A1 = -AAS_ANGLE(W.Y,W.X)
+  Q.A2 = -G
+  Q.A3 = G - AAS_ANGLE(S,E) + AAS_ANGLE($TX3P3.Z,$TX3P3.X)
+  Q.A4 = 0.0
+  Q.A5 = 90.0 - Q.A2 - Q.A3
+  Q.A6 = W.A - 180.0 + Q.A1
+  WHILE Q.A6 > (AAS_HOME.A6+180.0)
+    Q.A6 = Q.A6 - 360.0
+  ENDWHILE
+  WHILE Q.A6 < (AAS_HOME.A6-180.0)
+    Q.A6 = Q.A6 + 360.0
+  ENDWHILE
+  AAS_REACH = (Q.A1 > ($SOFTN_END[1]+1.0)) AND (Q.A1 < ($SOFTP_END[1]-1.0)) AND (Q.A2 > ($SOFTN_END[2]+1.0)) AND (Q.A2 < ($SOFTP_END[2]-1.0))
+  AAS_REACH = AAS_REACH AND (Q.A3 > ($SOFTN_END[3]+1.0)) AND (Q.A3 < ($SOFTP_END[3]-1.0)) AND (Q.A5 > ($SOFTN_END[5]+1.0)) AND (Q.A5 < ($SOFTP_END[5]-1.0))
+  AAS_REACH = AAS_REACH AND (Q.A6 > ($SOFTN_END[6]+1.0)) AND (Q.A6 < ($SOFTP_END[6]-1.0))
+  RETURN Q
+ENDFCT
+
+GLOBAL DEFFCT REAL AAS_ANGLE ( Y:IN, X:IN )
+  ; ATAN2 between -180 and 180, whichever way the controller counts
+  DECL REAL Y, X, A
+  A = ATAN2(Y,X)
+  IF A > 180.0 THEN
+    A = A - 360.0
+  ENDIF
+  RETURN A
+ENDFCT
+
+GLOBAL DEFFCT BOOL AAS_COLUMN ( P:IN, UP:IN )
+  ; Can it go straight up and down over P, as far as UP? And AAS_BEND: is axis 5 within 12 degrees of 0 somewhere on the way?
+  DECL FRAME P, Q
+  DECL E6AXIS X
+  DECL REAL UP
+  DECL INT I
+  Q = P
+  AAS_BEND = FALSE
+  FOR I = 0 TO 9
+    Q.Z = P.Z + UP*I/9.0
+    X = AAS_AXES ( Q )
+    IF NOT AAS_REACH THEN
+      RETURN FALSE
+    ENDIF
+    IF X.A5 < 12.0 THEN
+      AAS_BEND = TRUE
+    ENDIF
+  ENDFOR
+  RETURN TRUE
+ENDFCT
+
+GLOBAL DEF AAS_VERTICAL ( P:IN, FROM:IN, TILL:IN, SLOW:IN )
+  ; Straight up or down over P, from one height over it to another, and there it stops: a LIN, or where axis 5 passes 0 (AAS_BEND)
+  ; joint by joint in steps of 5 mm, which leave the line by less than 0.03 mm.
+  DECL FRAME P, Q
+  DECL E6AXIS X
+  DECL REAL FROM, TILL
+  DECL BOOL SLOW
+  DECL INT I, N
+  Q = P
+  IF NOT AAS_BEND THEN
+    $VEL.CP = AAS_FAST
+    IF SLOW THEN
+      $VEL.CP = AAS_SLOW
+    ENDIF
+    Q.Z = P.Z + TILL
+    LIN Q
+    RETURN
+  ENDIF
+  FOR I = 1 TO 6
+    $VEL_AXIS[I] = 5
+    IF SLOW THEN
+      $VEL_AXIS[I] = 1
+    ENDIF
+  ENDFOR
+  $APO.CPTP = 50
+  N = ABS(TILL-FROM)/5.0   ; an INT: rounded
+  FOR I = 1 TO N-1
+    Q.Z = P.Z + FROM + (TILL-FROM)*I/N
+    X = AAS_AXES ( Q )
+    PTP X C_PTP
+  ENDFOR
+  Q.Z = P.Z + TILL
+  X = AAS_AXES ( Q )
+  PTP X
+  FOR I = 1 TO 6
+    $VEL_AXIS[I] = 20
+  ENDFOR
+END
+
 GLOBAL DEF AAS_DOWN_TO ( B:IN, P:IN, FAR:IN )
-  ; Over P, then straight down to it, the last 30 mm slowly. FAR: from HOME, the way over it along the axes.
+  ; Over P, then straight down to it, the last 30 mm slowly. FAR: from home, the way over it along the axes.
+  ; If the arm cannot, error 92 and nothing moves.
   DECL INT B
   DECL FRAME P, Q
+  DECL E6AXIS X
   DECL BOOL FAR
   AAS_FRAMES ( B )
+  IF NOT AAS_COLUMN ( P, AAS_UP ) THEN
+    AAS_ERROR_CODE = 92
+    RETURN
+  ENDIF
   Q = P
   Q.Z = P.Z + AAS_UP
   IF FAR THEN
-    PTP Q
+    X = AAS_AXES ( Q )
+    PTP X
   ELSE
     $VEL.CP = AAS_FAST
     LIN Q
   ENDIF
-  $VEL.CP = AAS_FAST
-  Q.Z = P.Z + 30.0
-  LIN Q
-  $VEL.CP = AAS_SLOW
+  AAS_VERTICAL ( P, AAS_UP, 30.0, FALSE )
   AAS_BELOW = TRUE
-  LIN P
+  AAS_VERTICAL ( P, 30.0, 0.0, TRUE )
 END
 
 GLOBAL DEF AAS_RISE ( B:IN )
   ; Straight up from where the last job ended, if it ended at a place.
   DECL INT B
+  DECL FRAME P
   IF AAS_BELOW THEN
     AAS_FRAMES ( B )
     PTP $AXIS_ACT  ; no motion: a program just started has to begin with one
     WAIT SEC 0.3   ; the gripper has had its time to close or open
-    $VEL.CP = AAS_SLOW
-    LIN_REL {Z 30.0}
-    $VEL.CP = AAS_FAST
-    LIN_REL {Z 60.0}
+    P.X = $POS_ACT.X
+    P.Y = $POS_ACT.Y
+    P.Z = $POS_ACT.Z
+    P.A = $POS_ACT.A
+    P.B = $POS_ACT.B
+    P.C = $POS_ACT.C
+    IF NOT AAS_COLUMN ( P, AAS_UP ) THEN
+      AAS_BEND = FALSE   ; it was moved by hand: the controller's own way up
+    ENDIF
+    AAS_VERTICAL ( P, 0.0, 30.0, TRUE )
+    AAS_VERTICAL ( P, 30.0, AAS_UP, FALSE )
     AAS_BELOW = FALSE
   ENDIF
 END
