@@ -309,31 +309,3 @@ def test_capping_module_homes_and_crimps(request, tmp_path):
         closed, opened = [t for t, n, _ in sim.trace if n == "Crimper.Close"]
         assert opened - closed == pytest.approx(1.5, abs=0.3)
         assert ua.value("Equipment/LinearAxis/ActualPosition") == 0.0
-
-
-def test_inspection_module_judges_vials_and_rejects_them_on_demand(request, tmp_path):
-    """The camera's points over Modbus: the verdict, the image's number, and FailNext and FailEvery."""
-    with running(request, tmp_path, "inspection") as (sim, ua):
-        a = str(uuid.uuid4())
-        ready(sim, ua, a)
-
-        def run(skill, *args):
-            answer = ua.call(f"Skills/{skill}/Start", a, *args)               # answered when its run has ended, with its results
-            assert answer[:2] == [True, 0] and ua.value(f"Skills/{skill}/State") == S["Succeeded"]
-            return answer[2:]
-
-        def inspect():
-            passed, image, forced = run("Inspection")
-            assert [ua.value(f"Skills/Inspection/Results/{r}") for r in ("Passed", "ImageNo", "Forced")] == [passed, image, forced]
-            return passed, forced, image
-
-        assert inspect() == (True, False, 1.0)
-        run("FailNext")
-        assert ua.value("Equipment/SideCamera/Armed") is True
-        assert [inspect(), inspect()] == [(False, True, 2.0), (True, False, 3.0)]      # that one only
-        run("FailEvery", 2.0)
-        assert [inspect()[1] for _ in range(4)] == [False, True, False, True]
-        assert ua.call("Skills/FailEvery/Start", a, 101.0) == [False, E["OutOfRange"]]
-        run("FailEvery", 0.0)
-        assert [inspect()[1] for _ in range(2)] == [False, False]
-        assert ua.value("Equipment/SideCamera/ImageNo") == 9.0

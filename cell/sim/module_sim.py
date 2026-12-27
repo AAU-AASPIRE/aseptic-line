@@ -19,8 +19,6 @@ equipment item (``sim`` in cell/modules/*.yaml):
            step output from on until off. ``speed`` is the axis's real one: its real steps per unit
            are the rate over it, which a spec can state wrongly.
 ``servo``  records the angle of an LREAL output (None while it is off).
-``camera`` a camera with its image evaluation, as modpy simulates it (modpy.camera): the verdict ``seconds``
-           after Trigger; the vials in ``bad`` (counted from 1) do not pass; FailNext and SetEvery as the real one.
 ``values`` constant values of inputs.
 
     python cell/sim/module_sim.py cell/modules/filling.yaml [--port 1502]
@@ -36,8 +34,7 @@ import threading
 import time
 
 from modgen.spec import ModuleSpec, load
-from modpy.camera import Camera, SimEye
-from modpy.modbus import ModbusServer
+from modbus import ModbusServer
 
 
 class Axis:
@@ -76,7 +73,6 @@ class ModuleSim:
         self.points = {}      # "<Equipment>.<Point>" -> (table, address)
         self.axes: dict[str, Axis | Stepper] = {}
         self.servos: dict[str, str] = {}
-        self.cameras: dict[str, Camera] = {}
         self.values: dict[str, float] = {}
         self.trace: list[tuple[float, str, object]] = []   # (time, "<Eq>.<Output>", value) of every output change
         self.shoot_through = 0
@@ -95,8 +91,6 @@ class ModuleSim:
                     stepper.steps, stepper.budget, stepper.rate = eq.position.steps, eq.position.budget, eq.step_rate()
             if "servo" in sim:
                 self.servos[eq_name] = sim["servo"]["output"]
-            if "camera" in sim:
-                self.cameras[eq_name] = Camera(eq_name, eq, SimEye(sim["camera"] or {}), spec.module)
             for name, value in sim.get("values", {}).items():
                 self.values[f"{eq_name}.{name}"] = value
         self.step(0.0)
@@ -220,12 +214,6 @@ class ModuleSim:
                     self.set_input(eq, name, axis.position >= at if at >= 0.5 else axis.position <= at)
                 if axis.readout:
                     self.set_input(eq, axis.readout["input"], axis.position * float(axis.readout["span"]))
-            for eq, camera in self.cameras.items():
-                for name in self.spec.equipment[eq].outputs:
-                    camera.write(name, self.output(eq, name) or 0)
-                camera.tick(now)
-                for name in self.spec.equipment[eq].inputs:
-                    self.set_input(eq, name, camera.read(name))
             for key, value in self.values.items():
                 self.set_input(*key.split("."), value)
 

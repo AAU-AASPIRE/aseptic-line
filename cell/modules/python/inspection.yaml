@@ -1,41 +1,41 @@
-# Inspection module: one FPV camera on USB looks at the vial from the side (the user, 23 Dec 2026). Built
-# like the other modules: a Raspberry Pi 4 with Ubuntu Server, FORTE in Docker running the program made
-# from this spec, a manifest and the module service. The camera has no pins: the camera service (modpy's
-# camera, deploy/camera) runs beside FORTE, owns the camera, and serves the points
-# below over Modbus on the Pi itself. OPC UA carries the command and the verdict; the image goes from the
-# camera service to the image store over HTTP (S3), and the results name it by its number. The image is real, the
-# verdict simulated (the user, 23 Dec): OK, but for the vials FailNext and FailEvery make NOK.
-# Regenerate: python -m modgen
+# Inspection module: one FPV camera on USB looks at the vial from the side (the user, 23 Dec 2026). Run in Python
+# by modpy (aaspire-tools) on a Raspberry Pi 4 of its own, not generated for FORTE (27 Dec 2026, the user's choice), as
+# the robot modules are: one process serves the module over OPC UA as a generated module serves it and drives the
+# camera itself (modpy.camera). OPC UA carries the command and the verdict; the image goes to the image store over HTTP
+# (S3), and the results name it by its number. The image is real, the verdict simulated (the user, 23 Dec): OK, but
+# for the vials FailNext and FailEvery make NOK.
+#     python -m modpy serve cell/modules/python/inspection.yaml                        (simulated)
+#     python -m modpy serve cell/modules/python/inspection.yaml --live --target pi     (the camera; deploy/modpy/inspection.compose.yaml)
+
 module: Inspection
 project: InspectionModule
 package: inspection
 opcua_root: /Objects/Inspection
-modbus: {host: 127.0.0.1, port: 1509, unit: 1, poll_ms: 10}   # the camera service, or cell/sim/module_sim.py
 aas: {derived_from: InspectionModule}   # its AAS: of aas-model's Type AAS InspectionModule (asset type its class)
 
 targets:
-  pc: {host: localhost, io: modbus, images: "http://localhost:8333/inspection"}
+  pc: {host: localhost, images: "http://localhost:8333/inspection"}
   # Set up on 27 Dec 2026; this is its cable's address. The image store is the lab stack's.
-  pi: {host: 172.20.100.148, user: admin, io: modbus, board: pi4, images: "http://172.20.100.172:8333/inspection"}
+  pi: {host: 172.20.100.148, user: admin, board: pi4, images: "http://172.20.100.172:8333/inspection"}
 
 equipment:
   SideCamera:
     kind: Camera
     description: FPV camera on USB that looks at the vial from the side; its verdict is simulated
     inputs:
-      Ready:  {modbus: d0}                    # the camera delivers images
-      Done:   {modbus: d1}                    # the verdict and the image's number stand; off once Trigger is off
-      Passed: {modbus: d2}
-      Forced: {modbus: d3}                    # rejected because it was told to (FailNext, FailEvery), not by chance
-      Armed:  {modbus: d4}                    # the next vial is rejected
-      # A register holds 16 bits, so an image is a number from 1 to 65535 that the service counts and keeps.
-      ImageNo:      {type: LREAL, modbus: i0}
-      FailingEvery: {type: LREAL, modbus: i1}  # every nth vial is rejected, 0: none
+      Ready:  {var: Ready}  # the camera delivers images
+      Done:   {var: Done}  # the verdict and the image's number stand; off once Trigger is off
+      Passed: {var: Passed}
+      Forced: {var: Forced}  # rejected because it was told to (FailNext, FailEvery), not by chance
+      Armed:  {var: Armed}  # the next vial is rejected
+      # An image is a number from 1 to 65535 that the camera counts and keeps over a restart.
+      ImageNo:      {type: LREAL, var: ImageNo}
+      FailingEvery: {type: LREAL, var: FailingEvery}  # every nth vial is rejected, 0: none
     outputs:
-      Trigger:  {modbus: c0}
-      FailNext: {modbus: c1}
-      SetEvery: {modbus: c2}                  # takes Every over
-      Every:    {type: LREAL, modbus: h0, minimum: 0, maximum: 100}
+      Trigger:  {var: Trigger}
+      FailNext: {var: FailNext}
+      SetEvery: {var: SetEvery}  # takes Every over
+      Every:    {type: LREAL, var: Every, minimum: 0, maximum: 100}
     commands:
       Idle: {}
       Capture:  [Trigger]

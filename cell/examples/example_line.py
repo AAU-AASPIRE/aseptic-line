@@ -6,10 +6,8 @@ its shuttles, the modules and their components, three products and the process o
 Every AAS is an instance of aas-model's types (``Module``, ``Component``, ``ProductionSystem``,
 ``Product``, ``Process``):
 
-- The modules' AASs are made from their module specs by ``modreg``, the same spec their IEC 61499
-  program is generated from: the filling, stoppering and capping modules are built and run, and the
-  inspection module's program is generated and tried with a simulated camera (its Raspberry Pi is still to
-  come). The table's and the shuttles' come from what the planar controller says
+- The modules' AASs are made from their module specs by ``modreg``: the filling, stoppering and capping modules'
+  IEC 61499 programs are generated from the same spec, the inspection module is run from it in Python (modpy). The table's and the shuttles' come from what the planar controller says
   (``modreg.planar``).
 - The products are written out in Python (``products/``): a 2 mL vial, a prefilled syringe of 1 mL
   and a cartridge of 3 mL. Their recipes name no equipment.
@@ -36,7 +34,7 @@ from modgen import load                                 # noqa: E402
 from aas_model.constants import BASE_URL                                  # noqa: E402
 from aas_pydantic.submodel_templates.hierarchical_structures import ArcheType      # noqa: E402
 from modgen.spec import Location, Point                  # noqa: E402
-from modreg import cad, model, planar, profile as profiles   # noqa: E402
+from modreg import cad, model, planar, profile as profiles, pymodules   # noqa: E402
 from modreg.frames import place, relative               # noqa: E402
 from aas_model.submodel_templates.coordinates import Coordinates                 # noqa: E402
 from aas_model.submodel_templates.variables import MeasurementsGroup, Variables   # noqa: E402
@@ -54,7 +52,7 @@ from products.vial_2ml import vial_2ml                  # noqa: E402
 # The resources of the example line, in the order a product passes them.
 # This line's own specs, whatever modgen's cell is (the tools' tests import this file with theirs).
 SPECS = HERE.parent / "modules"
-RESOURCES = [SPECS / "filling.yaml", SPECS / "stoppering.yaml", SPECS / "capping.yaml", SPECS / "inspection.yaml"]
+RESOURCES = [SPECS / "filling.yaml", SPECS / "stoppering.yaml", SPECS / "capping.yaml", SPECS / "python" / "inspection.yaml"]
 
 
 # The products made on the line, and the process of each on it (written out in Python).
@@ -105,8 +103,8 @@ LAYOUT = {
 # their switch ports put them (deploy's places.yaml, which register.py reads on each Pi), round the top
 # left corner since 15 Dec: filling west of flyway 1, stoppering west of flyway 2 (one down since the
 # evening, so that it and the second stoppering module, beside the line north of flyway 0, do not work
-# over the same flyway), capping north of flyway 1. The inspection module is
-# not there yet: east of flyway 1 until it has a port.
+# over the same flyway), capping north of flyway 1; since 27 Dec inspection east
+# of flyway 1.
 LAB_LAYOUT = {
     "FillingModule": Location(x=0.0, y=360.0, rz=-90.0),
     "StopperingModule": Location(x=0.0, y=600.0, rz=-90.0),
@@ -143,7 +141,8 @@ def described(path: Path, target: str | None = None) -> tuple[dict, ...]:
     spec has no such target, its first; the module is not read). The module's is the first."""
     spec = load(path)
     target = target if target in spec.targets else next(iter(spec.targets))
-    found = profiles.describe_all(spec, target, spec_path=path.relative_to(HERE.parents[1]).as_posix())
+    described_by = pymodules if pymodules.runs_in_python(path) else profiles
+    found = described_by.describe_all(spec, target, spec_path=path.relative_to(HERE.parents[1]).as_posix())
     return tuple(model.build(profile) for profile in found)
 
 
