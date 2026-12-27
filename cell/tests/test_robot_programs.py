@@ -325,6 +325,26 @@ def test_a_reject_into_the_bin():
     assert robot.job(1) == 0 and [m[0] for m in robot.moves] == ["HOME"]
 
 
+def test_look_halts_over_each_point_and_touches_none():
+    ways = {1: ("tiles", [(0, 0), (240, 0), (240, 240), (0, 240)], 0), 2: ("holder", [(0, 0), (217, 0), (217, 218), (0, 218)], 0),
+            3: ("robot", [(240, 207)], 198.95), 4: ("nest", [(0, 0), (160, 0), (160, 160), (0, 160)], 16.15)}
+    text = (KUKA / "AaspireLook.src").read_text(encoding="utf8")
+    for what, (base, points, z) in ways.items():
+        robot = taught("AaspireInfeed")
+        robot.moves = []
+        robot.source("AaspireLook", text.replace("WHAT=1\n", f"WHAT={what}\n", 1) if what > 1 else text)
+        robot.v["BASE_DATA"][5], robot.v["BASE_DATA"][8] = Frame(X=120.0, Y=120.0, Z=55.0, A=0.0, B=0.0, C=0.0), Frame(X=-107.0, Y=347.0, Z=77.0, A=-90.0, B=0.0, C=0.0)
+        robot.v["TOOL_DATA"][5] = Frame(X=0, Y=0, Z=160.7, A=0, B=0, C=0)
+        robot.v["AAS_LOOK_X"].update({1: 0.0, 2: 240.0, 3: 240.0, 4: 0.0})
+        robot.v["AAS_LOOK_Y"].update({1: 0.0, 2: 0.0, 3: 240.0, 4: 240.0})
+        robot.v["AAS_LOOK_A"] = -90.0
+        robot.v["AaspireLook"]()
+        halts = [i for i, m in enumerate(robot.moves) if m == ("HALT",)]
+        assert robot.moves[0] == robot.moves[-1] == ("HOME",)
+        assert [robot.moves[i - 1][1:5] for i in halts] == [pytest.approx((base, x, y, z + 30), abs=0.01) for x, y in points]
+        assert min(m[4] for m in robot.moves if len(m) > 1) > z + 29.9
+
+
 def test_the_pins_heights_are_the_programs():
     """As cad/teaching has them, when that private folder is there."""
     text = KUKA.parents[3] / "aaspire-internal" / "cad" / "teaching" / "teaching.txt"

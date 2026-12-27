@@ -1,0 +1,104 @@
+&ACCESS RVO1
+&REL 1
+&PARAM DISKPATH = KRC:\R1\Program
+DEF  AaspireLook ( )
+; Do the points this robot was given, computed or taught, meet the real things? It goes over them one by one and halts; it touches
+; nothing itself. Only in T1, the enabling switch in hand, nobody in reach; it holds the override at 10 % or less.
+; Before: the table empty (no shuttle within the robot's reach but for WHAT=3), AaspireVars and tools 5 and 6, bases 5, 6, 8 filled in.
+;   WHAT=1  the pointer over four corners of the tiles (tool 5, base 5): does the robot stand where it is thought to?
+;   WHAT=2  the pointer over the four seats of the printed holder, the nest taken out (tool 5, base 8): front left, front right,
+;           back right, back left
+;   WHAT=3  the open gripper over the shuttle's place (tool 6)
+;   WHAT=4  the open gripper over the four corner places of the big vials' nest (tool 6, base 6)
+; LOW: how far over the point it stops. First 30, then 10. At a halt: look from two sides, or jog the pointer onto the point (only
+; X, Y, Z, never turned) and have the PC read it (aaspire-internal cad/cell/fit.py). Then jog up again and press start twice: it
+; returns to its point and goes on.
+  DECL INT WHAT, I, N
+  DECL REAL LOW, HIGH
+  DECL FRAME P, Q
+  DECL E6AXIS X
+
+  WHAT=1
+  LOW=30.0
+  HIGH=150.0       ; from one to the next, over a shuttle with its vial
+
+  BAS (#INITMOV,0 )
+  IF $MODE_OP<>#T1 THEN
+    HALT
+    RETURN
+  ENDIF
+  IF $OV_PRO > 10 THEN
+    $OV_PRO = 10
+  ENDIF
+  IF (LOW < 5.0) OR (LOW > 100.0) OR (TOOL_DATA[5].Z < 50.0) THEN
+    HALT           ; too low for this program, or tool 5 is empty
+    RETURN
+  ENDIF
+  IF ((WHAT==1) AND (BASE_DATA[5].X==0.0)) OR ((WHAT==2) AND (BASE_DATA[8].X==0.0)) OR ((WHAT>2) AND NOT AAS_TAUGHT((WHAT==4),(WHAT==3),FALSE)) THEN
+    HALT           ; what this needs is not filled in
+    RETURN
+  ENDIF
+  AAS_ERROR_CODE=0
+  AAS_GO_HOME ( )
+  IF AAS_ERROR_CODE<>0 THEN
+    HALT           ; no home
+    RETURN
+  ENDIF
+
+  N=4
+  IF WHAT==3 THEN
+    N=1
+  ENDIF
+  FOR I = 1 TO N
+    P = {X 0.0,Y 0.0,Z 0.0,A 0.0,B 0.0,C 180.0}
+    SWITCH WHAT
+    CASE 1
+      AAS_FRAMES ( 5 )
+      P.X = AAS_LOOK_X[I]
+      P.Y = AAS_LOOK_Y[I]
+      P.A = AAS_LOOK_A
+    CASE 2
+      AAS_FRAMES ( 8 )
+      IF (I==2) OR (I==3) THEN
+        P.X = 217.0
+      ENDIF
+      IF I>2 THEN
+        P.Y = 218.0
+      ENDIF
+      P.A = AAS_NEST_A
+    CASE 3
+      AAS_FRAMES ( 0 )
+      P = AAS_P_SHUTTLE
+      P.Z = P.Z + AAS_SHUTTLE_Z[1]
+    CASE 4
+      AAS_FRAMES ( 6 )
+      IF (I==2) OR (I==3) THEN
+        P.X = 160.0
+      ENDIF
+      IF I>2 THEN
+        P.Y = 160.0
+      ENDIF
+      P.Z = AAS_NEST_Z[1]
+      P.A = AAS_NEST_A
+    DEFAULT
+      HALT         ; no such WHAT
+      RETURN
+    ENDSWITCH
+    IF WHAT<3 THEN
+      $TOOL = TOOL_DATA[5]
+    ENDIF
+    P.Z = P.Z + LOW
+    IF NOT AAS_COLUMN ( P, (HIGH-LOW) ) THEN
+      HALT         ; out of reach: is the base right?
+      RETURN
+    ENDIF
+    Q = P
+    Q.Z = P.Z + HIGH - LOW
+    X = AAS_AXES ( Q )
+    PTP X
+    AAS_VERTICAL ( P, (HIGH-LOW), 0.0, FALSE )
+    HALT           ; over the point
+    AAS_VERTICAL ( P, 0.0, (HIGH-LOW), FALSE )
+  ENDFOR
+  AAS_GO_HOME ( )
+END
