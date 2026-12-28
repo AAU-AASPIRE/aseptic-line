@@ -266,7 +266,7 @@ def test_no_job_without_the_tool_or_the_nests_base(program):
 
 def test_a_vial_from_every_place_of_every_nest_onto_the_shuttle():
     robot, bent = taught("AaspireInfeed"), set()
-    for nest, (z, over) in {1: (13.65, 5.65), 2: (-20.7, -17.7), 3: (31.8, 24.75), 4: (-0.45, -8.25)}.items():
+    for nest, (z, over, drop) in {1: (13.65, 5.65, 14), 2: (-20.7, -17.7, 1), 3: (31.8, 24.75, 45), 4: (-0.45, -8.25, 12)}.items():
         for slot in range(1, 26):
             x, y = (slot - 1) % 5 * 40.0, (slot - 1) // 5 * -40.0                                 # as one reads
             assert robot.job(2, nest * 100 + slot) == 0
@@ -279,7 +279,7 @@ def test_a_vial_from_every_place_of_every_nest_onto_the_shuttle():
             n = next(i for i, m in enumerate(robot.moves) if m[1] == "robot")
             assert straight(robot.moves[:n], "nest", x, y, (z + 30, z + 90), z + 90) == steps
             assert robot.moves[n][0] == "LIN"                                                       # across, 90 mm over both
-            assert not straight(robot.moves[n:], "robot", 240.0, 207.0, [190.8 + over + 1 + d for d in (90, 30)], 191.8 + over)
+            assert not straight(robot.moves[n:], "robot", 240.0, 207.0, [190.8 + over + drop + d for d in (90, 30)], 190.8 + over + drop)
             assert robot.job(1) == 0 and [m[0] for m in robot.moves] == ["LIN", "LIN", "HOME"]      # never sideways out of the holder
     assert bent and {(slot - 1) % 5 for _, slot in bent} <= {3, 4}                                  # only nearest to the robot
     assert robot.job(2, 126) == 91 and robot.job(2, 501) == 91 and robot.moves == []
@@ -342,7 +342,7 @@ def test_an_axis_4_whose_mastering_is_off():
             assert robot.job(3) == 0
             n = next(i for i, m in enumerate(robot.moves) if m[1] == "robot")
             assert straight(robot.moves[:n], "nest", x, y, (z + 30, z + 90), z + 90)
-            over = 190.8 + robot.v["AAS_SHUTTLE_Z"][nest] + 1
+            over = 190.8 + robot.v["AAS_SHUTTLE_Z"][nest] + robot.v["AAS_DROP_SHUTTLE"][nest]
             assert straight(robot.moves[n:], "robot", 240.0, 207.0, (over + 90, over + 30), over)
             assert robot.job(1) == 0 and robot.moves[-1] == ("HOME",) and straight(robot.moves[:-1], "robot", 240.0, 207.0, (over + 30, over + 90), over + 90)
 
@@ -359,11 +359,11 @@ def test_an_arm_far_beside_its_place_does_not_go_down():
 def test_loading_at_the_shuttle_takes_the_product_and_the_shift_it_is_given():
     """Also with no pick from a nest before it: to try KUKA1 at the shuttle alone."""
     robot = taught("AaspireInfeed")
-    for product, z in ((0, 5.65), (3, 24.75), (4, -8.25)):
+    for product, z in ((0, 19.65), (3, 69.75), (4, 3.75)):
         robot.v.update(AAS_PRODUCT=product, AAS_OFFSET_X=1.5, AAS_OFFSET_Y=-0.5, AAS_OFFSET_Z=15.0)
-        assert robot.job(3) == 0 and robot.moves[-1][1:5] == pytest.approx(("robot", 241.5, 206.5, 190.8 + z + 16), abs=0.01)
+        assert robot.job(3) == 0 and robot.moves[-1][1:5] == pytest.approx(("robot", 241.5, 206.5, 190.8 + z + 15), abs=0.01)
     robot.v.update(AAS_PRODUCT=0, AAS_OFFSET_X=0.0, AAS_OFFSET_Y=0.0, AAS_OFFSET_Z=0.0)
-    assert robot.job(2, 305) == 0 and robot.job(3) == 0 and robot.moves[-1][4] == pytest.approx(190.8 + 24.75 + 1, abs=0.01)      # that of the nest it came from
+    assert robot.job(2, 305) == 0 and robot.job(3) == 0 and robot.moves[-1][4] == pytest.approx(190.8 + 24.75 + 45, abs=0.01)      # that of the nest it came from
 
 
 def test_the_axes_are_the_arms_own():

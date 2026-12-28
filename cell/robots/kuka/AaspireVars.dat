@@ -83,6 +83,13 @@ AAS_DROP[1]=14.0
 AAS_DROP[2]=1.0
 AAS_DROP[3]=37.0
 AAS_DROP[4]=18.0
+; KUKA1: the same over its place on the shuttle, so that a product that hangs askew goes 18 to 20 mm into its holder and falls the rest.
+; The syringe's was tried on 28 Dec 2026; all the way down it ran against the holder
+DECL GLOBAL REAL AAS_DROP_SHUTTLE[4]
+AAS_DROP_SHUTTLE[1]=14.0
+AAS_DROP_SHUTTLE[2]=1.0
+AAS_DROP_SHUTTLE[3]=45.0
+AAS_DROP_SHUTTLE[4]=12.0
 ;ENDFOLD
 
 ;FOLD How it moves over a place (AaspireMoves)

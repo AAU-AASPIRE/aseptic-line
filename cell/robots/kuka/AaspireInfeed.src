@@ -90,8 +90,8 @@ DEF PICK_FROM_TRAY ( )
 END
 
 DEF PLACE_ON_SHUTTLE ( )
-  ; Up out of the tray, over the shuttle and down, 1 mm short of the holder's bottom: the container drops that far when the
-  ; module opens the gripper. Home (job 1) leaves upwards. Which product: AAS_PRODUCT if the module gave one, else that of the
+  ; Up out of the tray, over the shuttle and down, as far over its place as AAS_DROP_SHUTTLE has it: the container drops that far
+  ; when the module opens the gripper. Home (job 1) leaves upwards. Which product: AAS_PRODUCT if the module gave one, else that of the
   ; nest last picked from, else the big vial.
   DECL FRAME GRASP
   DECL INT NEST
@@ -109,7 +109,7 @@ DEF PLACE_ON_SHUTTLE ( )
   GRASP = AAS_P_SHUTTLE
   GRASP.X = GRASP.X + AAS_OFFSET_X
   GRASP.Y = GRASP.Y + AAS_OFFSET_Y
-  GRASP.Z = GRASP.Z + AAS_SHUTTLE_Z[NEST] + AAS_OFFSET_Z + 1.0
+  GRASP.Z = GRASP.Z + AAS_SHUTTLE_Z[NEST] + AAS_OFFSET_Z + AAS_DROP_SHUTTLE[NEST]
   AAS_RISE ( TRAY_BASE )
   AAS_DOWN_TO ( 0, GRASP, FALSE )
 END
