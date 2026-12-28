@@ -69,15 +69,25 @@ AAS_SHUTTLE_Z[1]=5.65
 AAS_SHUTTLE_Z[2]=-17.7
 AAS_SHUTTLE_Z[3]=24.75
 AAS_SHUTTLE_Z[4]=-8.25
+; KUKA4: how far over its place in the nest a product is let go and falls into its cup. Tried on 28 Dec 2026: big vial, syringe (both
+; about 18 mm down in the nest); the other two not yet, so nearly to the bottom
+DECL GLOBAL REAL AAS_DROP[4]
+AAS_DROP[1]=14.0
+AAS_DROP[2]=1.0
+AAS_DROP[3]=37.0
+AAS_DROP[4]=1.0
 ;ENDFOLD
 
 ;FOLD How it moves over a place (AaspireMoves)
 DECL GLOBAL REAL AAS_UP=90.0       ; a product comes out of its cup and over the others: 81.3 mm the longest (AAS_RISE goes as far: 30 and 60)
 DECL GLOBAL REAL AAS_FAST=0.1      ; m/s
 DECL GLOBAL REAL AAS_SLOW=0.02     ; m/s, the last 30 mm down and the first up
+DECL GLOBAL INT AAS_SWING=16       ; percent of the axes' speed, on the ways between the places
 DECL GLOBAL BOOL AAS_BELOW=FALSE   ; the last job ended down at a place: straight up first
 DECL GLOBAL BOOL AAS_REACH=FALSE   ; AAS_AXES: the arm gets there
-DECL GLOBAL BOOL AAS_BEND=FALSE    ; AAS_COLUMN: axis 5 comes near 0 on the way up or down
+DECL GLOBAL BOOL AAS_BEND=FALSE    ; AAS_COLUMN: axis 5 passes 0 on the way up or down, so it goes joint by joint
+DECL GLOBAL BOOL AAS_JOINTS=FALSE  ; the last way down was joint by joint
+DECL GLOBAL FRAME AAS_FIX={X 0.0,Y 0.0,Z 0.0,A 0.0,B 0.0,C 0.0}   ; AAS_SEE: what was missing there
 ;ENDFOLD
 
 ; The home of these programs, high and drawn back. In the robot's own XHOME the gripper is where a shuttle's vial comes.
@@ -108,5 +118,5 @@ AAS_LOOK_Y[4]=0.0
 DECL GLOBAL REAL AAS_LOOK_A=0.0
 
 ; AAS_ERROR_CODE: 1 no such job, 90 not taught yet (AAS_HOME, tool 6, base 6, AAS_P_SHUTTLE or AAS_P_BIN), 91 no such nest or slot,
-; 92 the arm cannot reach the place, or the air over it.
+; 92 the arm cannot reach the place, or the air over it, 93 it ended more than 5 mm beside a place it went to joint by joint.
 ENDDAT

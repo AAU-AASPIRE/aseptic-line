@@ -91,6 +91,7 @@ DEF  AaspireLook ( )
       $TOOL = TOOL_DATA[5]
     ENDIF
     P.Z = P.Z + LOW
+    AAS_FIX = $NULLFRAME
     IF NOT AAS_COLUMN ( P, (HIGH-LOW) ) THEN
       HALT         ; out of reach: is the base right?
       RETURN
@@ -99,6 +100,9 @@ DEF  AaspireLook ( )
     Q.Z = P.Z + HIGH - LOW
     X = AAS_AXES ( Q )
     PTP X
+    IF AAS_BEND THEN
+      AAS_SEE ( Q )
+    ENDIF
     AAS_VERTICAL ( P, (HIGH-LOW), 0.0, FALSE )
     HALT           ; over the point
     AAS_VERTICAL ( P, 0.0, (HIGH-LOW), FALSE )

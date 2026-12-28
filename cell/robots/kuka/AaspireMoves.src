@@ -4,8 +4,8 @@
 DEF  AaspireMoves ( )
 ; How the three robots move (AaspireInfeed, AaspireOutfeed, AaspireReject call these; nothing here runs by itself).
 ; Straight up and down over a place, with tool 6, the gripper; never sideways below AAS_UP over it. Written 27 Dec 2026, the axes
-; worked out since 28 Dec (a nest's places nearest to the robot are where axis 5 passes 0); not run on a robot yet: the first time in
-; T1, one job at a time.
+; worked out since 28 Dec (over a nest's places nearest to the robot axis 5 can pass 0). KUKA4 runs them since 28 Dec 2026; on another
+; robot the first time in T1, one job at a time.
 END
 
 GLOBAL DEFFCT BOOL AAS_TAUGHT ( NEST:IN, SHUTTLE:IN, BIN:IN )
@@ -37,7 +37,7 @@ GLOBAL DEF AAS_FRAMES ( B:IN )
     $BASE = BASE_DATA[B]
   ENDIF
   FOR I = 1 TO 6
-    $VEL_AXIS[I] = 20
+    $VEL_AXIS[I] = AAS_SWING
     $ACC_AXIS[I] = 50
   ENDFOR
   $ACC.CP = 0.5
@@ -60,13 +60,16 @@ GLOBAL DEFFCT E6AXIS AAS_AXES ( P:IN )
   ; The axes for the tool upright at P (in $BASE, with $TOOL), worked out here: with the gripper upright axis 4 is 0, so there is
   ; one answer, also where axis 5 passes 0 (over the places nearest to the robot), where the controller's own way would let axes 4
   ; and 6 spin. The arm's lengths are the controller's. AAS_REACH: FALSE if P is not upright, or an axis would pass its end.
-  ; Bases and points are in the controller's world, as it shows and teaches them; $ROBROOT is where the robot's foot stands in it.
+  ; AAS_FIX: what AAS_SEE found to be missing, from the robot's foot. Bases and points are in the controller's world, as it shows and teaches them; $ROBROOT is where the robot's foot stands in it.
   DECL FRAME P, W
   DECL E6AXIS Q
   DECL REAL R, H, D, G, E, S, L
   Q = AAS_HOME
   AAS_REACH = FALSE
   W = INV_POS($ROBROOT):$BASE:P:INV_POS($TOOL)
+  W.X = W.X + AAS_FIX.X
+  W.Y = W.Y + AAS_FIX.Y
+  W.Z = W.Z + AAS_FIX.Z
   IF (ABS(W.B) > 3.0) OR (ABS(W.C) < 177.0) THEN
     RETURN Q
   ENDIF
@@ -109,7 +112,8 @@ GLOBAL DEFFCT REAL AAS_ANGLE ( Y:IN, X:IN )
 ENDFCT
 
 GLOBAL DEFFCT BOOL AAS_COLUMN ( P:IN, UP:IN )
-  ; Can it go straight up and down over P, as far as UP? And AAS_BEND: is axis 5 within 12 degrees of 0 somewhere on the way?
+  ; Can it go straight up and down over P, as far as UP? And AAS_BEND: does axis 5 pass 0 on the way, or come within 3 degrees of it?
+  ; (Until 28 Dec 2026 it was 12: a LIN holds from 3 up, the gripper being upright axis 4 has hardly to turn.)
   DECL FRAME P, Q
   DECL E6AXIS X
   DECL REAL UP
@@ -122,7 +126,7 @@ GLOBAL DEFFCT BOOL AAS_COLUMN ( P:IN, UP:IN )
     IF NOT AAS_REACH THEN
       RETURN FALSE
     ENDIF
-    IF X.A5 < 12.0 THEN
+    IF X.A5 < 3.0 THEN
       AAS_BEND = TRUE
     ENDIF
   ENDFOR
@@ -131,55 +135,98 @@ ENDFCT
 
 GLOBAL DEF AAS_VERTICAL ( P:IN, FROM:IN, TILL:IN, SLOW:IN )
   ; Straight up or down over P, from one height over it to another, and there it stops: a LIN, or where axis 5 passes 0 (AAS_BEND)
-  ; joint by joint in steps of 5 mm, which leave the line by less than 0.03 mm.
+  ; joint by joint, about as fast, in steps of 10 mm, slowly 5, which leave the line by less than 0.15 and 0.03 mm.
   DECL FRAME P, Q
-  DECL E6AXIS X
-  DECL REAL FROM, TILL
+  DECL E6AXIS X, Y
+  DECL REAL FROM, TILL, H, D, V, S
   DECL BOOL SLOW
-  DECL INT I, N
+  DECL INT I, N, PACE
   Q = P
+  V = AAS_FAST
+  S = 10.0
+  IF SLOW THEN
+    V = AAS_SLOW
+    S = 5.0
+  ENDIF
   IF NOT AAS_BEND THEN
-    $VEL.CP = AAS_FAST
-    IF SLOW THEN
-      $VEL.CP = AAS_SLOW
-    ENDIF
+    $VEL.CP = V
     Q.Z = P.Z + TILL
     LIN Q
     RETURN
   ENDIF
+  H = ABS(TILL-FROM)
+  Q.Z = P.Z + FROM
+  X = AAS_AXES ( Q )
+  Q.Z = P.Z + TILL
+  Y = AAS_AXES ( Q )
+  D = ABS(Y.A1-X.A1)       ; how far the axis turns that turns most
+  IF ABS(Y.A2-X.A2) > D THEN
+    D = ABS(Y.A2-X.A2)
+  ENDIF
+  IF ABS(Y.A3-X.A3) > D THEN
+    D = ABS(Y.A3-X.A3)
+  ENDIF
+  IF ABS(Y.A5-X.A5) > D THEN
+    D = ABS(Y.A5-X.A5)
+  ENDIF
+  PACE = 200.0*V*D/H       ; in percent of 500 degrees/s, what these arms' axes do at least or nearly; an INT: rounded
+  IF PACE < 1 THEN
+    PACE = 1
+  ENDIF
+  IF PACE > 40 THEN
+    PACE = 40
+  ENDIF
   FOR I = 1 TO 6
-    $VEL_AXIS[I] = 5
-    IF SLOW THEN
-      $VEL_AXIS[I] = 1
-    ENDIF
+    $VEL_AXIS[I] = PACE
   ENDFOR
   $APO.CPTP = 50
-  N = ABS(TILL-FROM)/5.0   ; an INT: rounded
+  N = H/S                  ; an INT: rounded
   FOR I = 1 TO N-1
     Q.Z = P.Z + FROM + (TILL-FROM)*I/N
     X = AAS_AXES ( Q )
     PTP X C_PTP
   ENDFOR
-  Q.Z = P.Z + TILL
-  X = AAS_AXES ( Q )
-  PTP X
+  PTP Y
   FOR I = 1 TO 6
-    $VEL_AXIS[I] = 20
+    $VEL_AXIS[I] = AAS_SWING
   ENDFOR
+END
+
+GLOBAL DEF AAS_SEE ( Q:IN )
+  ; It was sent to Q joint by joint and stands: how far beside Q is it really? KUKA4 ends 0.9 mm aside and 2 mm low (28 Dec 2026), as the
+  ; controller's own corrections for its arm ($ABS_ACCUR) are in the places it goes to, not in axes worked out here. What is missing
+  ; is added to AAS_FIX, which AAS_AXES puts in from then on. More than 5 mm: something else is wrong, error 93.
+  DECL FRAME Q, R, W
+  WAIT SEC 0.1
+  R = Q
+  R.X = $POS_ACT.X
+  R.Y = $POS_ACT.Y
+  R.Z = $POS_ACT.Z
+  W = INV_POS($ROBROOT):$BASE:Q
+  R = INV_POS($ROBROOT):$BASE:R
+  AAS_FIX.X = AAS_FIX.X + W.X - R.X
+  AAS_FIX.Y = AAS_FIX.Y + W.Y - R.Y
+  AAS_FIX.Z = AAS_FIX.Z + W.Z - R.Z
+  IF SQRT(AAS_FIX.X*AAS_FIX.X+AAS_FIX.Y*AAS_FIX.Y+AAS_FIX.Z*AAS_FIX.Z) > 5.0 THEN
+    AAS_ERROR_CODE = 93
+  ENDIF
 END
 
 GLOBAL DEF AAS_DOWN_TO ( B:IN, P:IN, FAR:IN )
   ; Over P, then straight down to it, the last 30 mm slowly. FAR: from home, the way over it along the axes.
+  ; Where it goes joint by joint it looks twice how far it is beside the line, over the place and 30 mm over it, and puts it right.
   ; If the arm cannot, error 92 and nothing moves.
   DECL INT B
   DECL FRAME P, Q
   DECL E6AXIS X
   DECL BOOL FAR
   AAS_FRAMES ( B )
+  AAS_FIX = $NULLFRAME
   IF NOT AAS_COLUMN ( P, AAS_UP ) THEN
     AAS_ERROR_CODE = 92
     RETURN
   ENDIF
+  AAS_JOINTS = AAS_BEND
   Q = P
   Q.Z = P.Z + AAS_UP
   IF FAR THEN
@@ -189,8 +236,23 @@ GLOBAL DEF AAS_DOWN_TO ( B:IN, P:IN, FAR:IN )
     $VEL.CP = AAS_FAST
     LIN Q
   ENDIF
+  IF AAS_BEND THEN
+    X = AAS_AXES ( Q )
+    PTP X
+    AAS_SEE ( Q )
+    IF AAS_ERROR_CODE <> 0 THEN
+      RETURN
+    ENDIF
+  ENDIF
   AAS_VERTICAL ( P, AAS_UP, 30.0, FALSE )
   AAS_BELOW = TRUE
+  IF AAS_BEND THEN
+    Q.Z = P.Z + 30.0
+    AAS_SEE ( Q )
+    IF AAS_ERROR_CODE <> 0 THEN
+      RETURN
+    ENDIF
+  ENDIF
   AAS_VERTICAL ( P, 30.0, 0.0, TRUE )
 END
 
@@ -210,6 +272,11 @@ GLOBAL DEF AAS_RISE ( B:IN )
     P.C = $POS_ACT.C
     IF NOT AAS_COLUMN ( P, AAS_UP ) THEN
       AAS_BEND = FALSE   ; it was moved by hand: the controller's own way up
+    ENDIF
+    AAS_BEND = AAS_BEND AND AAS_JOINTS   ; up as it came down, with the AAS_FIX found there
+    IF AAS_BEND THEN
+      P.B = 0.0        ; AAS_FIX has what its little lean does
+      P.C = 180.0
     ENDIF
     AAS_VERTICAL ( P, 0.0, 30.0, TRUE )
     AAS_VERTICAL ( P, 30.0, AAS_UP, FALSE )
