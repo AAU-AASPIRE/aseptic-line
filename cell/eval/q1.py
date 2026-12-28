@@ -1,7 +1,7 @@
 """Q1 of docs/cirp-evaluation.md: the activation time, management commands and unavailability of a
 change, online and by a restart, and how they scale with the change's and the program's size.
 
-    python cell/eval/q1.py --forte runtime/fbe/build/modules-win/forte/build/forte/forte.exe
+    python cell/eval/q1.py --forte ../forte-runtime/fbe/build/modules-win/forte/build/forte/forte.exe
     python cell/eval/q1.py --forte ... --runs 1 --warmup 0 -v         # the pilot: one run per cell
     python cell/eval/q1.py --forte ... --resume cell/eval/results/q1-<when>.jsonl
     python cell/eval/q1.py --pi                                       # on the module's Pi: PI_CELLS, 10 runs each

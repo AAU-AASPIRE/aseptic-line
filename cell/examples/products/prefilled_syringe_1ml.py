@@ -22,7 +22,7 @@ from aas_model.product_template import (
     BillOfMaterial, ProductPart, PartQuantity, PartQuantityUnit, Product, ProductEntry, plan_id,
 )
 from aas_model.submodel_templates.product import process_parameters as pp, production_sequence as ps
-from aas_pydantic import Capability, Key, ModelReference, Property, Qualifier
+from aas_pydantic import Capability, Key, ModelReference, Qualifier
 from aas_pydantic.submodel_templates import capability_description as cd
 from aas_pydantic.submodel_templates.hierarchical_structures import ArcheType
 from aas_pydantic.submodel_templates.nameplate import (

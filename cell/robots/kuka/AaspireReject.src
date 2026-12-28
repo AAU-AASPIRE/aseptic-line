@@ -63,7 +63,7 @@ END
 
 DEF PICK_REJECT ( )
   ; The open gripper around the rejected container on the shuttle; the module closes it afterwards (its ESP32).
-  ; Which product: AAS_PRODUCT if the module gave one, else that of the nest last used, else the big vial.
+  ; Which product: AAS_PRODUCT if the module gave one, else the big vial.
   DECL FRAME GRASP
   DECL INT NEST
   IF NOT AAS_TAUGHT ( FALSE, TRUE, FALSE ) THEN

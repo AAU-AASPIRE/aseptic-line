@@ -1,7 +1,7 @@
 """The paper's changes, online and by a restart, timed on FORTE with the simulated IO (B1 and B2 in
 docs/next-steps.md).
 
-    python cell/eval/scenarios.py --forte runtime/fbe/build/modules-win/forte/build/forte/forte.exe --runs 5
+    python cell/eval/scenarios.py --forte ../forte-runtime/fbe/build/modules-win/forte/build/forte/forte.exe --runs 5
     python cell/eval/scenarios.py --forte ... --only written planned --runs 1
     python cell/eval/scenarios.py --pi --only plug value written --runs 5   # on the filling Pi, at the bench
 
@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import argparse
 import copy
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack
 from datetime import datetime
 import json
 from pathlib import Path
@@ -414,7 +414,7 @@ def table(results: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--forte", help="A FORTE built with every module (runtime/build-modules.ps1)")
+    parser.add_argument("--forte", help="A FORTE built with every module (../forte-runtime/build-modules.ps1)")
     parser.add_argument("--pi", action="store_true",
                         help="The filling module on its Raspberry Pi instead (moves the axis: someone at the bench)")
     parser.add_argument("--runs", type=int, default=3, help="Runs of each scenario")

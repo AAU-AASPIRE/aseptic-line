@@ -2,7 +2,7 @@
 the filling module with five skills; the reconciler asked to find and remove each; the generator's
 program the oracle.
 
-    python cell/eval/q3.py --forte runtime/fbe/build/modules-win-eval/output/bin/forte.exe
+    python cell/eval/q3.py --forte ../forte-runtime/fbe/build/modules-win-eval/output/bin/forte.exe
     python cell/eval/q3.py --forte ... --pilot -v          # three runs of each kind
     python cell/eval/q3.py --forte ... --per-kind 10       # the paper's: 10 of each kind, 20 clean (110 runs)
     python cell/eval/q3.py --forte ... --only P1 P4 --resume cell/eval/results/q3-<when>.jsonl
