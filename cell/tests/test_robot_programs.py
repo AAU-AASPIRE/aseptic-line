@@ -92,7 +92,7 @@ class Robot:
         self.wrong, self.zero, self.said, self.last = np.array(wrong, float), np.array(zero, float), None, None
         self.moves, self.axes, self.at, self.waited, self.arm = [], [], None, 0, arm
         tool = Array({6: Frame(X=0, Y=0, Z=110.7, A=0, B=0, C=0)})
-        base = Array({6: Frame(X=90.0, Y=320.0, Z=119.0, A=-90.0, B=0.0, C=0.0)})
+        base = Array({6: Frame(X=90.0, Y=320.0, Z=119.0, A=-90.0, B=0.0, C=0.0), 7: Frame(X=0, Y=0, Z=0, A=0, B=0, C=0)})
         zero = Frame(X=0, Y=0, Z=0, A=0, B=0, C=0)
         self.root = np.eye(4) if root is None else root                          # $ROBROOT: the robot's foot in the controller's world
         self.v = dict(Frame=Frame, Axes=Axes, TOOL_DATA=tool, BASE_DATA=base, LOAD_DATA=Array({6: 0}), S_NULLFRAME=zero, S_AXIS_ACT="here", here=lambda: Frame.of(np.linalg.inv(self.v["S_BASE"].m) @ self.root @ self.said @ self.v["S_TOOL"].m), axes_now=lambda: self.last, S_APO=SimpleNamespace(), S_VEL=SimpleNamespace(), S_ACC=SimpleNamespace(),
@@ -134,7 +134,7 @@ class Robot:
         if kind == "HOME":
             self.moves.append((kind,))
             return
-        place = next((k for k, b in {"tiles": 5, "nest": 6, "holder": 8}.items() if base is self.v["BASE_DATA"].get(b)), "robot")
+        place = next((k for k, b in {"tiles": 5, "nest": 6, "side": 7, "holder": 8, "side holder": 9}.items() if base is self.v["BASE_DATA"].get(b)), "robot")
         self.moves.append((kind, place, round(where.X, 3), round(where.Y, 3), round(where.Z, 3), round(where.A, 3), self.v["S_VEL"].CP if kind == "LIN" else None))
 
     def data(self, name):
@@ -182,8 +182,8 @@ class Robot:
                 say("while True:"); deep += 1
             elif m := re.fullmatch(r"SWITCH (.+)", line):
                 say(f"which = {m[1]}"); say("if False: pass"); deep += 1
-            elif m := re.fullmatch(r"CASE (\d+)", line):
-                deep -= 1; say(f"elif which == {m[1]}:"); deep += 1
+            elif m := re.fullmatch(r"CASE (\d+(?:,\d+)*)", line):
+                deep -= 1; say(f"elif which in ({m[1]},):"); deep += 1
             elif line == "DEFAULT":
                 deep -= 1; say("else:"); deep += 1
             elif line in ("ENDIF", "ENDFOR", "ENDLOOP", "ENDWHILE", "ENDSWITCH"):
@@ -283,6 +283,24 @@ def test_a_vial_from_every_place_of_every_nest_onto_the_shuttle():
             assert robot.job(1) == 0 and [m[0] for m in robot.moves] == ["LIN", "LIN", "HOME"]      # never sideways out of the holder
     assert bent and {(slot - 1) % 5 for _, slot in bent} <= {3, 4}                                  # only nearest to the robot
     assert robot.job(2, 126) == 91 and robot.job(2, 501) == 91 and robot.moves == []
+
+
+@pytest.mark.parametrize("program, job", [("AaspireInfeed", 2), ("AaspireOutfeed", 3)])
+def test_a_nest_in_the_other_holder(program, job):
+    """Syringes in the holder at the table's side, the others in the first: each found in its own base, the gripper turned as it was."""
+    robot = taught(program, AAS_NEST_A7=-90.0)
+    robot.v["AAS_NEST_BASE"][3] = 7
+    assert robot.job(job, 307) == 90 and robot.moves == []                                # its base is not filled in
+    robot.v["BASE_DATA"][7] = Frame(X=160.0, Y=90.0, Z=119.0, A=0.0, B=0.0, C=0.0)          # turned by 90 degrees to the first
+    for nest, where, turn in ((3, "side", -90.0), (1, "nest", 0.0), (3, "side", -90.0)):
+        z = robot.v["AAS_NEST_Z"][nest] + (robot.v["AAS_DROP"][nest] if job == 3 else 0)
+        assert robot.job(job, nest * 100 + 7) == 0
+        assert robot.moves[-1][1:6] == pytest.approx((where, 40.0, -40.0, z, turn), abs=0.01)
+        if job == 2:
+            assert robot.job(3) == 0 and {m[1] for m in robot.moves} == {where, "robot"}      # up out of the holder it was in
+        assert robot.job(1) == 0
+    robot.v["AAS_NEST_BASE"][3] = 5
+    assert robot.job(job, 307) == 91 and robot.moves == []
 
 
 WRONG = (0.06, 0.12, 0.15, 0.0, 0.08, 0.0)                 # degrees: about 2 mm at the tool, as KUKA4 was beside slot 25 on 28 Dec 2026
@@ -421,12 +439,15 @@ def test_a_reject_into_the_bin():
 def test_look_halts_over_each_point_and_touches_none():
     ways = {1: ("tiles", [(0, 0), (240, 0), (240, 240), (0, 240)], 0), 2: ("holder", [(0, 0), (217, 0), (217, 218), (0, 218)], 0),
             3: ("robot", [(240, 207)], 196.45), 4: ("nest", [(0, 0), (160, 0), (160, -160), (0, -160)], 13.65)}
+    ways[5], ways[6] = ("side holder", *ways[2][1:]), ("side", *ways[4][1:])
     text = (KUKA / "AaspireLook.src").read_text(encoding="utf8")
     for what, (base, points, z) in ways.items():
         robot = taught("AaspireInfeed")
         robot.moves = []
         robot.source("AaspireLook", text.replace("WHAT=1\n", f"WHAT={what}\n", 1) if what > 1 else text)
         robot.v["BASE_DATA"][5], robot.v["BASE_DATA"][8] = Frame(X=120.0, Y=120.0, Z=55.0, A=0.0, B=0.0, C=0.0), Frame(X=-107.0, Y=347.0, Z=77.0, A=-90.0, B=0.0, C=0.0)
+        robot.v["BASE_DATA"][7], robot.v["BASE_DATA"][9] = Frame(X=160.0, Y=90.0, Z=119.0, A=0.0, B=0.0, C=0.0), Frame(X=133.0, Y=-107.0, Z=77.0, A=0.0, B=0.0, C=0.0)
+        robot.v["AAS_NEST_A7"] = -90.0
         robot.v["TOOL_DATA"][5] = Frame(X=0, Y=0, Z=160.7, A=0, B=0, C=0)
         robot.v["AAS_LOOK_X"].update({1: 0.0, 2: 240.0, 3: 240.0, 4: 0.0})
         robot.v["AAS_LOOK_Y"].update({1: 0.0, 2: 0.0, 3: 240.0, 4: 240.0})

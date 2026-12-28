@@ -4,16 +4,17 @@
 DEF  AaspireLook ( )
 ; Do the points this robot was given, computed or taught, meet the real things? It goes over them one by one and halts; it touches
 ; nothing itself. Only in T1, the enabling switch in hand, nobody in reach; it holds the override at 10 % or less.
-; Before: the table empty (no shuttle within the robot's reach but for WHAT=3), AaspireVars and tools 5 and 6, bases 5, 6, 8 filled in.
+; Before: the table empty (no shuttle within the robot's reach but for WHAT=3), AaspireVars and tools 5 and 6, bases 5 to 9 filled in.
 ;   WHAT=1  the pointer over three or four corners of the tiles (tool 5, base 5): does the robot stand where it is thought to?
 ;   WHAT=2  the pointer over the four seats of the printed holder, the nest taken out (tool 5, base 8): front left, front right,
 ;           back right, back left
 ;   WHAT=3  the open gripper over the shuttle's place (tool 6)
 ;   WHAT=4  the open gripper over the four corner places of the big vials' nest (tool 6, base 6)
+;   WHAT=5, 6  as 2 and 4 at the robot's second holder, on the table's side: W1 or E1 (bases 9 and 7)
 ; LOW: how far over the point it stops. First 30, then 10. At a halt: look from two sides, or jog the pointer onto the point (only
 ; X, Y, Z, never turned) and have the PC read it (aaspire-internal cad/cell/fit.py). Then jog up again and press start twice: it
 ; returns to its point and goes on.
-  DECL INT WHAT, I, N
+  DECL INT WHAT, I, N, B
   DECL REAL LOW, HIGH
   DECL FRAME P, Q
   DECL E6AXIS X
@@ -34,7 +35,15 @@ DEF  AaspireLook ( )
     HALT           ; too low for this program, or tool 5 is empty
     RETURN
   ENDIF
-  IF ((WHAT==1) AND (BASE_DATA[5].X==0.0)) OR ((WHAT==2) AND (BASE_DATA[8].X==0.0)) OR ((WHAT>2) AND NOT AAS_TAUGHT((WHAT==4),(WHAT==3),FALSE)) THEN
+  IF ((WHAT==1) AND (BASE_DATA[5].X==0.0)) OR ((WHAT==2) AND (BASE_DATA[8].X==0.0)) THEN
+    HALT           ; what this needs is not filled in
+    RETURN
+  ENDIF
+  IF ((WHAT==5) AND (BASE_DATA[9].X==0.0)) OR ((WHAT==6) AND (BASE_DATA[7].X==0.0)) THEN
+    HALT           ; what this needs is not filled in
+    RETURN
+  ENDIF
+  IF ((WHAT==3) OR (WHAT==4) OR (WHAT==6)) AND NOT AAS_TAUGHT((WHAT==4),(WHAT==3),FALSE) THEN
     HALT           ; what this needs is not filled in
     RETURN
   ENDIF
@@ -60,21 +69,32 @@ DEF  AaspireLook ( )
       P.X = AAS_LOOK_X[I]
       P.Y = AAS_LOOK_Y[I]
       P.A = AAS_LOOK_A
-    CASE 2
-      AAS_FRAMES ( 8 )
+    CASE 2,5
+      B = 8
+      P.A = AAS_NEST_A
+      IF WHAT==5 THEN
+        B = 9
+        P.A = AAS_NEST_A7
+      ENDIF
+      AAS_FRAMES ( B )
       IF (I==2) OR (I==3) THEN
         P.X = 217.0
       ENDIF
       IF I>2 THEN
         P.Y = 218.0
       ENDIF
-      P.A = AAS_NEST_A
     CASE 3
       AAS_FRAMES ( 0 )
       P = AAS_P_SHUTTLE
       P.Z = P.Z + AAS_SHUTTLE_Z[1]
-    CASE 4
-      AAS_FRAMES ( 6 )
+    CASE 4,6
+      B = 6
+      P.A = AAS_NEST_A
+      IF WHAT==6 THEN
+        B = 7
+        P.A = AAS_NEST_A7
+      ENDIF
+      AAS_FRAMES ( B )
       IF (I==2) OR (I==3) THEN
         P.X = 160.0
       ENDIF
@@ -82,12 +102,11 @@ DEF  AaspireLook ( )
         P.Y = 4.0*AAS_NEST_PITCH_Y[1]
       ENDIF
       P.Z = AAS_NEST_Z[1]
-      P.A = AAS_NEST_A
     DEFAULT
       HALT         ; no such WHAT
       RETURN
     ENDSWITCH
-    IF WHAT<3 THEN
+    IF (WHAT<3) OR (WHAT==5) THEN
       $TOOL = TOOL_DATA[5]
     ENDIF
     P.Z = P.Z + LOW

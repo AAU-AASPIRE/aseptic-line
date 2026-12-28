@@ -35,7 +35,7 @@ DECL GLOBAL REAL AAS_OFFSET_Z=0.0
 ;FOLD The nests the robot picks from and places in (aaspire-internal cad/nests): 25 places 40 mm apart in each
 ; 1: big vials 19 mm, 2: small vials 12 mm, 3: prefilled syringes, 4: cartridges (as aaspire-mas protocols/stock.py
 ; numbers them). Numbered as one reads, the nest's grip lip at the bottom: slot 1 top left, 5 top right, 21 bottom left (28 Dec 2026). The
-; tray base (base 6) has its origin at the point of the plug in slot 1 of the big vials' nest, X along a row, Y up the page: slot n
+; tray base (6 or 7, below) has its origin at the point of the plug in slot 1 of the big vials' nest, X along a row, Y up the page: slot n
 ; lies (n-1) MOD columns pitches along X and (n-1) DIV columns along -Y.
 DECL GLOBAL INT AAS_NEST_SLOTS[4]
 AAS_NEST_SLOTS[1]=25
@@ -57,6 +57,13 @@ AAS_NEST_PITCH_Y[1]=-40.0
 AAS_NEST_PITCH_Y[2]=-40.0
 AAS_NEST_PITCH_Y[3]=-40.0
 AAS_NEST_PITCH_Y[4]=-40.0
+; Which of the robot's two holders a nest stands in: 6 the one on the table's south edge (S1 at KUKA1, S3 at KUKA4), 7 the one on its side
+; (W1, E1). The base of the same number is that holder's tray base. Set when nests are changed (deploy robotrun.py nests)
+DECL GLOBAL INT AAS_NEST_BASE[4]
+AAS_NEST_BASE[1]=6
+AAS_NEST_BASE[2]=6
+AAS_NEST_BASE[3]=6
+AAS_NEST_BASE[4]=6
 ; The tool point's height in the tray base, around a product that stands in its cup (cad/teaching/teaching.txt)
 DECL GLOBAL REAL AAS_NEST_Z[4]
 AAS_NEST_Z[1]=13.65
@@ -103,6 +110,7 @@ DECL GLOBAL E6AXIS AAS_HOME={A1 0.0,A2 0.0,A3 0.0,A4 0.0,A5 0.0,A6 0.0,E1 0.0,E2
 DECL GLOBAL FRAME AAS_P_SHUTTLE={X 0.0,Y 0.0,Z 0.0,A 0.0,B 0.0,C 0.0}
 ; How the gripper is turned over the nest: A in the tray base
 DECL GLOBAL REAL AAS_NEST_A=0.0
+DECL GLOBAL REAL AAS_NEST_A7=0.0   ; the same over the holder of base 7, which stands turned by 90 degrees
 ; KUKA5 only: the tool point over the middle of the reject bin: tool 6, base 0
 DECL GLOBAL FRAME AAS_P_BIN={X 0.0,Y 0.0,Z 0.0,A 0.0,B 0.0,C 0.0}
 ;ENDFOLD
@@ -121,6 +129,6 @@ AAS_LOOK_Y[3]=0.0
 AAS_LOOK_Y[4]=0.0
 DECL GLOBAL REAL AAS_LOOK_A=0.0
 
-; AAS_ERROR_CODE: 1 no such job, 90 not taught yet (AAS_HOME, tool 6, base 6, AAS_P_SHUTTLE or AAS_P_BIN), 91 no such nest or slot,
+; AAS_ERROR_CODE: 1 no such job, 90 not taught yet (AAS_HOME, tool 6, base 6 or 7, AAS_P_SHUTTLE or AAS_P_BIN), 91 no such nest or slot,
 ; 92 the arm cannot reach the place, or the air over it, 93 it ended more than 5 mm beside a place it went to joint by joint.
 ENDDAT
