@@ -71,7 +71,7 @@ def degrees(f):
 
 def expression(text: str) -> str:
     text = re.sub(r"\{[^}]*\}", lambda m: frame(m[0]), text)
-    text = text.replace("$BASE:P:INV_POS($TOOL)", "product(S_BASE, P, inverse(S_TOOL))")
+    text = text.replace("INV_POS($ROBROOT):$BASE:P:INV_POS($TOOL)", "product(inverse(S_ROBROOT), S_BASE, P, inverse(S_TOOL))")
     text = text.replace("$POS_ACT", "here()")                                  # in the base and with the tool of now
     text = text.replace("<>", "!=").replace("$", "S_")
     text = re.sub(r"\b(AND|OR|NOT)\b", lambda m: m[0].lower(), text)
@@ -85,16 +85,17 @@ class Robot:
     """Loads the .dat and .src files and runs a routine; ``moves``: (kind, base, x, y, z, a, speed) in that base; ``axes``: the
     arm's at each PTP."""
 
-    def __init__(self, *programs: str, arm=kuka.KR3):
+    def __init__(self, *programs: str, arm=kuka.KR3, root=None):
         self.moves, self.axes, self.at, self.waited, self.arm = [], [], None, 0, arm
         tool = Array({6: Frame(X=0, Y=0, Z=110.7, A=0, B=0, C=0)})
         base = Array({6: Frame(X=-70.0, Y=320.0, Z=119.0, A=-90.0, B=0.0, C=0.0)})
         zero = Frame(X=0, Y=0, Z=0, A=0, B=0, C=0)
-        self.v = dict(Frame=Frame, Axes=Axes, TOOL_DATA=tool, BASE_DATA=base, LOAD_DATA=Array({6: 0}), S_NULLFRAME=zero, S_AXIS_ACT="here", here=lambda: Frame.of(np.linalg.inv(self.v["S_BASE"].m) @ self.at @ self.v["S_TOOL"].m), S_APO=SimpleNamespace(), S_VEL=SimpleNamespace(), S_ACC=SimpleNamespace(),
+        self.root = np.eye(4) if root is None else root                          # $ROBROOT: the robot's foot in the controller's world
+        self.v = dict(Frame=Frame, Axes=Axes, TOOL_DATA=tool, BASE_DATA=base, LOAD_DATA=Array({6: 0}), S_NULLFRAME=zero, S_AXIS_ACT="here", here=lambda: Frame.of(np.linalg.inv(self.v["S_BASE"].m) @ self.root @ self.at @ self.v["S_TOOL"].m), S_APO=SimpleNamespace(), S_VEL=SimpleNamespace(), S_ACC=SimpleNamespace(),
                       S_VEL_AXIS={}, S_ACC_AXIS={}, move=self.move, halt=lambda: self.moves.append(("HALT",)), S_MODE_OP="T1", S_OV_PRO=100, wait=self.wait, value=lambda x: x.copy() if isinstance(x, Frame) else x,
                       S_LENGTH_A=arm["out"], S_LENGTH_B=arm["upper"], S_TIRORO=Frame(X=0, Y=0, Z=arm["high"], A=0, B=0, C=0), S_TX3P3=Frame(X=arm["fore"], Y=0, Z=arm["step"], A=0, B=90, C=0),
                       S_TFLWP=Frame(X=0, Y=0, Z=arm["wrist"], A=0, B=0, C=0), S_SOFTN_END=Array(enumerate(arm["low"], 1)), S_SOFTP_END=Array(enumerate(arm["top"], 1)),
-                      product=lambda a, b, c: Frame.of(a.m @ b.m @ c), inverse=lambda a: np.linalg.inv(a.m), divide=divide, ABS=abs, SQRT=math.sqrt, ACOS=degrees(math.acos),
+                      S_ROBROOT=Frame.of(self.root), product=lambda a, b, c, d: Frame.of(a @ b.m @ c.m @ d), inverse=lambda a: np.linalg.inv(a.m), divide=divide, ABS=abs, SQRT=math.sqrt, ACOS=degrees(math.acos),
                       ATAN2=lambda y, x: math.degrees(math.atan2(y, x)) % 360, SIN=lambda a: math.sin(math.radians(a)), COS=lambda a: math.cos(math.radians(a)))
         for name in ("AaspireVars", *programs):
             self.data(name)
@@ -115,10 +116,11 @@ class Robot:
             if where is self.v["AAS_HOME"]:
                 kind = "HOME"
             assert all(lo < v < hi for v, lo, hi in zip(where.q, self.arm["low"], self.arm["top"])) and where.A4 == 0
-            where = Frame.of(np.linalg.inv(base.m) @ kuka.flange(self.arm, where.q) @ tool.m)
+            where = Frame.of(np.linalg.inv(base.m) @ self.root @ kuka.flange(self.arm, where.q) @ tool.m)
             where = Frame(**{k: round(v, 6) for k, v in vars(where).items()})
         assert abs(where.B) < 1e-4 and abs(abs(where.C) - 180) < 1e-4
-        self.at = base.m @ where.m @ np.linalg.inv(tool.m)                        # the flange, from the robot
+        self.at = np.linalg.inv(self.root) @ base.m @ where.m @ np.linalg.inv(tool.m)      # the flange, from the robot's foot
+        assert kuka.axes(self.arm, self.at), f"{kind}: out of the robot's reach"
         if kind == "HOME":
             self.moves.append((kind,))
             return
@@ -314,6 +316,24 @@ def test_from_the_shuttle_into_the_tray():
     assert robot.job(1) == 0 and [m[0] for m in robot.moves] == ["LIN", "LIN", "HOME"]
     assert robot.moves[1][1:5] == pytest.approx(("robot", -30.0, 280.0, 226.15), abs=0.01)                # straight up, in the robot's own base
     assert robot.job(2) == 0 and robot.job(3, 126) == 91 and robot.moves == []
+
+
+def test_a_robot_whose_foot_is_not_the_worlds_origin():
+    """KUKA4 as its controller has it ($ROBROOT, 28 Dec 2026): points and base in its world, and the arm goes where it did."""
+    root = kuka.frame(1080.0, 840.0, 15.0, 180.0)
+    there = {}
+    for name, at in {"origin": np.eye(4), "KUKA4": root}.items():
+        robot = Robot("AaspireOutfeed", root=at)
+        robot.v["BASE_DATA"][6] = Frame.of(at @ robot.v["BASE_DATA"][6].m)
+        robot.v.update(AAS_P_SHUTTLE=Frame.of(at @ Frame(**SHUTTLE).m), AAS_NEST_A=0.0, AAS_HOME=Axes(**HOME))
+        robot.start("AaspireOutfeed")
+        there[name] = []
+        for job, slot in ((2, 0), (3, 107), (1, 0), (2, 0), (3, 105), (1, 0)):          # 105: over it axis 5 passes 0
+            assert robot.job(job, slot) == 0
+            there[name].append(robot.at)
+        there[name] += [np.array(q)[:, None] for q in robot.axes]
+    assert len(there["origin"]) == len(there["KUKA4"]) > 20
+    assert all(np.abs(a - b).max() < 1e-3 for a, b in zip(there["origin"], there["KUKA4"]))
 
 
 def test_a_reject_into_the_bin():

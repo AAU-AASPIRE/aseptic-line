@@ -60,12 +60,13 @@ GLOBAL DEFFCT E6AXIS AAS_AXES ( P:IN )
   ; The axes for the tool upright at P (in $BASE, with $TOOL), worked out here: with the gripper upright axis 4 is 0, so there is
   ; one answer, also where axis 5 passes 0 (over the places nearest to the robot), where the controller's own way would let axes 4
   ; and 6 spin. The arm's lengths are the controller's. AAS_REACH: FALSE if P is not upright, or an axis would pass its end.
+  ; Bases and points are in the controller's world, as it shows and teaches them; $ROBROOT is where the robot's foot stands in it.
   DECL FRAME P, W
   DECL E6AXIS Q
   DECL REAL R, H, D, G, E, S, L
   Q = AAS_HOME
   AAS_REACH = FALSE
-  W = $BASE:P:INV_POS($TOOL)
+  W = INV_POS($ROBROOT):$BASE:P:INV_POS($TOOL)
   IF (ABS(W.B) > 3.0) OR (ABS(W.C) < 177.0) THEN
     RETURN Q
   ENDIF
