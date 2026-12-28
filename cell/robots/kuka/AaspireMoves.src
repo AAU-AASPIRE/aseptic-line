@@ -176,6 +176,15 @@ GLOBAL DEF AAS_VERTICAL ( P:IN, FROM:IN, TILL:IN, SLOW:IN )
   IF PACE > 40 THEN
     PACE = 40
   ENDIF
+  IF ($MODE_OP==#T1) AND ($RED_T1 > 0) THEN
+    PACE = 20000.0*V*D/(H*$RED_T1)   ; T1 cuts a PTP to $RED_T1 percent of that (7 at KUKA1), a LIN not
+    IF PACE < 1 THEN
+      PACE = 1
+    ENDIF
+    IF PACE > 100 THEN
+      PACE = 100
+    ENDIF
+  ENDIF
   FOR I = 1 TO 6
     $VEL_AXIS[I] = PACE
   ENDFOR

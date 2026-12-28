@@ -96,7 +96,7 @@ class Robot:
         zero = Frame(X=0, Y=0, Z=0, A=0, B=0, C=0)
         self.root = np.eye(4) if root is None else root                          # $ROBROOT: the robot's foot in the controller's world
         self.v = dict(Frame=Frame, Axes=Axes, TOOL_DATA=tool, BASE_DATA=base, LOAD_DATA=Array({6: 0}), S_NULLFRAME=zero, S_AXIS_ACT="here", here=lambda: Frame.of(np.linalg.inv(self.v["S_BASE"].m) @ self.root @ self.said @ self.v["S_TOOL"].m), axes_now=lambda: self.last, S_APO=SimpleNamespace(), S_VEL=SimpleNamespace(), S_ACC=SimpleNamespace(),
-                      S_VEL_AXIS={}, S_ACC_AXIS={}, move=self.move, halt=lambda: self.moves.append(("HALT",)), S_MODE_OP="T1", S_OV_PRO=100, wait=self.wait, value=lambda x: x.copy() if isinstance(x, Frame) else x,
+                      S_VEL_AXIS={}, S_ACC_AXIS={}, move=self.move, halt=lambda: self.moves.append(("HALT",)), S_MODE_OP="T1", S_RED_T1=7, S_OV_PRO=100, wait=self.wait, value=lambda x: x.copy() if isinstance(x, Frame) else x,
                       S_LENGTH_A=arm["out"], S_LENGTH_B=arm["upper"], S_TIRORO=Frame(X=0, Y=0, Z=arm["high"], A=0, B=0, C=0), S_TX3P3=Frame(X=arm["fore"], Y=0, Z=arm["step"], A=0, B=90, C=0),
                       S_TFLWP=Frame(X=0, Y=0, Z=arm["wrist"], A=0, B=0, C=0), S_SOFTN_END=Array(enumerate(arm["low"], 1)), S_SOFTP_END=Array(enumerate(arm["top"], 1)),
                       S_ROBROOT=Frame.of(self.root), product=lambda a, b, c, d: Frame.of(a @ b.m @ c.m @ (np.eye(4) if isinstance(d, int) else d)), inverse=lambda a: np.linalg.inv(a.m), divide=divide, ABS=abs, SQRT=math.sqrt, ACOS=degrees(math.acos),
