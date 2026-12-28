@@ -1,7 +1,7 @@
 """The filling and stoppering modules against FORTE and the module simulator: module states, every
 skill, the IO they drive, and what happens on stop, abort and a fault. All over OPC UA.
 
-    python -m pytest cell/tests/test_filling_stoppering_live.py --module-forte-exe runtime/fbe/build/modules-win/output/bin/forte.exe
+    python -m pytest cell/tests/test_filling_stoppering_live.py --module-forte-exe ../forte-runtime/fbe/build/modules-win/output/bin/forte.exe
 
 Also with --pi-host and --sim-host, as cell/tests/test_module_live.py.
 """
@@ -27,13 +27,6 @@ def in_order(history, *values, timeout=1.0) -> bool:
         if time.monotonic() > deadline:
             return False
         time.sleep(0.05)
-
-
-def on_time(sim, name) -> float:
-    """Seconds the BOOL output ``name`` was on, the last time it was switched on and off."""
-    edges = [(t, v) for t, n, v in sim.trace if n == name]
-    on = max(i for i, (_, v) in enumerate(edges) if v)
-    return edges[on + 1][0] - edges[on][0]
 
 
 def settled(sim, wait=0.3):

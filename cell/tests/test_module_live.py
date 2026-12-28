@@ -1,7 +1,7 @@
 """Generated modules (cell/modules/*.yaml) against FORTE and the module simulator (cell/sim/module_sim.py).
 
-    runtime/build-modules.ps1
-    python -m pytest cell/tests/test_module_live.py --module-forte-exe runtime/fbe/build/modules-win/output/bin/forte.exe
+    ../forte-runtime/build-modules.ps1
+    python -m pytest cell/tests/test_module_live.py --module-forte-exe ../forte-runtime/fbe/build/modules-win/output/bin/forte.exe
 
 On a Raspberry Pi instead (FORTE in its container, installed with deploy/pi.py install): each
 test deploys the module there as the boot file and the Pi's FORTE reaches the simulator on this

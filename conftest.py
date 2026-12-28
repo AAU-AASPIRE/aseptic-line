@@ -6,8 +6,6 @@ import socket
 import subprocess
 import time
 
-import pytest
-
 
 def pytest_addoption(parser):
     """Register the live-test command line options."""
@@ -15,7 +13,6 @@ def pytest_addoption(parser):
     parser.addoption("--pi-host", help="Run tests/test_module_live.py on this Raspberry Pi's FORTE (pi.py install)")
     parser.addoption("--pi-user", help="SSH login on the Pi (default: the pi target's user in modules/filling.yaml)")
     parser.addoption("--sim-host", help="This machine's address as the Pi sees it (the Pi's Modbus clients connect here)")
-    parser.addoption("--pi-forte-exe", help="aarch64 FORTE (build-modules.ps1 -Config pi/modules-pi) for tests/test_pwm_emulated.py")
     parser.addoption("--stack", action="store_true", help="Run the tests that publish to the lab stack on this computer (aas.py up): they replace its AASs")
 
 
