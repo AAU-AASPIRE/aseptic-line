@@ -256,7 +256,7 @@ def test_no_job_without_the_tool_or_the_nests_base(program):
 
 def test_a_vial_from_every_place_of_every_nest_onto_the_shuttle():
     robot, bent = taught("AaspireInfeed"), set()
-    for nest, (z, over) in {1: (16.15, 8.15), 2: (-20.7, -17.7), 3: (31.8, 24.75), 4: (-0.45, -8.25)}.items():
+    for nest, (z, over) in {1: (13.65, 5.65), 2: (-20.7, -17.7), 3: (31.8, 24.75), 4: (-0.45, -8.25)}.items():
         for slot in range(1, 26):
             x, y = (slot - 1) % 5 * 40.0, (slot - 1) // 5 * -40.0                                 # as one reads
             assert robot.job(2, nest * 100 + slot) == 0
@@ -311,10 +311,10 @@ def test_what_it_carries_passes_over_what_stands_in_the_nest():
 
 def test_from_the_shuttle_into_the_tray():
     robot = taught("AaspireOutfeed")
-    assert robot.job(2) == 0 and robot.moves[-1][1:5] == pytest.approx(("robot", 240.0, 207.0, 198.95))
-    assert robot.job(3, 107) == 0 and robot.moves[-1][1:5] == pytest.approx(("nest", 40.0, -40.0, 17.15))
+    assert robot.job(2) == 0 and robot.moves[-1][1:5] == pytest.approx(("robot", 240.0, 207.0, 196.45))
+    assert robot.job(3, 107) == 0 and robot.moves[-1][1:5] == pytest.approx(("nest", 40.0, -40.0, 14.65))
     assert robot.job(1) == 0 and [m[0] for m in robot.moves] == ["LIN", "LIN", "HOME"]
-    assert robot.moves[1][1:5] == pytest.approx(("robot", 50.0, 280.0, 226.15), abs=0.01)                # straight up, in the robot's own base
+    assert robot.moves[1][1:5] == pytest.approx(("robot", 50.0, 280.0, 223.65), abs=0.01)                # straight up, in the robot's own base
     assert robot.job(2) == 0 and robot.job(3, 126) == 91 and robot.moves == []
 
 
@@ -347,7 +347,7 @@ def test_a_reject_into_the_bin():
 
 def test_look_halts_over_each_point_and_touches_none():
     ways = {1: ("tiles", [(0, 0), (240, 0), (240, 240), (0, 240)], 0), 2: ("holder", [(0, 0), (217, 0), (217, 218), (0, 218)], 0),
-            3: ("robot", [(240, 207)], 198.95), 4: ("nest", [(0, 0), (160, 0), (160, -160), (0, -160)], 16.15)}
+            3: ("robot", [(240, 207)], 196.45), 4: ("nest", [(0, 0), (160, 0), (160, -160), (0, -160)], 13.65)}
     text = (KUKA / "AaspireLook.src").read_text(encoding="utf8")
     for what, (base, points, z) in ways.items():
         robot = taught("AaspireInfeed")
@@ -372,5 +372,6 @@ def test_the_pins_heights_are_the_programs():
         pytest.skip("no aaspire-internal beside this repository")
     robot, order = Robot("AaspireInfeed"), {"vial-19mm": 1, "vial-12mm": 2, "syringe": 3, "cartridge": 4}
     rows = dict(re.findall(r"^(vial-19mm|vial-12mm|cartridge|syringe)\s+(-?\d+\.\d+)\s+-?\d", text.read_text(encoding="utf8"), re.M))
-    assert {order[k]: float(v) for k, v in rows.items()} == {k: pytest.approx(v) for k, v in robot.v["AAS_NEST_Z"].items()}
+    seen = {1: -2.5}                   # KUKA4, 28 Dec 2026: the big vial's lip is higher than drawn, so it is held lower; 0 again once the drawing has its real height
+    assert {order[k]: float(v) + seen.get(order[k], 0) for k, v in rows.items()} == {k: pytest.approx(v) for k, v in robot.v["AAS_NEST_Z"].items()}
     assert math.isclose(robot.v["AAS_UP"], 90.0)

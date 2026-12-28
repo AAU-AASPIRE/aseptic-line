@@ -59,13 +59,13 @@ AAS_NEST_PITCH_Y[3]=-40.0
 AAS_NEST_PITCH_Y[4]=-40.0
 ; The tool point's height in the tray base, around a product that stands in its cup (cad/teaching/teaching.txt)
 DECL GLOBAL REAL AAS_NEST_Z[4]
-AAS_NEST_Z[1]=16.15
+AAS_NEST_Z[1]=13.65
 AAS_NEST_Z[2]=-20.7
 AAS_NEST_Z[3]=31.8
 AAS_NEST_Z[4]=-0.45
 ; The same over the shuttle's taught point (AAS_P_SHUTTLE), each product in its own holder in the pedestal
 DECL GLOBAL REAL AAS_SHUTTLE_Z[4]
-AAS_SHUTTLE_Z[1]=8.15
+AAS_SHUTTLE_Z[1]=5.65
 AAS_SHUTTLE_Z[2]=-17.7
 AAS_SHUTTLE_Z[3]=24.75
 AAS_SHUTTLE_Z[4]=-8.25
