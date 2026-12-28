@@ -34,8 +34,9 @@ DECL GLOBAL REAL AAS_OFFSET_Z=0.0
 
 ;FOLD The nests the robot picks from and places in (aaspire-internal cad/nests): 25 places 40 mm apart in each
 ; 1: big vials 19 mm, 2: small vials 12 mm, 3: prefilled syringes, 4: cartridges (as aaspire-mas protocols/stock.py
-; numbers them). The tray base (base 6) has its origin at the point of the plug in slot 1 of the big vials' nest, X along
-; a row, Y along a column: slot n lies (n-1) MOD columns pitches along X and (n-1) DIV columns along Y.
+; numbers them). Numbered as one reads, the nest's grip lip at the bottom: slot 1 top left, 5 top right, 21 bottom left (28 Dec 2026). The
+; tray base (base 6) has its origin at the point of the plug in slot 1 of the big vials' nest, X along a row, Y up the page: slot n
+; lies (n-1) MOD columns pitches along X and (n-1) DIV columns along -Y.
 DECL GLOBAL INT AAS_NEST_SLOTS[4]
 AAS_NEST_SLOTS[1]=25
 AAS_NEST_SLOTS[2]=25
@@ -52,10 +53,10 @@ AAS_NEST_PITCH_X[2]=40.0
 AAS_NEST_PITCH_X[3]=40.0
 AAS_NEST_PITCH_X[4]=40.0
 DECL GLOBAL REAL AAS_NEST_PITCH_Y[4]
-AAS_NEST_PITCH_Y[1]=40.0
-AAS_NEST_PITCH_Y[2]=40.0
-AAS_NEST_PITCH_Y[3]=40.0
-AAS_NEST_PITCH_Y[4]=40.0
+AAS_NEST_PITCH_Y[1]=-40.0
+AAS_NEST_PITCH_Y[2]=-40.0
+AAS_NEST_PITCH_Y[3]=-40.0
+AAS_NEST_PITCH_Y[4]=-40.0
 ; The tool point's height in the tray base, around a product that stands in its cup (cad/teaching/teaching.txt)
 DECL GLOBAL REAL AAS_NEST_Z[4]
 AAS_NEST_Z[1]=16.15

@@ -5,7 +5,7 @@ DEF  AaspireTeach ( )
 ; Teaching a nest with the pins of the CAD's teaching folder. Only in T1, the enabling switch in hand, nobody in reach;
 ; the program holds the override at 10 % or less. No gripper, no AaspireVars: open and close by hand.
 ; Needs the gripper measured as tool 6 (its Z out of the flange, along the fingers) and the tray as base 6 (its origin the
-; point of the plug in slot 1, X along the row, Z up). Set WHAT below, jog to where the comment says, select, start.
+; point of the plug in slot 1, top left with the grip lip at the bottom; X along the row, Z up). Set WHAT below, jog to where the comment says, select, start.
 ; With the printed holder (nests/holder.py) base 6 is computed instead: measure base 8 with the pointer in the holder's seats, front left
 ; (origin), front right (on X), back left (XY), then WHAT=4. No plugs, and once for all nests in that holder.
 ;   WHAT=1  turn the gripper upright over the nest where it is (10 degrees at most), for the last bit of jogging
@@ -33,7 +33,7 @@ DEF  AaspireTeach ( )
   ENDIF
   IF WHAT==4 THEN
     ; from the seat front left to the point of the plug in slot 1, the big vial's nest (nests/holder.txt)
-    SLOT1={X 27.0,Y 37.0,Z 42.0,A 0.0,B 0.0,C 0.0}
+    SLOT1={X 27.0,Y 197.0,Z 42.0,A 0.0,B 0.0,C 0.0}
     IF (BASE_DATA[8].X == 0.0) AND (BASE_DATA[8].Y == 0.0) THEN
       HALT         ; base 8 is not measured
       RETURN
@@ -90,7 +90,7 @@ DEF  AaspireTeach ( )
         HERE.X=4.0*PITCH
       ENDIF
       IF I>=3 THEN
-        HERE.Y=4.0*PITCH
+        HERE.Y=-4.0*PITCH      ; the rows count towards the grip lip
       ENDIF
       LIN HERE
       UP=HERE

@@ -88,7 +88,7 @@ class Robot:
     def __init__(self, *programs: str, arm=kuka.KR3, root=None):
         self.moves, self.axes, self.at, self.waited, self.arm = [], [], None, 0, arm
         tool = Array({6: Frame(X=0, Y=0, Z=110.7, A=0, B=0, C=0)})
-        base = Array({6: Frame(X=-70.0, Y=320.0, Z=119.0, A=-90.0, B=0.0, C=0.0)})
+        base = Array({6: Frame(X=90.0, Y=320.0, Z=119.0, A=-90.0, B=0.0, C=0.0)})
         zero = Frame(X=0, Y=0, Z=0, A=0, B=0, C=0)
         self.root = np.eye(4) if root is None else root                          # $ROBROOT: the robot's foot in the controller's world
         self.v = dict(Frame=Frame, Axes=Axes, TOOL_DATA=tool, BASE_DATA=base, LOAD_DATA=Array({6: 0}), S_NULLFRAME=zero, S_AXIS_ACT="here", here=lambda: Frame.of(np.linalg.inv(self.v["S_BASE"].m) @ self.root @ self.at @ self.v["S_TOOL"].m), S_APO=SimpleNamespace(), S_VEL=SimpleNamespace(), S_ACC=SimpleNamespace(),
@@ -258,7 +258,7 @@ def test_a_vial_from_every_place_of_every_nest_onto_the_shuttle():
     robot, bent = taught("AaspireInfeed"), set()
     for nest, (z, over) in {1: (16.15, 8.15), 2: (-20.7, -17.7), 3: (31.8, 24.75), 4: (-0.45, -8.25)}.items():
         for slot in range(1, 26):
-            x, y = (slot - 1) % 5 * 40.0, (slot - 1) // 5 * 40.0
+            x, y = (slot - 1) % 5 * 40.0, (slot - 1) // 5 * -40.0                                 # as one reads
             assert robot.job(2, nest * 100 + slot) == 0
             first, *down = robot.moves
             assert first[:2] == ("PTP", "nest") and first[2:5] == pytest.approx((x, y, z + 90), abs=0.01)
@@ -297,7 +297,7 @@ def test_the_axes_are_the_arms_own():
 
 def test_out_of_reach_is_an_error_and_nothing_moves():
     robot = taught("AaspireInfeed")
-    robot.v["BASE_DATA"][6].X = 600.0
+    robot.v["BASE_DATA"][6].X = 760.0
     assert robot.job(2, 125) == 92 and robot.moves == []
 
 
@@ -312,9 +312,9 @@ def test_what_it_carries_passes_over_what_stands_in_the_nest():
 def test_from_the_shuttle_into_the_tray():
     robot = taught("AaspireOutfeed")
     assert robot.job(2) == 0 and robot.moves[-1][1:5] == pytest.approx(("robot", 240.0, 207.0, 198.95))
-    assert robot.job(3, 107) == 0 and robot.moves[-1][1:5] == pytest.approx(("nest", 40.0, 40.0, 17.15))
+    assert robot.job(3, 107) == 0 and robot.moves[-1][1:5] == pytest.approx(("nest", 40.0, -40.0, 17.15))
     assert robot.job(1) == 0 and [m[0] for m in robot.moves] == ["LIN", "LIN", "HOME"]
-    assert robot.moves[1][1:5] == pytest.approx(("robot", -30.0, 280.0, 226.15), abs=0.01)                # straight up, in the robot's own base
+    assert robot.moves[1][1:5] == pytest.approx(("robot", 50.0, 280.0, 226.15), abs=0.01)                # straight up, in the robot's own base
     assert robot.job(2) == 0 and robot.job(3, 126) == 91 and robot.moves == []
 
 
@@ -347,7 +347,7 @@ def test_a_reject_into_the_bin():
 
 def test_look_halts_over_each_point_and_touches_none():
     ways = {1: ("tiles", [(0, 0), (240, 0), (240, 240), (0, 240)], 0), 2: ("holder", [(0, 0), (217, 0), (217, 218), (0, 218)], 0),
-            3: ("robot", [(240, 207)], 198.95), 4: ("nest", [(0, 0), (160, 0), (160, 160), (0, 160)], 16.15)}
+            3: ("robot", [(240, 207)], 198.95), 4: ("nest", [(0, 0), (160, 0), (160, -160), (0, -160)], 16.15)}
     text = (KUKA / "AaspireLook.src").read_text(encoding="utf8")
     for what, (base, points, z) in ways.items():
         robot = taught("AaspireInfeed")

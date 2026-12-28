@@ -79,7 +79,7 @@ DEF  AaspireLook ( )
         P.X = 160.0
       ENDIF
       IF I>2 THEN
-        P.Y = 160.0
+        P.Y = 4.0*AAS_NEST_PITCH_Y[1]
       ENDIF
       P.Z = AAS_NEST_Z[1]
       P.A = AAS_NEST_A
