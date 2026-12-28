@@ -313,6 +313,16 @@ def test_an_arm_far_beside_its_place_does_not_go_down():
     assert robot.job(1) == 0
 
 
+def test_loading_at_the_shuttle_takes_the_product_and_the_shift_it_is_given():
+    """Also with no pick from a nest before it: to try KUKA1 at the shuttle alone."""
+    robot = taught("AaspireInfeed")
+    for product, z in ((0, 5.65), (3, 24.75), (4, -8.25)):
+        robot.v.update(AAS_PRODUCT=product, AAS_OFFSET_X=1.5, AAS_OFFSET_Y=-0.5, AAS_OFFSET_Z=15.0)
+        assert robot.job(3) == 0 and robot.moves[-1][1:5] == pytest.approx(("robot", 241.5, 206.5, 190.8 + z + 16), abs=0.01)
+    robot.v.update(AAS_PRODUCT=0, AAS_OFFSET_X=0.0, AAS_OFFSET_Y=0.0, AAS_OFFSET_Z=0.0)
+    assert robot.job(2, 305) == 0 and robot.job(3) == 0 and robot.moves[-1][4] == pytest.approx(190.8 + 24.75 + 1, abs=0.01)      # that of the nest it came from
+
+
 def test_the_axes_are_the_arms_own():
     """AAS_AXES against the arm's own ways to the same place."""
     for arm in (kuka.KR3, kuka.KR4):
