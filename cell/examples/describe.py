@@ -21,9 +21,8 @@ from modsync.described import condition_text                    # noqa: E402
 from plan_check import at, children, resolve, semantic_ids, shell_of, unit_of    # noqa: E402
 
 SKILL = "https://smartproductionlab.aau.dk/skill"
-# The modules described from a spec only: no program behind them yet.
-PLANNED = {identity(load(path))[0] for path in example_line.RESOURCES
-           if path.parent.name == "planned"}
+# The modules run in Python (modpy) instead of FORTE.
+IN_PYTHON = {identity(load(path))[0] for path in example_line.RESOURCES if path.parent.name == "python"}
 
 LINE_STRUCTURE = '''```mermaid
 classDiagram
@@ -504,6 +503,8 @@ def shown(value: dict) -> str:
     unit = f" {unit_of(value)}" if unit_of(value) else ""
     if value.get("modelType") == "Range":
         return f"{value['min']} to {value['max']}{unit}"
+    if isinstance(value.get("value"), list):
+        return " or ".join(str(v["value"]) for v in value["value"]) + unit
     return f"{value.get('value')}{unit}"
 
 
@@ -603,14 +604,12 @@ def resource_section(env: dict, components: dict[str, dict]) -> list[str]:
     parts = [(s["idShort"], c, holder) for holder in envs for s in children(submodel(holder, "CapabilityDescription"))
              if s["idShort"] != "OfferedCapabilities" for c in children(s)]
     interface = at(submodel(env, "AssetInterfacesDescription"), "interface_opcua", "InteractionMetadata")
-    built = name not in PLANNED
     skills_of = lambda c: skills_in(submodel(c, "Skills"))                                 # noqa: E731
 
     lines = [f"### {name}", "",
              f"`{shell['id']}`, asset `{shell['assetInformation']['globalAssetId']}`. "
-             + ("Built: its program is generated from its spec and runs on FORTE, on the PC against the simulator."
-                if built else
-                "**Planned only:** described from a spec; there is no program and no hardware behind it yet."), "",
+             + ("It is run from its spec in Python (modpy), without FORTE." if name in IN_PYTHON else
+                "Its program is generated from its spec and runs on FORTE, on the PC against the simulator."), "",
              "```mermaid", "flowchart BT"]
     for part, component in own.items():
         short = shell_of(component)["idShort"]
@@ -654,16 +653,17 @@ def resource_section(env: dict, components: dict[str, dict]) -> list[str]:
     commands = [c["idShort"] + (f" ({' → '.join(ran(envs, at(c, 'Start')))})" if ran(envs, at(c, "Start")) else "") for c in control]
     lines += [f"- **The module's own commands** (skills of the kind ModuleControl): {', '.join(commands)}.",
               "- **Components:** " + (", ".join(part + " → `" + shell_of(c)["idShort"] + "`" for part, c in own.items()) or "none") + ".",
-              *([f"- **Coordinates** (Variables, mm and degrees): "
+              *(["- **Coordinates** (Variables, mm and degrees): "
                  + "; ".join(f"{name}" + (f" ({meant(c)})" if meant(c) else "") + placed(c) for name, c in points.items()) + "."]
                 if points else []),
               f"- **Interface:** OPC UA at `{at(submodel(env, 'AssetInterfacesDescription'), 'interface_opcua', 'EndpointMetadata', 'base')['value']}`, "
               f"{len(children(at(interface, 'actions')))} actions and {len(children(at(interface, 'properties')))} properties; "
               f"{len(series_of(env))} time series with {sum(series_of(env).values())} fields ({', '.join(series_of(env))}); "
               f"{len(children(at(submodel(env, 'AssetInterfacesMappingConfiguration'), 'MappingConfigurations')))} mappings.",
-              f"- **Program:** built by the rule set `{at(skills_sm, 'RuleSet')['value']}`; module level skills "
-              + ", ".join(f"{s['idShort']} {at(s, 'Deployment')['value'].lower()}" for s in composites if at(s, "Deployment"))
-              + ". Which block is which skill or step is the integrator's record, outside the AAS.", ""]
+              *([f"- **Program:** built by the rule set `{at(skills_sm, 'RuleSet')['value']}`; module level skills "
+                 + ", ".join(f"{s['idShort']} {at(s, 'Deployment')['value'].lower()}" for s in composites if at(s, "Deployment"))
+                 + ". Which block is which skill or step is the integrator's record, outside the AAS."]
+                if at(skills_sm, "RuleSet") else []), ""]
     return lines
 
 
@@ -746,7 +746,7 @@ def document() -> str:
         "",
         f"{1 + len(planar) + len(resources) + len(components) + len(products) + len(processes)} AASs, the example "
         "line's reference models, to copy from when you describe a line of your own: the line, the planar table and its shuttles, the modules",
-        "(filling, stoppering, capping, inspection, and the robots' loading and unloading),",
+        "(filling, stoppering, capping and inspection; the robots' modules are not among them),",
         "the components of each module, three products (a 2 mL vial, a prefilled syringe of 1 mL, a",
         "cartridge of 3 mL) and the process of each on the line. A process AAS binds a product's recipe to",
         "the modules: per step the module, the skill and what each of its inputs is handed, each a",
