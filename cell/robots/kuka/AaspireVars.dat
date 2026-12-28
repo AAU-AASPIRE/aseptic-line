@@ -86,6 +86,10 @@ DECL GLOBAL INT AAS_SWING=16       ; percent of the axes' speed, on the ways bet
 DECL GLOBAL BOOL AAS_BELOW=FALSE   ; the last job ended down at a place: straight up first
 DECL GLOBAL BOOL AAS_REACH=FALSE   ; AAS_AXES: the arm gets there
 DECL GLOBAL BOOL AAS_BEND=FALSE    ; AAS_COLUMN: axis 5 passes 0 on the way up or down, so it goes joint by joint
+; What the controller shows for axis 4 when that really stands at 0: not 0 where its mastering is off (KUKA1, seen 28 Dec 2026). The controller's
+; own LIN and $POS_ACT are wrong there, so the robot goes joint by joint everywhere. Back to 0.0 once the axis is mastered again
+DECL GLOBAL REAL AAS_TRIM4=0.0
+DECL GLOBAL FRAME AAS_AT={X 0.0,Y 0.0,Z 0.0,A 0.0,B 0.0,C 0.0}   ; the place it last went down to, from the robot's foot
 DECL GLOBAL BOOL AAS_JOINTS=FALSE  ; the last way down was joint by joint
 DECL GLOBAL FRAME AAS_FIX={X 0.0,Y 0.0,Z 0.0,A 0.0,B 0.0,C 0.0}   ; AAS_SEE: what was missing there
 ;ENDFOLD

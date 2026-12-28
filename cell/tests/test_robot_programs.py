@@ -73,6 +73,7 @@ def expression(text: str) -> str:
     text = re.sub(r"\{[^}]*\}", lambda m: frame(m[0]), text)
     text = text.replace("INV_POS($ROBROOT):$BASE:P:INV_POS($TOOL)", "product(inverse(S_ROBROOT), S_BASE, P, inverse(S_TOOL))")
     text = re.sub(r"INV_POS\(\$ROBROOT\):\$BASE:(\w)$", r"product(inverse(S_ROBROOT), S_BASE, \1, 1)", text)
+    text = text.replace("INV_POS($BASE):$ROBROOT:AAS_AT", "product(inverse(S_BASE), S_ROBROOT, AAS_AT, 1)").replace("$AXIS_ACT.", "axes_now().")
     text = text.replace("$POS_ACT", "here()")                                  # in the base and with the tool of now
     text = text.replace("<>", "!=").replace("$", "S_")
     text = re.sub(r"\b(AND|OR|NOT)\b", lambda m: m[0].lower(), text)
@@ -83,18 +84,18 @@ def expression(text: str) -> str:
 
 
 class Robot:
-    """``wrong``: what the axes of the real arm are beside the model's: a LIN ends right, as the controller knows them, a PTP to axes does not.
+    """``zero``: how far the real axes are beside what the controller believes, its LIN and $POS_ACT with them (mastering). ``wrong``: what the axes of the real arm are beside the model's: a LIN ends right, as the controller knows them, a PTP to axes does not.
     Loads the .dat and .src files and runs a routine; ``moves``: (kind, base, x, y, z, a, speed) in that base; ``axes``: the
     arm's at each PTP."""
 
-    def __init__(self, *programs: str, arm=kuka.KR3, root=None, wrong=(0, 0, 0, 0, 0, 0)):
-        self.wrong = np.array(wrong, float)
+    def __init__(self, *programs: str, arm=kuka.KR3, root=None, wrong=(0, 0, 0, 0, 0, 0), zero=(0, 0, 0, 0, 0, 0)):
+        self.wrong, self.zero, self.said, self.last = np.array(wrong, float), np.array(zero, float), None, None
         self.moves, self.axes, self.at, self.waited, self.arm = [], [], None, 0, arm
         tool = Array({6: Frame(X=0, Y=0, Z=110.7, A=0, B=0, C=0)})
         base = Array({6: Frame(X=90.0, Y=320.0, Z=119.0, A=-90.0, B=0.0, C=0.0)})
         zero = Frame(X=0, Y=0, Z=0, A=0, B=0, C=0)
         self.root = np.eye(4) if root is None else root                          # $ROBROOT: the robot's foot in the controller's world
-        self.v = dict(Frame=Frame, Axes=Axes, TOOL_DATA=tool, BASE_DATA=base, LOAD_DATA=Array({6: 0}), S_NULLFRAME=zero, S_AXIS_ACT="here", here=lambda: Frame.of(np.linalg.inv(self.v["S_BASE"].m) @ self.root @ self.at @ self.v["S_TOOL"].m), S_APO=SimpleNamespace(), S_VEL=SimpleNamespace(), S_ACC=SimpleNamespace(),
+        self.v = dict(Frame=Frame, Axes=Axes, TOOL_DATA=tool, BASE_DATA=base, LOAD_DATA=Array({6: 0}), S_NULLFRAME=zero, S_AXIS_ACT="here", here=lambda: Frame.of(np.linalg.inv(self.v["S_BASE"].m) @ self.root @ self.said @ self.v["S_TOOL"].m), axes_now=lambda: self.last, S_APO=SimpleNamespace(), S_VEL=SimpleNamespace(), S_ACC=SimpleNamespace(),
                       S_VEL_AXIS={}, S_ACC_AXIS={}, move=self.move, halt=lambda: self.moves.append(("HALT",)), S_MODE_OP="T1", S_OV_PRO=100, wait=self.wait, value=lambda x: x.copy() if isinstance(x, Frame) else x,
                       S_LENGTH_A=arm["out"], S_LENGTH_B=arm["upper"], S_TIRORO=Frame(X=0, Y=0, Z=arm["high"], A=0, B=0, C=0), S_TX3P3=Frame(X=arm["fore"], Y=0, Z=arm["step"], A=0, B=90, C=0),
                       S_TFLWP=Frame(X=0, Y=0, Z=arm["wrist"], A=0, B=0, C=0), S_SOFTN_END=Array(enumerate(arm["low"], 1)), S_SOFTP_END=Array(enumerate(arm["top"], 1)),
@@ -118,11 +119,17 @@ class Robot:
             self.axes.append(where.q)
             if where is self.v["AAS_HOME"]:
                 kind = "HOME"
-            assert all(lo < v < hi for v, lo, hi in zip(where.q, self.arm["low"], self.arm["top"])) and where.A4 == 0
-            where = Frame.of(np.linalg.inv(base.m) @ self.root @ kuka.flange(self.arm, np.array(where.q) + self.wrong) @ tool.m)
+            assert all(lo < v < hi for v, lo, hi in zip(where.q, self.arm["low"], self.arm["top"])) and where.A4 in (0, self.v["AAS_TRIM4"])
+            self.last, said = where, kuka.flange(self.arm, np.array(where.q) + self.wrong)
+            where = Frame.of(np.linalg.inv(base.m) @ self.root @ kuka.flange(self.arm, np.array(where.q) + self.wrong + self.zero) @ tool.m)
             where = Frame(**{k: round(v, 6) for k, v in vars(where).items()})
-        assert abs(where.B) < 1e-4 + self.wrong.any() and abs(abs(where.C) - 180) < 1e-4 + self.wrong.any()
+        else:
+            assert not self.zero.any(), "a LIN of a robot that does not know its axes"
+            said = None
+        loose = 1e-4 + self.wrong.any() + (10 if kind == "HOME" and self.zero.any() else 0)
+        assert abs(where.B) < loose and abs(abs(where.C) - 180) < loose
         self.at = np.linalg.inv(self.root) @ base.m @ where.m @ np.linalg.inv(tool.m)      # the flange, from the robot's foot
+        self.said = self.at if said is None else said
         assert kuka.axes(self.arm, self.at), f"{kind}: out of the robot's reach"
         if kind == "HOME":
             self.moves.append((kind,))
@@ -302,6 +309,24 @@ def test_joint_by_joint_it_puts_right_what_its_arm_is_beside():
             foot = robot.v["BASE_DATA"][6].m @ np.array([x, y, 0, 1])                                  # out of it over the same point
             assert all(max(abs(m[2] - foot[0]), abs(m[3] - foot[1])) < 0.6 for m in robot.moves[:-1]), (nest, slot, at)
     assert 5 < bent < 25 and min(first) > 1.0
+
+
+def test_an_axis_4_whose_mastering_is_off():
+    """KUKA1, 28 Dec 2026: it says 0 and axis 4 stands at 5.9. With AAS_TRIM4 it is upright and right in every place, and comes out straight."""
+    robot = Robot("AaspireInfeed", zero=(0, 0, 0, 5.9, 0, 0))
+    robot.v.update(AAS_P_SHUTTLE=Frame(**SHUTTLE), AAS_NEST_A=0.0, AAS_HOME=Axes(**HOME), AAS_TRIM4=-5.9)
+    robot.start("AaspireInfeed")
+    for nest in (1, 3, 4):
+        for slot in range(1, 26):
+            x, y, z = (slot - 1) % 5 * 40.0, (slot - 1) // 5 * -40.0, robot.v["AAS_NEST_Z"][nest]
+            assert robot.job(2, nest * 100 + slot) == 0
+            assert straight(robot.moves[1:], "nest", x, y, (z + 30,), z)
+            assert robot.job(3) == 0
+            n = next(i for i, m in enumerate(robot.moves) if m[1] == "robot")
+            assert straight(robot.moves[:n], "nest", x, y, (z + 30, z + 90), z + 90)
+            over = 190.8 + robot.v["AAS_SHUTTLE_Z"][nest] + 1
+            assert straight(robot.moves[n:], "robot", 240.0, 207.0, (over + 90, over + 30), over)
+            assert robot.job(1) == 0 and robot.moves[-1] == ("HOME",) and straight(robot.moves[:-1], "robot", 240.0, 207.0, (over + 30, over + 90), over + 90)
 
 
 def test_an_arm_far_beside_its_place_does_not_go_down():

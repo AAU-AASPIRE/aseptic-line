@@ -86,7 +86,7 @@ GLOBAL DEFFCT E6AXIS AAS_AXES ( P:IN )
   Q.A1 = -AAS_ANGLE(W.Y,W.X)
   Q.A2 = -G
   Q.A3 = G - AAS_ANGLE(S,E) + AAS_ANGLE($TX3P3.Z,$TX3P3.X)
-  Q.A4 = 0.0
+  Q.A4 = AAS_TRIM4
   Q.A5 = 90.0 - Q.A2 - Q.A3
   Q.A6 = W.A - 180.0 + Q.A1
   WHILE Q.A6 > (AAS_HOME.A6+180.0)
@@ -119,7 +119,7 @@ GLOBAL DEFFCT BOOL AAS_COLUMN ( P:IN, UP:IN )
   DECL REAL UP
   DECL INT I
   Q = P
-  AAS_BEND = FALSE
+  AAS_BEND = ABS(AAS_TRIM4) > 0.01   ; axis 4 not mastered right: joint by joint everywhere
   FOR I = 0 TO 9
     Q.Z = P.Z + UP*I/9.0
     X = AAS_AXES ( Q )
@@ -197,6 +197,9 @@ GLOBAL DEF AAS_SEE ( Q:IN )
   ; controller's own corrections for its arm ($ABS_ACCUR) are in the places it goes to, not in axes worked out here. What is missing
   ; is added to AAS_FIX, which AAS_AXES puts in from then on. More than 5 mm: something else is wrong, error 93.
   DECL FRAME Q, R, W
+  IF ABS(AAS_TRIM4) > 0.01 THEN
+    RETURN           ; where axis 4 is not mastered right $POS_ACT cannot tell
+  ENDIF
   WAIT SEC 0.1
   R = Q
   R.X = $POS_ACT.X
@@ -227,9 +230,10 @@ GLOBAL DEF AAS_DOWN_TO ( B:IN, P:IN, FAR:IN )
     RETURN
   ENDIF
   AAS_JOINTS = AAS_BEND
+  AAS_AT = INV_POS($ROBROOT):$BASE:P
   Q = P
   Q.Z = P.Z + AAS_UP
-  IF FAR THEN
+  IF FAR OR (ABS(AAS_TRIM4) > 0.01) THEN
     X = AAS_AXES ( Q )
     PTP X
   ELSE
@@ -260,6 +264,8 @@ GLOBAL DEF AAS_RISE ( B:IN )
   ; Straight up from where the last job ended, if it ended at a place.
   DECL INT B
   DECL FRAME P
+  DECL E6AXIS X
+  DECL BOOL SAME
   IF AAS_BELOW THEN
     AAS_FRAMES ( B )
     PTP $AXIS_ACT  ; no motion: a program just started has to begin with one
@@ -270,10 +276,26 @@ GLOBAL DEF AAS_RISE ( B:IN )
     P.A = $POS_ACT.A
     P.B = $POS_ACT.B
     P.C = $POS_ACT.C
+    SAME = TRUE
+    IF ABS(AAS_TRIM4) > 0.01 THEN
+      ; $POS_ACT is wrong: from the place it went down to, if it still stands there
+      P = INV_POS($BASE):$ROBROOT:AAS_AT
+      X = AAS_AXES ( P )
+      SAME = (ABS(X.A1-$AXIS_ACT.A1) < 1.0) AND (ABS(X.A2-$AXIS_ACT.A2) < 1.0) AND (ABS(X.A3-$AXIS_ACT.A3) < 1.0)
+      SAME = SAME AND (ABS(X.A4-$AXIS_ACT.A4) < 1.0) AND (ABS(X.A5-$AXIS_ACT.A5) < 1.0)
+      IF NOT SAME THEN
+        P.X = $POS_ACT.X
+        P.Y = $POS_ACT.Y
+        P.Z = $POS_ACT.Z
+        P.A = $POS_ACT.A
+        P.B = $POS_ACT.B
+        P.C = $POS_ACT.C
+      ENDIF
+    ENDIF
     IF NOT AAS_COLUMN ( P, AAS_UP ) THEN
       AAS_BEND = FALSE   ; it was moved by hand: the controller's own way up
     ENDIF
-    AAS_BEND = AAS_BEND AND AAS_JOINTS   ; up as it came down, with the AAS_FIX found there
+    AAS_BEND = AAS_BEND AND AAS_JOINTS AND SAME   ; up as it came down, with the AAS_FIX found there
     IF AAS_BEND THEN
       P.B = 0.0        ; AAS_FIX has what its little lean does
       P.C = 180.0
