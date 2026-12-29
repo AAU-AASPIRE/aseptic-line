@@ -15,7 +15,10 @@ from conftest import free_port, launch_forte
 from iec61499_mgmt.bootfile import deployment
 from iec61499_mgmt.protocol import Client
 from iec61499_mgmt.sysfile import load_application
-from modgen import load, spec_file, system_file
+from modgen import load, read_spec, spec_file, system_file
+from modgen.spec import ModuleSpec
+from modsync.compare import Candidate
+from modsync.sync import inspect, push
 from test_module_live import E, M, ModuleUa, S, running
 
 ME = "a client of the combined module"
@@ -54,7 +57,8 @@ def line(request, tmp_path):
                 ua.expect("Module/State", M["Stopped"])
                 for name in members:
                     ua.expect(f"Members/{name}/Connected", True, timeout=15)
-                yield SimpleNamespace(ua=ua, filler=members["Filler"], press=members["StopperPress"], off=off)
+                yield SimpleNamespace(ua=ua, filler=members["Filler"], press=members["StopperPress"], off=off,
+                                      client=client, port=management, at=at)
             finally:
                 ua.close()
 
@@ -98,6 +102,33 @@ def test_it_fills_one_vial_while_another_gets_its_stopper(line):
     for member in members:
         assert member.ua.value("Module/State") == M["Stopped"] and member.ua.value("Occupation/Occupied") is False
         assert member.sim.outputs_on() == []
+
+
+def test_a_joint_skill_is_added_while_the_members_work(line):
+    """What the two can do together changes in software only: a skill that runs one member after the other is created in
+    the running program, while a run of both is under way, and is then called like any other."""
+    data = read_spec(spec_file("fill-stop"))
+    for name, member in data["members"].items():
+        member["endpoints"]["pc"] = line.at[member["endpoints"]["pc"]]
+    both = data["composites"]["FillAndStopper"]
+    data["composites"]["StopperThenFill"] = {**both, "description": "One after the other", "execute": [
+        "Stoppering", {"Filling": {"Volume": "Volume", "InsertPosition": "InsertPosition"}}]}
+    wanted = Candidate(spec_file("fill-stop"), ModuleSpec.model_validate(data), "pc")
+    ua = line.ua
+    taken(line)
+    run = ua.start("Skills/FillAndStopper/Start", ME, 2.0, PLACE)
+    line.filler.ua.expect("Skills/Filling/State", S["Running"])
+    done = push(line.client, "127.0.0.1", line.port, wanted)
+    assert done[0].startswith("create StopperThenFill") and "verified by read-back" in done, done
+    assert run.result(60)[:2] == [True, 0]                                    # nothing that ran noticed
+    assert inspect(line.client, "127.0.0.1", line.port, [wanted]).drift.empty
+    filling, stoppering = line.filler.ua.record("Skills/Filling/State"), line.press.ua.record("Skills/Stoppering/State")
+    run = ua.start("Skills/StopperThenFill/Start", ME, 1.0, PLACE)
+    line.press.ua.expect("Skills/Stoppering/State", S["Running"])
+    assert line.filler.ua.value("Skills/Filling/State") != S["Running"]       # one after the other
+    accepted, error, weight = run.result(60)
+    assert (accepted, error) == (True, 0) and weight > 0.3
+    assert S["Succeeded"] in filling and S["Succeeded"] in stoppering
 
 
 def test_stop_and_abort_reach_the_members(line):
