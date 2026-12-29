@@ -461,8 +461,11 @@ def test_a_reject_into_the_bin():
     assert robot.job(2) == 0 and robot.job(3) == 90                              # the bin is not taught
     robot = taught("AaspireReject", AAS_P_BIN=Frame(X=240.0, Y=0.0, Z=195.0, A=-90.0, B=0.0, C=180.0))
     assert robot.job(2) == 0 and robot.job(3) == 0
-    assert [m[0] for m in robot.moves] == ["LIN", "LIN", "LIN"] and robot.moves[-1][2:5] == (240.0, 0.0, 195.0)
-    assert robot.job(1) == 0 and [m[0] for m in robot.moves] == ["HOME"]
+    assert robot.moves[2][2:5] == (240.0, 0.0, 195.0 + 90.0)                     # up from the shuttle, then in high over the bin
+    straight(robot.moves[3:], "robot", 240.0, 0.0, [225.0, 195.0], 195.0)
+    assert robot.job(1) == 0 and robot.moves[-1][0] == "HOME" and robot.moves[-2][4] == 195.0 + 90.0
+    robot = taught("AaspireReject", AAS_P_BIN=Frame(X=900.0, Y=0.0, Z=195.0, A=-90.0, B=0.0, C=180.0))
+    assert robot.job(2) == 0 and robot.job(3) == 92                              # too far: it stays over the shuttle
 
 
 def test_look_halts_over_each_point_and_touches_none():

@@ -86,13 +86,17 @@ DEF PICK_REJECT ( )
 END
 
 DEF CARRY_TO_BIN ( )
-  ; Up from the shuttle and over the bin; the module opens the gripper to drop the container.
+  ; Up from the shuttle, over the bin and down to where the container is let go, with the checks every place has (AAS_DOWN_TO: error
+  ; 92 and no motion if the arm cannot); the module opens the gripper to drop it. Home (job 1) leaves upwards.
+  DECL FRAME GRASP
   IF NOT AAS_TAUGHT ( FALSE, TRUE, TRUE ) THEN
     AAS_ERROR_CODE=90
     RETURN
   ENDIF
+  GRASP = AAS_P_BIN
+  GRASP.X = GRASP.X + AAS_OFFSET_X
+  GRASP.Y = GRASP.Y + AAS_OFFSET_Y
+  GRASP.Z = GRASP.Z + AAS_OFFSET_Z
   AAS_RISE ( 0 )
-  AAS_FRAMES ( 0 )
-  $VEL.CP = AAS_FAST
-  LIN AAS_P_BIN
+  AAS_DOWN_TO ( 0, GRASP, FALSE )
 END
