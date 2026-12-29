@@ -34,7 +34,7 @@ from modgen import load                                 # noqa: E402
 from aas_model.constants import BASE_URL                                  # noqa: E402
 from aas_pydantic.submodel_templates.hierarchical_structures import ArcheType      # noqa: E402
 from modgen.spec import Location, Point                  # noqa: E402
-from modreg import cad, model, planar, profile as profiles, pymodules   # noqa: E402
+from modreg import bom, cad, model, planar, profile as profiles, pymodules   # noqa: E402
 from modreg.frames import place, relative               # noqa: E402
 from aas_model.submodel_templates.coordinates import Coordinates                 # noqa: E402
 from aas_model.submodel_templates.variables import MeasurementsGroup, Variables   # noqa: E402
@@ -285,13 +285,15 @@ def main(argv=None) -> int:
     system = line(resources, args.table)
     everything = {plan_check.shell_of(system)["idShort"]: system, **{plan_check.shell_of(env)["idShort"]: env for env in planar_table(args.table)},
                   **resources, **components(args.target), **made, **processes(resources, made)}
+    described_first = len(everything)               # and what the modules, the table and the shuttles are made of besides (modreg.bom)
+    everything = {plan_check.shell_of(env)["idShort"]: env for env in bom.complete(list(everything.values()))}
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     for name, env in everything.items():
         (out / f"{name}.json").write_text(json.dumps(env, indent=1), encoding="utf-8")
         print(f"{name}: {len(env['submodels'])} submodels -> {out / (name + '.json')}")
     print(f"every process fits the line ({len(PROCESSES)} processes of {len(made)} products; {len(resources)} modules, "
-          f"{len(components(args.target))} components, 1 line, 1 table, {len(SHUTTLES)} shuttles)")
+          f"{len(components(args.target))} components, 1 line, 1 table, {len(SHUTTLES)} shuttles, {len(everything) - described_first} parts without skills)")
     if args.publish:
         server = AasServer(args.publish)
         names = {id(env): name for name, env in everything.items()}
