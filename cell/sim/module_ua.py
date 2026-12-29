@@ -15,12 +15,12 @@ from concurrent.futures import Future, ThreadPoolExecutor
 class ModuleUa:
     """OPC UA client for a module below /Objects/<Module>."""
 
-    def __init__(self, port, module, host="127.0.0.1"):
+    def __init__(self, port, module, host="127.0.0.1", timeout=120.0):
         from asyncua import ua
         from asyncua.sync import Client as UaClient
         self.ua, self.module = ua, module
         # A skill's Start answers when its run has ended: the timeout covers the longest run.
-        self.client = UaClient(f"opc.tcp://{host}:{port}", timeout=120)
+        self.client = UaClient(f"opc.tcp://{host}:{port}", timeout=timeout, sync_wrapper_timeout=timeout)
         self.pool = ThreadPoolExecutor(4)
         deadline = time.monotonic() + 10
         while True:
