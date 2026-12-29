@@ -1,0 +1,55 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="SV_Rejecting" Comment="What Rejecting gets for a unit, and what came out: nothing">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="REQ" Type="Event" Comment="Request">
+        <With Var="V1" />
+        <With Var="V2" />
+        <With Var="V3" />
+        <With Var="V4" />
+      </Event>
+      <Event Name="GOT" Type="Event" Comment="Its skill has ended, with these results" />
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="CNF" Type="Event" Comment="Confirmation of REQ" />
+      <Event Name="HANDED" Type="Event" Comment="The results as numbers">
+        <With Var="R1" />
+        <With Var="R2" />
+        <With Var="R3" />
+        <With Var="R4" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="V1" Type="LREAL" Comment="Value of the skill's parameter 1" />
+      <VarDeclaration Name="V2" Type="LREAL" Comment="Value of the skill's parameter 2" />
+      <VarDeclaration Name="V3" Type="LREAL" Comment="Value of the skill's parameter 3" />
+      <VarDeclaration Name="V4" Type="LREAL" Comment="Value of the skill's parameter 4" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="R1" Type="LREAL" Comment="Result 1 of the skill (TRUE: 1)" />
+      <VarDeclaration Name="R2" Type="LREAL" Comment="Result 2 of the skill (TRUE: 1)" />
+      <VarDeclaration Name="R3" Type="LREAL" Comment="Result 3 of the skill (TRUE: 1)" />
+      <VarDeclaration Name="R4" Type="LREAL" Comment="Result 4 of the skill (TRUE: 1)" />
+    </OutputVars>
+  </InterfaceList>
+  <SimpleFB>
+    <ECState Name="REQ">
+      <ECAction Algorithm="REQ" Output="CNF" />
+    </ECState>
+    <ECState Name="GOT">
+      <ECAction Algorithm="GOT" Output="HANDED" />
+    </ECState>
+    <Algorithm Name="REQ">
+      <ST>;</ST>
+    </Algorithm>
+    <Algorithm Name="GOT">
+      <ST>R1 := 0.0;
+R2 := 0.0;
+R3 := 0.0;
+R4 := 0.0;</ST>
+    </Algorithm>
+  </SimpleFB>
+</FBType>

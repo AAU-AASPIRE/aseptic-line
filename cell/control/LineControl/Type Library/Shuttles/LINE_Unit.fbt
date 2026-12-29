@@ -11,10 +11,10 @@
         <With Var="UaEnable" />
         <With Var="Route" />
       </Event>
-      <Event Name="GOOD" Type="Event" Comment="The unit passed every step" />
+      <Event Name="GOOD" Type="Event" Comment="The unit ended as it should" />
       <Event Name="REJECTED" Type="Event" Comment="The unit was taken off at the reject" />
       <Event Name="LOST" Type="Event" Comment="The unit cannot go on: a person has to look after its shuttle" />
-      <Event Name="HOME" Type="Event" Comment="It stands on a parking place" />
+      <Event Name="HOME" Type="Event" Comment="It stands at its waiting place" />
       <Event Name="SHUTTLE" Type="Event" Comment="The shuttle has said where it stands">
         <With Var="Phase" />
       </Event>
@@ -24,7 +24,7 @@
       <Event Name="MAKE" Type="Event" Comment="Begin with the unit">
         <With Var="Unit" />
       </Event>
-      <Event Name="GO_HOME" Type="Event" Comment="Go to a parking place" />
+      <Event Name="GO_HOME" Type="Event" Comment="Go to the waiting place" />
       <Event Name="KEEP_OUT" Type="Event" Comment="Take the shuttle out: a person has to look at it" />
     </EventOutputs>
     <InputVars>
@@ -44,13 +44,13 @@
     <FB Name="FromBatch" Type="iec61499::net::SUBSCRIBE_2" x="7210" y="1000" Comment="Hears from the batch: make this unit, or go home.">
       <Parameter Name="QI" Value="TRUE" />
     </FB>
-    <FB Name="ToBatch" Type="iec61499::net::PUBLISH_3" x="9640" y="1000" Comment="Tells the batch whether this shuttle is free, and how its last unit ended.">
+    <FB Name="ToBatch" Type="iec61499::net::PUBLISH_3" x="1750" y="2600" Comment="Tells the batch whether this shuttle is free, and how its last unit ended.">
       <Parameter Name="QI" Value="TRUE" />
     </FB>
-    <FB Name="All" Type="iec61499::net::SUBSCRIBE_1" x="4360" y="2700" Comment="Hears abort and reset, said to every block of the line.">
+    <FB Name="All" Type="iec61499::net::SUBSCRIBE_1" x="4360" y="2600" Comment="Hears abort and reset, said to every block of the line.">
       <Parameter Name="QI" Value="TRUE" />
     </FB>
-    <FB Name="PubUa" Type="iec61499::net::PUBLISH_2" x="7210" y="2700" Comment="Writes the unit to OPC UA, at Shuttles/&lt;Route&gt;/Unit." />
+    <FB Name="PubUa" Type="iec61499::net::PUBLISH_2" x="7210" y="2600" Comment="Writes the unit to OPC UA, at Shuttles/&lt;Route&gt;/Unit." />
     <EventConnections>
       <Connection Source="All.IND" Destination="Logic.ALL">
         <Attribute Name="Visible" Value="false" />

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<FBType Name="LINE_StationLogic" Comment="A station of the line: takes its module and offers it to the step's pool (Able), runs the skill when a shuttle is at the dock (Run) and says how it went (Phase: 0 free, 1 at work, 2 done, 3 failed, 4 not begun) until the shuttle is sent on. After a failure, or when the module is lost, it is out of the line until BACK">
+<FBType Name="LINE_StationLogic" Comment="A station of the line: takes its module and offers it to its pool (Able), runs the skill when a shuttle is at the dock (Run) and says how it went (Phase: 0 free, 1 at work, 2 done, 3 failed, 4 not begun) until the shuttle is sent on, or is there for its next job. After a failure, or when the module is lost, it is out of the line until BACK">
   <Identification Standard="61499-2" />
   <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
   <CompilerInfo packageName="line" />
@@ -21,10 +21,9 @@
         <With Var="Run" />
         <With Var="ForUnit" />
         <With Var="ForShuttle" />
+        <With Var="ForJob" />
       </Event>
-      <Event Name="S_SUCCESS" Type="Event" Comment="Its skill succeeded">
-        <With Var="SkillPassed" />
-      </Event>
+      <Event Name="S_SUCCESS" Type="Event" Comment="Its skill succeeded" />
       <Event Name="S_FAILURE" Type="Event" Comment="Its skill failed (SkillError)">
         <With Var="SkillError" />
       </Event>
@@ -46,7 +45,7 @@
       <Event Name="PUB" Type="Event" Comment="What it says of itself has changed">
         <With Var="Able" />
         <With Var="Phase" />
-        <With Var="Passed" />
+        <With Var="Job" />
         <With Var="ErrorID" />
         <With Var="Unit" />
         <With Var="Shuttle" />
@@ -63,14 +62,14 @@
       <VarDeclaration Name="Run" Type="BOOL" Comment="A shuttle stands at the dock: do the skill (FALSE: it is sent on)" />
       <VarDeclaration Name="ForUnit" Type="UDINT" Comment="The unit's number" />
       <VarDeclaration Name="ForShuttle" Type="UINT" Comment="The shuttle at the dock" />
-      <VarDeclaration Name="SkillPassed" Type="BOOL" InitialValue="TRUE" Comment="The unit passed" />
+      <VarDeclaration Name="ForJob" Type="UDINT" Comment="The unit and the step, as one number" />
       <VarDeclaration Name="SkillError" Type="UINT" Comment="Why the skill failed" />
       <VarDeclaration Name="Command" Type="USINT" Comment="Said to every block of the line: 1 abort, 2 reset" />
     </InputVars>
     <OutputVars>
       <VarDeclaration Name="Able" Type="BOOL" Comment="It takes part: held, in Execute, nothing went wrong" />
       <VarDeclaration Name="Phase" Type="USINT" Comment="What it is doing, as a number: see the type's comment" />
-      <VarDeclaration Name="Passed" Type="BOOL" Comment="The unit passed this step" />
+      <VarDeclaration Name="Job" Type="UDINT" Comment="The unit and the step, as one number" />
       <VarDeclaration Name="ErrorID" Type="UINT" Comment="Error code: 0 none, 1 PreconditionViolated, 2 InvariantViolated, 3 Timeout, 4 NotReady, 5 NotPermitted, 6 Busy, 7 Interrupted, 8 OutOfRange, 9 WrongMode" />
       <VarDeclaration Name="Unit" Type="UDINT" Comment="The unit's number (counted on from batch to batch)" />
       <VarDeclaration Name="Shuttle" Type="UINT" Comment="The shuttle standing there (0: none)" />
@@ -189,7 +188,7 @@
       <ECTransition Source="Good" Destination="Ended" Condition="1" x="3144" y="14010" />
       <ECTransition Source="Bad" Destination="Ended" Condition="1" x="3959" y="14010" />
       <ECTransition Source="Refuse" Destination="Ended" Condition="1" x="-1351" y="9350" />
-      <ECTransition Source="Ended" Destination="Cleared" Condition="ORDER[NOT Run]" x="3076" y="15295" />
+      <ECTransition Source="Ended" Destination="Cleared" Condition="ORDER[(NOT Run) OR (ForJob &lt;&gt; Job)]" x="3076" y="15145" />
       <ECTransition Source="Cleared" Destination="Free" Condition="[Able]" x="8976" y="12725" />
       <ECTransition Source="Cleared" Destination="Out" Condition="1" x="-2824" y="9375" />
       <ECTransition Source="Halt" Destination="Out" Condition="1" x="3540" y="1970" />
@@ -224,16 +223,15 @@ ErrorID := MemberError;</ST>
     <Algorithm Name="Alg_Begin">
       <ST>Phase := 1;
 Unit := ForUnit;
-Shuttle := ForShuttle;</ST>
+Shuttle := ForShuttle;
+Job := ForJob;</ST>
     </Algorithm>
     <Algorithm Name="Alg_Good">
       <ST>Phase := 2;
-Passed := SkillPassed;
 Made := Made + 1;</ST>
     </Algorithm>
     <Algorithm Name="Alg_Bad">
       <ST>Phase := 3;
-Passed := FALSE;
 Able := FALSE;
 ErrorID := SkillError;</ST>
     </Algorithm>
@@ -259,7 +257,7 @@ ErrorID := 10;</ST>
     </Algorithm>
     <Algorithm Name="Alg_Refuse">
       <ST>Phase := 4;
-Passed := FALSE;</ST>
+Job := ForJob;</ST>
     </Algorithm>
     <Algorithm Name="Alg_Halt">
       <ST>Able := FALSE;

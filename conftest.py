@@ -16,6 +16,10 @@ def pytest_addoption(parser):
     parser.addoption("--stack", action="store_true", help="Run the tests that publish to the lab stack on this computer (aas.py up): they replace its AASs")
 
 
+def pytest_configure(config):
+    config.addinivalue_line("markers", "made(order, configuration): the line's program for this order's process graph (cell/lines/aas)")
+
+
 def free_port():
     """Return a free TCP port on localhost."""
     with socket.socket() as reservation:

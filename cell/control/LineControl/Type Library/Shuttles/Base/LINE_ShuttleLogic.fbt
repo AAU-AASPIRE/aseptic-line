@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<FBType Name="LINE_ShuttleLogic" Comment="A shuttle: held by the line, moved to the dock it is told, says where it stands (Where; Phase: 0 out, 1 standing, 2 on its way). After a failed move, or when its unit cannot go on (KEEP_OUT), it is out of the line until BACK, through a stop and a reset too: only a person knows whether something still stands on it">
+<FBType Name="LINE_ShuttleLogic" Comment="A shuttle: held by the line, moved to the dock it is told, says where it stands (Where; Phase: 0 out, 1 standing, 2 on its way). Where it is to stand on the table (OnTable) it lands before it says that it is there, and it is lifted before it goes on. After a failed move, or when its unit cannot go on (KEEP_OUT), it is out of the line until BACK, through a stop and a reset too: only a person knows whether something still stands on it">
   <Identification Standard="61499-2" />
   <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
   <CompilerInfo packageName="line" />
@@ -23,10 +23,22 @@
         <With Var="X" />
         <With Var="Y" />
         <With Var="Rz" />
+        <With Var="HomeX" />
+        <With Var="HomeY" />
+        <With Var="HomeRz" />
+        <With Var="OnTable" />
       </Event>
       <Event Name="MOVED" Type="Event" Comment="The shuttle has arrived" />
       <Event Name="MOVE_FAILED" Type="Event" Comment="The move failed (MoveError)">
         <With Var="MoveError" />
+      </Event>
+      <Event Name="TOUCHED" Type="Event" Comment="It stands on the table" />
+      <Event Name="LIFTED" Type="Event" Comment="It floats again" />
+      <Event Name="LAND_FAILED" Type="Event" Comment="It could not be set down (LandError)">
+        <With Var="LandError" />
+      </Event>
+      <Event Name="LIFT_FAILED" Type="Event" Comment="It could not be lifted (LiftError)">
+        <With Var="LiftError" />
       </Event>
       <Event Name="ALL" Type="Event" Comment="Something said to every block of the line">
         <With Var="Command" />
@@ -40,6 +52,8 @@
         <With Var="ToY" />
         <With Var="ToRz" />
       </Event>
+      <Event Name="S_LAND" Type="Event" Comment="Set the shuttle down" />
+      <Event Name="S_LIFT" Type="Event" Comment="Lift the shuttle" />
       <Event Name="S_ABORT" Type="Event" Comment="Abort its skill" />
       <Event Name="S_RESET" Type="Event" Comment="Reset its skill after an abort" />
       <Event Name="TAKEN" Type="Event" Comment="It is taken, and takes part" />
@@ -48,6 +62,7 @@
       <Event Name="PUB" Type="Event" Comment="What it says of itself has changed">
         <With Var="Where" />
         <With Var="Phase" />
+        <With Var="IsDown" />
         <With Var="Going" />
         <With Var="ErrorID" />
       </Event>
@@ -63,7 +78,13 @@
       <VarDeclaration Name="X" Type="LREAL" Comment="Where a shuttle stands there, along the table (mm)" />
       <VarDeclaration Name="Y" Type="LREAL" Comment="Where a shuttle stands there, across the table (mm)" />
       <VarDeclaration Name="Rz" Type="LREAL" Comment="How the shuttle is turned there (degrees)" />
+      <VarDeclaration Name="HomeX" Type="LREAL" Comment="The shuttle's waiting place, along the table (mm)" />
+      <VarDeclaration Name="HomeY" Type="LREAL" Comment="The shuttle's waiting place, across the table (mm)" />
+      <VarDeclaration Name="HomeRz" Type="LREAL" Comment="How it is turned there (degrees)" />
+      <VarDeclaration Name="OnTable" Type="BOOL" Comment="The shuttle is to stand on the table there, landed, not to float" />
       <VarDeclaration Name="MoveError" Type="UINT" Comment="Why the move failed" />
+      <VarDeclaration Name="LandError" Type="UINT" Comment="Why it could not be set down" />
+      <VarDeclaration Name="LiftError" Type="UINT" Comment="Why it could not be lifted" />
       <VarDeclaration Name="Command" Type="USINT" Comment="Said to every block of the line: 1 abort, 2 reset" />
     </InputVars>
     <OutputVars>
@@ -74,6 +95,7 @@
       <VarDeclaration Name="ToX" Type="LREAL" Comment="Where to, along the table (mm)" />
       <VarDeclaration Name="ToY" Type="LREAL" Comment="Where to, across the table (mm)" />
       <VarDeclaration Name="ToRz" Type="LREAL" Comment="Turned to (degrees)" />
+      <VarDeclaration Name="IsDown" Type="BOOL" Comment="It stands on the table" />
       <VarDeclaration Name="IsOut" Type="BOOL" Comment="It is out of the line until somebody returns it" />
     </OutputVars>
   </InterfaceList>
@@ -83,128 +105,167 @@
       <VarDeclaration Name="Kept" Type="BOOL" />
     </InternalVars>
     <ECC>
-      <ECState Name="Off" x="3035" y="0" />
-      <ECState Name="Take" x="540" y="3980">
+      <ECState Name="Off" x="2922" y="0" />
+      <ECState Name="Take" x="428" y="3980">
         <ECAction Algorithm="Alg_Take" Output="M_TAKE" />
       </ECState>
-      <ECState Name="TakeBack" x="2350" y="3980">
+      <ECState Name="TakeBack" x="2238" y="3980">
         <ECAction Algorithm="Alg_TakeBack" Output="M_TAKE" />
       </ECState>
-      <ECState Name="Taking" x="2968" y="5440" />
-      <ECState Name="Held" x="1512" y="6700">
+      <ECState Name="Taking" x="2855" y="5440" />
+      <ECState Name="Held" x="1400" y="6700">
         <ECAction Algorithm="Alg_Held" Output="S_RESET" />
         <ECAction Output="PUB" />
         <ECAction Output="OUT_CHG" />
       </ECState>
-      <ECState Name="Tell" x="2040" y="8160">
+      <ECState Name="Tell" x="1928" y="8160">
         <ECAction Output="TAKEN" />
       </ECState>
-      <ECState Name="NotHeld" x="3368" y="6700">
+      <ECState Name="NotHeld" x="3255" y="6700">
         <ECAction Algorithm="Alg_NotHeld" Output="PUB" />
         <ECAction Output="OUT_CHG" />
       </ECState>
-      <ECState Name="TellNot" x="3345" y="8160">
+      <ECState Name="TellNot" x="3232" y="8160">
         <ECAction Output="NOT_TAKEN" />
       </ECState>
-      <ECState Name="Stands" x="2968" y="9420" />
+      <ECState Name="Stands" x="2855" y="9420" />
       <ECState Name="Say" x="0" y="10680">
         <ECAction Output="PUB" />
       </ECState>
-      <ECState Name="SetOff" x="1170" y="10680">
+      <ECState Name="SetOff" x="2372" y="14660">
         <ECAction Algorithm="Alg_SetOff" Output="PUB" />
         <ECAction Output="S_START" />
       </ECState>
-      <ECState Name="OnItsWay" x="2922" y="12040" />
-      <ECState Name="Arrived" x="630" y="13300">
+      <ECState Name="OnItsWay" x="2810" y="16020" />
+      <ECState Name="Lower" x="1468" y="17280">
+        <ECAction Algorithm="Alg_Lower" Output="PUB" />
+        <ECAction Output="S_LAND" />
+      </ECState>
+      <ECState Name="Lowering" x="2810" y="18640" />
+      <ECState Name="Lift" x="1170" y="10680">
+        <ECAction Algorithm="Alg_Lift" Output="PUB" />
+        <ECAction Output="S_LIFT" />
+      </ECState>
+      <ECState Name="Lifting" x="2832" y="12040" />
+      <ECState Name="Up" x="1788" y="13300">
+        <ECAction Algorithm="Alg_Up" />
+      </ECState>
+      <ECState Name="NotDown" x="2372" y="19900">
+        <ECAction Algorithm="Alg_NotDown" Output="PUB" />
+        <ECAction Output="OUT_CHG" />
+      </ECState>
+      <ECState Name="NotUp" x="3048" y="13300">
+        <ECAction Algorithm="Alg_NotUp" Output="PUB" />
+        <ECAction Output="OUT_CHG" />
+      </ECState>
+      <ECState Name="Arrived" x="428" y="19900">
         <ECAction Algorithm="Alg_Arrived" Output="PUB" />
       </ECState>
-      <ECState Name="Stuck" x="2575" y="13300">
+      <ECState Name="Stuck" x="3368" y="17280">
         <ECAction Algorithm="Alg_Stuck" Output="PUB" />
         <ECAction Output="OUT_CHG" />
       </ECState>
-      <ECState Name="Fails" x="3205" y="10680">
+      <ECState Name="Fails" x="2980" y="10680">
         <ECAction Algorithm="Alg_Fails" Output="PUB" />
         <ECAction Output="OUT_CHG" />
       </ECState>
-      <ECState Name="Keep" x="5150" y="10680">
+      <ECState Name="Keep" x="4925" y="10680">
         <ECAction Algorithm="Alg_Keep" Output="PUB" />
         <ECAction Output="OUT_CHG" />
       </ECState>
-      <ECState Name="Out" x="3035" y="2720" />
-      <ECState Name="Halt" x="1512" y="1260">
+      <ECState Name="Out" x="2922" y="2720" />
+      <ECState Name="Halt" x="1400" y="1260">
         <ECAction Algorithm="Alg_Halt" Output="S_ABORT" />
         <ECAction Output="PUB" />
         <ECAction Output="OUT_CHG" />
       </ECState>
-      <ECState Name="Again" x="4520" y="3980">
+      <ECState Name="Again" x="4408" y="3980">
         <ECAction Algorithm="Alg_Again" Output="S_RESET" />
         <ECAction Output="PUB" />
         <ECAction Output="OUT_CHG" />
       </ECState>
-      <ECState Name="Give" x="4520" y="13300">
+      <ECState Name="Give" x="4498" y="19900">
         <ECAction Algorithm="Alg_Give" Output="M_GIVE" />
         <ECAction Output="PUB" />
         <ECAction Output="OUT_CHG" />
       </ECState>
-      <ECState Name="Giving" x="2968" y="14760" />
-      <ECState Name="Given" x="2828" y="16020">
+      <ECState Name="Giving" x="2855" y="21360" />
+      <ECState Name="Given" x="2715" y="22620">
         <ECAction Output="GIVEN" />
       </ECState>
-      <ECState Name="Forgive" x="3368" y="1260">
+      <ECState Name="Forgive" x="3255" y="1260">
         <ECAction Algorithm="Alg_Forgive" Output="PUB" />
         <ECAction Output="OUT_CHG" />
       </ECState>
-      <ECTransition Source="Off" Destination="Halt" Condition="ALL[Command = 1]" x="2621" y="760" />
-      <ECTransition Source="Taking" Destination="Halt" Condition="ALL[Command = 1]" x="4021" y="3480" />
-      <ECTransition Source="Stands" Destination="Halt" Condition="ALL[Command = 1]" x="1221" y="5470" />
-      <ECTransition Source="OnItsWay" Destination="Halt" Condition="ALL[Command = 1]" x="4521" y="6480" />
-      <ECTransition Source="Out" Destination="Halt" Condition="ALL[Command = 1]" x="2621" y="2120" />
-      <ECTransition Source="Off" Destination="Take" Condition="TAKE" x="224" y="2070" />
-      <ECTransition Source="Stands" Destination="Take" Condition="TAKE" x="5004" y="6780" />
-      <ECTransition Source="Out" Destination="Take" Condition="TAKE" x="2124" y="3430" />
-      <ECTransition Source="Off" Destination="Give" Condition="GIVE" x="1725" y="6480" />
-      <ECTransition Source="Taking" Destination="Give" Condition="GIVE" x="7025" y="9500" />
-      <ECTransition Source="Stands" Destination="Give" Condition="GIVE" x="1225" y="11490" />
-      <ECTransition Source="OnItsWay" Destination="Give" Condition="GIVE" x="4125" y="12800" />
-      <ECTransition Source="Out" Destination="Give" Condition="GIVE" x="7525" y="8140" />
-      <ECTransition Source="Off" Destination="Forgive" Condition="BACK" x="3616" y="735" />
-      <ECTransition Source="Forgive" Destination="Off" Condition="1" x="3616" y="585" />
-      <ECTransition Source="Out" Destination="Again" Condition="ALL[(Command = 2) AND (ErrorID = 7)]" x="4148" y="3330" />
-      <ECTransition Source="Out" Destination="TakeBack" Condition="BACK" x="3119" y="3430" />
-      <ECTransition Source="Out" Destination="Keep" Condition="KEEP_OUT[NOT Kept]" x="800" y="6805" />
-      <ECTransition Source="Stands" Destination="Keep" Condition="KEEP_OUT" x="4440" y="10155" />
-      <ECTransition Source="Take" Destination="Taking" Condition="1" x="2124" y="4790" />
-      <ECTransition Source="TakeBack" Destination="Taking" Condition="1" x="3119" y="4790" />
-      <ECTransition Source="Taking" Destination="Held" Condition="M_TAKEN" x="2621" y="6200" />
-      <ECTransition Source="Taking" Destination="NotHeld" Condition="M_FAILED" x="3617" y="6175" />
-      <ECTransition Source="Held" Destination="Tell" Condition="[ForLine]" x="2216" y="7560" />
-      <ECTransition Source="Held" Destination="Out" Condition="[IsOut]" x="6521" y="4840" />
-      <ECTransition Source="Held" Destination="Stands" Condition="1" x="-1279" y="8190" />
-      <ECTransition Source="Tell" Destination="Out" Condition="[IsOut]" x="7148" y="5520" />
-      <ECTransition Source="Tell" Destination="Stands" Condition="1" x="2748" y="8870" />
-      <ECTransition Source="NotHeld" Destination="TellNot" Condition="[ForLine]" x="3943" y="7535" />
-      <ECTransition Source="NotHeld" Destination="Out" Condition="1" x="-784" y="4815" />
-      <ECTransition Source="TellNot" Destination="Out" Condition="1" x="8379" y="5520" />
-      <ECTransition Source="Stands" Destination="SetOff" Condition="GO[Place &lt;&gt; Where]" x="2495" y="10155" />
-      <ECTransition Source="Stands" Destination="Say" Condition="GO" x="1694" y="10130" />
-      <ECTransition Source="Say" Destination="Stands" Condition="1" x="1694" y="9980" />
-      <ECTransition Source="Stands" Destination="Fails" Condition="M_CHG[NOT Ready]" x="3490" y="10155" />
-      <ECTransition Source="SetOff" Destination="OnItsWay" Condition="1" x="2495" y="11465" />
-      <ECTransition Source="OnItsWay" Destination="Arrived" Condition="MOVED" x="2202" y="12750" />
-      <ECTransition Source="OnItsWay" Destination="Stuck" Condition="MOVE_FAILED" x="3175" y="12775" />
-      <ECTransition Source="Arrived" Destination="SetOff" Condition="[Place &lt;&gt; Going]" x="-3355" y="12095" />
-      <ECTransition Source="Arrived" Destination="Stands" Condition="1" x="7603" y="11440" />
-      <ECTransition Source="Stuck" Destination="Out" Condition="1" x="-2225" y="8115" />
-      <ECTransition Source="Fails" Destination="Out" Condition="1" x="9390" y="6805" />
-      <ECTransition Source="Keep" Destination="Out" Condition="1" x="-1460" y="6805" />
-      <ECTransition Source="Halt" Destination="Out" Condition="1" x="2621" y="1970" />
-      <ECTransition Source="Again" Destination="Out" Condition="[IsOut]" x="4148" y="3630" />
-      <ECTransition Source="Again" Destination="Stands" Condition="1" x="10548" y="6830" />
-      <ECTransition Source="Give" Destination="Giving" Condition="[Connected]" x="4125" y="14160" />
-      <ECTransition Source="Give" Destination="Given" Condition="1" x="-2275" y="14790" />
-      <ECTransition Source="Giving" Destination="Given" Condition="M_GIVEN" x="3153" y="15470" />
-      <ECTransition Source="Giving" Destination="Given" Condition="M_FAILED" x="3153" y="15320" />
-      <ECTransition Source="Given" Destination="Off" Condition="1" x="10053" y="8090" />
+      <ECTransition Source="Off" Destination="Halt" Condition="ALL[Command = 1]" x="2508" y="760" />
+      <ECTransition Source="Taking" Destination="Halt" Condition="ALL[Command = 1]" x="3909" y="3480" />
+      <ECTransition Source="Stands" Destination="Halt" Condition="ALL[Command = 1]" x="1109" y="5470" />
+      <ECTransition Source="OnItsWay" Destination="Halt" Condition="ALL[Command = 1]" x="4409" y="8770" />
+      <ECTransition Source="Lowering" Destination="Halt" Condition="ALL[Command = 1]" x="609" y="10080" />
+      <ECTransition Source="Lifting" Destination="Halt" Condition="ALL[Command = 1]" x="4908" y="6480" />
+      <ECTransition Source="Out" Destination="Halt" Condition="ALL[Command = 1]" x="2508" y="2120" />
+      <ECTransition Source="Off" Destination="Take" Condition="TAKE" x="-389" y="2070" />
+      <ECTransition Source="Stands" Destination="Take" Condition="TAKE" x="4912" y="6780" />
+      <ECTransition Source="Out" Destination="Take" Condition="TAKE" x="2011" y="3430" />
+      <ECTransition Source="Off" Destination="Give" Condition="GIVE" x="1158" y="9930" />
+      <ECTransition Source="Taking" Destination="Give" Condition="GIVE" x="7458" y="12800" />
+      <ECTransition Source="Stands" Destination="Give" Condition="GIVE" x="658" y="14790" />
+      <ECTransition Source="OnItsWay" Destination="Give" Condition="GIVE" x="7958" y="18090" />
+      <ECTransition Source="Lowering" Destination="Give" Condition="GIVE" x="4058" y="19400" />
+      <ECTransition Source="Lifting" Destination="Give" Condition="GIVE" x="158" y="16100" />
+      <ECTransition Source="Out" Destination="Give" Condition="GIVE" x="8458" y="11440" />
+      <ECTransition Source="Off" Destination="Forgive" Condition="BACK" x="3504" y="735" />
+      <ECTransition Source="Forgive" Destination="Off" Condition="1" x="3504" y="585" />
+      <ECTransition Source="Out" Destination="Again" Condition="ALL[(Command = 2) AND (ErrorID = 7)]" x="4035" y="3330" />
+      <ECTransition Source="Out" Destination="TakeBack" Condition="BACK" x="3006" y="3430" />
+      <ECTransition Source="Out" Destination="Keep" Condition="KEEP_OUT[NOT Kept]" x="-129" y="6805" />
+      <ECTransition Source="Stands" Destination="Keep" Condition="KEEP_OUT" x="4271" y="10155" />
+      <ECTransition Source="Take" Destination="Taking" Condition="1" x="2012" y="4790" />
+      <ECTransition Source="TakeBack" Destination="Taking" Condition="1" x="3006" y="4790" />
+      <ECTransition Source="Taking" Destination="Held" Condition="M_TAKEN" x="2509" y="6200" />
+      <ECTransition Source="Taking" Destination="NotHeld" Condition="M_FAILED" x="3504" y="6175" />
+      <ECTransition Source="Held" Destination="Tell" Condition="[ForLine]" x="2104" y="7560" />
+      <ECTransition Source="Held" Destination="Out" Condition="[IsOut]" x="7408" y="4840" />
+      <ECTransition Source="Held" Destination="Stands" Condition="1" x="-2391" y="8190" />
+      <ECTransition Source="Tell" Destination="Out" Condition="[IsOut]" x="8035" y="5520" />
+      <ECTransition Source="Tell" Destination="Stands" Condition="1" x="2635" y="8870" />
+      <ECTransition Source="NotHeld" Destination="TellNot" Condition="[ForLine]" x="3830" y="7535" />
+      <ECTransition Source="NotHeld" Destination="Out" Condition="1" x="-1896" y="4815" />
+      <ECTransition Source="TellNot" Destination="Out" Condition="1" x="9266" y="5520" />
+      <ECTransition Source="Stands" Destination="Lift" Condition="GO[IsDown AND ((Place &lt;&gt; Where) OR NOT OnTable)]" x="2382" y="10155" />
+      <ECTransition Source="Stands" Destination="SetOff" Condition="GO[Place &lt;&gt; Where]" x="-2860" y="12145" />
+      <ECTransition Source="Stands" Destination="Lower" Condition="GO[OnTable AND NOT IsDown]" x="8954" y="13455" />
+      <ECTransition Source="Stands" Destination="Say" Condition="GO" x="1638" y="9980" />
+      <ECTransition Source="Say" Destination="Stands" Condition="1" x="1638" y="9830" />
+      <ECTransition Source="Stands" Destination="Fails" Condition="M_CHG[NOT Ready]" x="3321" y="10005" />
+      <ECTransition Source="SetOff" Destination="OnItsWay" Condition="1" x="3040" y="15445" />
+      <ECTransition Source="OnItsWay" Destination="Lower" Condition="MOVED[OnTable AND (Place = Going)]" x="2554" y="16755" />
+      <ECTransition Source="OnItsWay" Destination="Arrived" Condition="MOVED" x="-4355" y="18040" />
+      <ECTransition Source="Lower" Destination="Lowering" Condition="1" x="2554" y="18065" />
+      <ECTransition Source="Lowering" Destination="Arrived" Condition="TOUCHED" x="2045" y="19350" />
+      <ECTransition Source="Lowering" Destination="NotDown" Condition="LAND_FAILED" x="3062" y="19375" />
+      <ECTransition Source="Lift" Destination="Lifting" Condition="1" x="2382" y="11465" />
+      <ECTransition Source="Lifting" Destination="Up" Condition="LIFTED" x="2554" y="12750" />
+      <ECTransition Source="Lifting" Destination="NotUp" Condition="LIFT_FAILED" x="3355" y="12775" />
+      <ECTransition Source="Up" Destination="SetOff" Condition="[Place &lt;&gt; Where]" x="2554" y="14085" />
+      <ECTransition Source="Up" Destination="Arrived" Condition="1" x="8459" y="16680" />
+      <ECTransition Source="OnItsWay" Destination="Stuck" Condition="MOVE_FAILED" x="3515" y="16605" />
+      <ECTransition Source="Arrived" Destination="Lift" Condition="[(Place &lt;&gt; Going) AND IsDown]" x="-5512" y="15395" />
+      <ECTransition Source="Arrived" Destination="SetOff" Condition="[Place &lt;&gt; Going]" x="9445" y="17385" />
+      <ECTransition Source="Arrived" Destination="Stands" Condition="1" x="-5355" y="14740" />
+      <ECTransition Source="Stuck" Destination="Out" Condition="1" x="11415" y="10105" />
+      <ECTransition Source="NotDown" Destination="Out" Condition="1" x="-4838" y="11415" />
+      <ECTransition Source="NotUp" Destination="Out" Condition="1" x="11755" y="8115" />
+      <ECTransition Source="Fails" Destination="Out" Condition="1" x="-5079" y="6805" />
+      <ECTransition Source="Keep" Destination="Out" Condition="1" x="13171" y="6805" />
+      <ECTransition Source="Halt" Destination="Out" Condition="1" x="2508" y="1970" />
+      <ECTransition Source="Again" Destination="Out" Condition="[IsOut]" x="4035" y="3630" />
+      <ECTransition Source="Again" Destination="Stands" Condition="1" x="-4865" y="6830" />
+      <ECTransition Source="Give" Destination="Giving" Condition="[Connected]" x="4058" y="20760" />
+      <ECTransition Source="Give" Destination="Given" Condition="1" x="13458" y="21390" />
+      <ECTransition Source="Giving" Destination="Given" Condition="M_GIVEN" x="3040" y="22070" />
+      <ECTransition Source="Giving" Destination="Given" Condition="M_FAILED" x="3040" y="21920" />
+      <ECTransition Source="Given" Destination="Off" Condition="1" x="-6360" y="11390" />
     </ECC>
     <Algorithm Name="Alg_Take">
       <ST>ForLine := TRUE;</ST>
@@ -232,10 +293,39 @@ ErrorID := MemberError;</ST>
     <Algorithm Name="Alg_SetOff">
       <ST>Where := "";
 Going := Place;
-ToX := X;
-ToY := Y;
-ToRz := Rz;
+IF Place = "Home" THEN
+  ToX := HomeX;
+  ToY := HomeY;
+  ToRz := HomeRz;
+ELSE
+  ToX := X;
+  ToY := Y;
+  ToRz := Rz;
+END_IF;
 Phase := 2;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Lower">
+      <ST>Phase := 2;
+IsDown := TRUE;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Lift">
+      <ST>IF Place &lt;&gt; Where THEN
+  Where := "";
+END_IF;
+Phase := 2;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Up">
+      <ST>IsDown := FALSE;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_NotDown">
+      <ST>Phase := 0;
+IsOut := TRUE;
+ErrorID := LandError;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_NotUp">
+      <ST>Phase := 0;
+IsOut := TRUE;
+ErrorID := LiftError;</ST>
     </Algorithm>
     <Algorithm Name="Alg_Arrived">
       <ST>Where := Going;

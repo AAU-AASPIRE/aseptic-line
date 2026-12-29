@@ -9,6 +9,7 @@
         <With Var="Module" />
         <With Var="UaRoot" />
         <With Var="UaEnable" />
+        <With Var="Process" />
       </Event>
       <Event Name="BEGIN" Type="Event" Comment="Begin the batch">
         <With Var="Quantity" />
@@ -36,12 +37,13 @@
       <VarDeclaration Name="Module" Type="WSTRING" Comment="The module's name; its local channels are named after it (loc[&lt;Module&gt;/...])" />
       <VarDeclaration Name="UaRoot" Type="WSTRING" Comment="The module's OPC UA folder, e.g. /Objects/Filling" />
       <VarDeclaration Name="UaEnable" Type="BOOL" Comment="Publish on OPC UA" />
+      <VarDeclaration Name="Process" Type="WSTRING" Comment="The process the line carries out: the Process AAS it was made from" />
       <VarDeclaration Name="Quantity" Type="LREAL" Comment="How many units to make" />
-      <VarDeclaration Name="ReadyToRun" Type="BOOL" InitialValue="TRUE" Comment="Every step has a station" />
+      <VarDeclaration Name="ReadyToRun" Type="BOOL" InitialValue="TRUE" Comment="Every skill has a station" />
     </InputVars>
     <OutputVars>
       <VarDeclaration Name="ErrorID" Type="UINT" Comment="Error code: 0 none, 1 PreconditionViolated, 2 InvariantViolated, 3 Timeout, 4 NotReady, 5 NotPermitted, 6 Busy, 7 Interrupted, 8 OutOfRange, 9 WrongMode" />
-      <VarDeclaration Name="Good" Type="LREAL" Comment="Units that passed every step" />
+      <VarDeclaration Name="Good" Type="LREAL" Comment="Units that ended as they should" />
       <VarDeclaration Name="Rejected" Type="LREAL" Comment="Units taken off at the reject" />
       <VarDeclaration Name="Lost" Type="LREAL" Comment="Units left on a shuttle that a person has to look after" />
     </OutputVars>
@@ -91,7 +93,7 @@
       <Parameter Name="QI" Value="TRUE" />
       <Attribute Name="GroupName" Type="STRING" Value="Batch" />
     </FB>
-    <FB Name="PubUa" Type="iec61499::net::PUBLISH_4" x="8920" y="150" Comment="Writes the counts to OPC UA, below Batch/.">
+    <FB Name="PubUa" Type="iec61499::net::PUBLISH_5" x="8920" y="150" Comment="Writes the counts, and which process is carried out, to OPC UA, below Batch/.">
       <Attribute Name="GroupName" Type="STRING" Value="Batch" />
     </FB>
     <EventConnections>
@@ -296,6 +298,9 @@
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="Logic.Lost" Destination="PubUa.SD_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Process" Destination="PubUa.SD_5">
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="Quantity" Destination="Logic.Quantity">

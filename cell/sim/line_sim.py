@@ -1,10 +1,12 @@
 """The whole line on this computer, for the live tests and run_line.py: every module's own program with its simulator, the
 planar table, and the line's program (cell/lines/aseptic.yaml) that controls them all. Each program runs in a process of
-its own and is reached over OPC UA, as in the lab; only the machines are simulated.
+its own and is reached over OPC UA, as in the lab; only the machines are simulated. Another specification than the cell's
+(of another process, or with the modules elsewhere: ``modgen.lineaas``) is generated into the folder first; its types are
+the ones FORTE has, so it needs no other FORTE.
 
     with LineSim(forte, folder) as line:
         line.ready()                             # occupied, reset and started
-        print(line.ua.call("Skills/MakeBatch/Start", line.me, 6, 1.0))     # [Accepted, ErrorID, Good, Rejected, Lost]
+        print(line.ua.call("Skills/MakeBatch/Start", line.me, 6))     # [Accepted, ErrorID, Good, Rejected, Lost]
 """
 from __future__ import annotations
 
@@ -21,8 +23,9 @@ import time
 from iec61499_mgmt.bootfile import deployment
 from iec61499_mgmt.protocol import Client
 from iec61499_mgmt.sysfile import load_application
-from modgen import LINES, load_line, spec_file, system_file
+from modgen import LINES, generate, load_line, spec_file, system_file
 from modgen.library import STATES
+from modgen.linespec import LineSpec
 from modgen.module import app_name
 
 SIM = Path(__file__).resolve().parent
@@ -40,8 +43,8 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
-def wait_port(port: int, process: subprocess.Popen, timeout: float = 30.0):
-    """Wait until ``process`` listens on ``port``."""
+def wait_port(port: int, process: subprocess.Popen, timeout: float = 90.0):
+    """Wait until ``process`` listens on ``port``; long, as several lines may be starting at the same time."""
     deadline = time.monotonic() + timeout
     while True:
         if process.poll() is not None:
@@ -69,10 +72,13 @@ class LineSim:
 
     me = "line_sim"
 
-    def __init__(self, forte: Path, folder: Path, spec: Path = LINE, speed: float = 1.0, at: list[str] | None = None):
+    def __init__(self, forte: Path, folder: Path, spec: Path | LineSpec = LINE, speed: float = 1.0,
+                 at: list[str] | None = None):
         self.forte, self.folder, self.speed, self.at = Path(forte).resolve(strict=True), Path(folder), speed, at
-        self.spec = load_line(spec)
+        self.own = Path(spec) if not isinstance(spec, LineSpec) else None
+        self.spec = spec if self.own is None else load_line(spec)
         self.stations: dict[str, Running] = {}
+        self.dosed = 1.0                            # what the filling pump really gives of what it is asked for
         self.stack = ExitStack()
 
     def __enter__(self) -> "LineSim":
@@ -159,11 +165,35 @@ class LineSim:
         target = next(iter(self.spec.targets))
         ports = {s.endpoints[target]: self.stations[n].port for n, s in self.spec.stations.items()}
         ports[self.spec.table.endpoints[target]] = table
-        app = load_application(system_file(self.spec.project), self.spec.line)
+        app = load_application(self.system(), self.spec.line)
         ends = {k: f'"opc.tcp://127.0.0.1:{ports[v.strip(chr(34))]}"' for k, v in app.parameters.items() if k.endswith("Endpoint")}
         self.port, _ = self.deploy("line", app, ends, self.spec.line)
         self.ua = self.client(self.port, self.spec.line)
         self.ua.expect("Batch/Lost", 0.0, timeout=60)       # MakeBatch is the last to be initialised, after every connection
+        for name, running in self.stations.items():
+            if running.sim is not None and "Scale.Weight" in running.sim.values:
+                self.weigh(name, running.sim)
+
+    def weigh(self, name: str, sim: ModuleSim):
+        """The simulated scale shows what was dosed: 1 g for each mL of the filling module's Volume (its pump is a time,
+        with nothing in its Modbus image that says how much)."""
+        ua, over = self.client(self.stations[name].port, self.spec.modules[name].module), threading.Event()
+
+        def look():
+            while not over.wait(0.2):
+                try:
+                    sim.values["Scale.Weight"] = round(float(ua.value("Skills/Filling/Parameters/Volume")) * self.dosed, 3)
+                except Exception:
+                    return                          # the module was switched off
+        looking = threading.Thread(target=look, daemon=True)
+        looking.start()
+        self.stack.callback(lambda: (over.set(), looking.join(3)))
+
+    def system(self) -> Path:
+        """The line's 4diac system: the cell's own, or the one its specification gives."""
+        if self.own is not None and self.own.resolve() == LINE.resolve():
+            return system_file(self.spec.project)
+        return generate(self.spec, self.folder / self.spec.project).root / f"{self.spec.project}.sys"
 
     def client(self, port: int, module: str) -> ModuleUa:
         ua = ModuleUa(port, module, timeout=900.0)          # a batch's Start answers when it has ended; FORTE waits 15 min
@@ -194,7 +224,7 @@ class Recorder:
         self.ua, self.period, self.changes, self.stopped = line.ua, period, [], threading.Event()
         paths = [f"Shuttles/{i}/{v}" for i in range(1, line.spec.table.shuttles + 1) for v in ("Where", "Going", "Phase", "Unit", "Is", "ErrorID")]
         paths += [f"Stations/{n}/{v}" for n in line.spec.stations for v in ("Able", "Phase", "Unit", "Shuttle", "ErrorID")]
-        paths += [f"Steps/{s.step}/Waiting" for s in line.spec.steps] + [f"Batch/{v}" for v in ("Started", "Good", "Rejected", "Lost")]
+        paths += [f"Pools/{p.name}/Waiting" for p in line.spec.pools] + [f"Batch/{v}" for v in ("Started", "Good", "Rejected", "Lost")]
         self.nodes = {p: self.ua.node(p) for p in paths}
         self.now: dict = {}
         self.began = time.monotonic()

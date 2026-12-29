@@ -55,7 +55,7 @@ IdTo2 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module)
 IdTo3 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "batch"), "/"), "to"), "/"), "3"), "]");
 IdTo4 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "batch"), "/"), "to"), "/"), "4"), "]");
 IdAll := CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "all"), "]");
-IdPub := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("opc_ua[WRITE;", UaRoot), "/Batch/Started;"), UaRoot), "/Batch/Good;"), UaRoot), "/Batch/Rejected;"), UaRoot), "/Batch/Lost"), "]");</ST>
+IdPub := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("opc_ua[WRITE;", UaRoot), "/Batch/Started;"), UaRoot), "/Batch/Good;"), UaRoot), "/Batch/Rejected;"), UaRoot), "/Batch/Lost;"), UaRoot), "/Batch/Process"), "]");</ST>
     </Algorithm>
   </SimpleFB>
 </FBType>

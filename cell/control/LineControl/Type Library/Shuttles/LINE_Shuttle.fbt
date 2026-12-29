@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<FBType Name="LINE_Shuttle" Comment="One shuttle of the planar table: held by the line and moved with its own skill MoveToPosition to the dock a step names. Out of the line after a failed move, or when its unit cannot go on, until somebody calls Return. Shown at Shuttles/&lt;Route&gt;">
+<FBType Name="LINE_Shuttle" Comment="One shuttle of the planar table: held by the line and moved with its own skill MoveToPosition to the dock a step names, or to its own waiting place (HomeX, HomeY, HomeRz). Out of the line after a failed move, or when its unit cannot go on, until somebody calls Return. Shown at Shuttles/&lt;Route&gt;">
   <Identification Standard="61499-2" />
   <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
   <CompilerInfo packageName="line" />
@@ -13,6 +13,9 @@
         <With Var="Endpoint" />
         <With Var="MemberRoot" />
         <With Var="TakeTimeout" />
+        <With Var="HomeX" />
+        <With Var="HomeY" />
+        <With Var="HomeRz" />
       </Event>
       <Event Name="TAKE" Type="Event" Comment="Occupy the module and bring it to Execute" />
       <Event Name="GIVE" Type="Event" Comment="Stop the module and let it go" />
@@ -35,43 +38,52 @@
       <VarDeclaration Name="Endpoint" Type="WSTRING" Comment="The controller it is reached at: opc.tcp://&lt;host&gt;:&lt;port&gt;" />
       <VarDeclaration Name="MemberRoot" Type="WSTRING" Comment="Its OPC UA folder there" />
       <VarDeclaration Name="TakeTimeout" Type="TIME" InitialValue="T#30s" Comment="How long taking it may take, homing included" />
+      <VarDeclaration Name="HomeX" Type="LREAL" Comment="The shuttle's waiting place, along the table (mm)" />
+      <VarDeclaration Name="HomeY" Type="LREAL" Comment="The shuttle's waiting place, across the table (mm)" />
+      <VarDeclaration Name="HomeRz" Type="LREAL" Comment="How it is turned there (degrees)" />
     </InputVars>
     <OutputVars>
       <VarDeclaration Name="Phase" Type="USINT" Comment="What it is doing, as a number: see the type's comment" />
     </OutputVars>
   </InterfaceList>
   <FBNetwork>
-    <Group Name="Moving" Comment="The shuttle at the table's controller, and its skill" x="1000" y="1000" width="14280" height="5380" locked="false" />
-    <Group Name="InTheLine" Comment="Where it is told to go, and what it tells; abort and reset" x="15580" y="4380" width="9680" height="1880" locked="false" />
-    <Group Name="ForPeople" Comment="What the shuttle shows, and how it is taken back into the line" x="25440" y="4380" width="4580" height="2980" locked="false" />
+    <Group Name="Moving" Comment="The shuttle at the table's controller, and its skill" x="1000" y="1000" width="14560" height="5580" locked="false" />
+    <Group Name="InTheLine" Comment="Where it is told to go, and what it tells; abort and reset" x="1000" y="6880" width="9760" height="1980" locked="false" />
+    <Group Name="ForPeople" Comment="What the shuttle shows, and how it is taken back into the line" x="11060" y="6880" width="4500" height="1980" locked="false" />
     <FB Name="Ids" Type="line::LINE_ShuttleIds" x="950" y="150" Comment="Builds the shuttle's channel names and OPC UA folders.">
       <Attribute Name="GroupName" Type="STRING" Value="InTheLine" />
     </FB>
     <FB Name="Member" Type="line::TABLE_Member" x="1150" y="150" Comment="The shuttle as the table offers it: occupied and brought to Execute, stopped and let go.">
       <Attribute Name="GroupName" Type="STRING" Value="Moving" />
     </FB>
-    <FB Name="Logic" Type="line::LINE_ShuttleLogic" x="4010" y="150" Comment="Where the shuttle is and where it is to go.">
+    <FB Name="Logic" Type="line::LINE_ShuttleLogic" x="4090" y="150" Comment="Where the shuttle is and where it is to go.">
       <Attribute Name="GroupName" Type="STRING" Value="Moving" />
     </FB>
-    <FB Name="MoveTo" Type="line::SK_MoveToPosition" x="1560" y="2750" Comment="The table's skill MoveToPosition; the table finds the way.">
+    <FB Name="MoveTo" Type="line::SK_MoveToPosition" x="7240" y="150" Comment="The table's skill MoveToPosition; the table finds the way.">
       <Attribute Name="GroupName" Type="STRING" Value="Moving" />
     </FB>
-    <FB Name="FromStep" Type="iec61499::net::SUBSCRIBE_4" x="3620" y="150" Comment="Hears from a step where to go.">
+    <FB Name="SetDown" Type="line::SK_Land" x="1150" y="3750" Comment="The table's skill Land: the shuttle stands on the table, and what it carries on the module's support.">
+      <Attribute Name="GroupName" Type="STRING" Value="Moving" />
+    </FB>
+    <FB Name="LiftUp" Type="line::SK_Levitate" x="4090" y="3750" Comment="The table's skill Levitate, before the shuttle goes on.">
+      <Attribute Name="GroupName" Type="STRING" Value="Moving" />
+    </FB>
+    <FB Name="FromStep" Type="iec61499::net::SUBSCRIBE_5" x="3660" y="150" Comment="Hears from a step where to go.">
       <Parameter Name="QI" Value="TRUE" />
       <Attribute Name="GroupName" Type="STRING" Value="InTheLine" />
     </FB>
-    <FB Name="ToSteps" Type="iec61499::net::PUBLISH_2" x="5970" y="150" Comment="Tells the steps where the shuttle stands, and whether it is out.">
+    <FB Name="ToSteps" Type="iec61499::net::PUBLISH_3" x="6050" y="150" Comment="Tells the steps where the shuttle stands, and whether it is out.">
       <Parameter Name="QI" Value="TRUE" />
       <Attribute Name="GroupName" Type="STRING" Value="InTheLine" />
     </FB>
-    <FB Name="All" Type="iec61499::net::SUBSCRIBE_1" x="8000" y="150" Comment="Hears abort and reset, said to every block of the line.">
+    <FB Name="All" Type="iec61499::net::SUBSCRIBE_1" x="8080" y="150" Comment="Hears abort and reset, said to every block of the line.">
       <Parameter Name="QI" Value="TRUE" />
       <Attribute Name="GroupName" Type="STRING" Value="InTheLine" />
     </FB>
-    <FB Name="PutBack" Type="line::LINE_Return" x="1030" y="1450" Comment="The method Shuttles/&lt;Route&gt;/Return: a person has looked after the shuttle; nothing stands on it.">
+    <FB Name="PutBack" Type="line::LINE_Return" x="1030" y="150" Comment="The method Shuttles/&lt;Route&gt;/Return: a person has looked after the shuttle; nothing stands on it.">
       <Attribute Name="GroupName" Type="STRING" Value="ForPeople" />
     </FB>
-    <FB Name="PubUa" Type="iec61499::net::PUBLISH_4" x="3500" y="150" Comment="Writes where the shuttle is to OPC UA, below Shuttles/&lt;Route&gt;.">
+    <FB Name="PubUa" Type="iec61499::net::PUBLISH_5" x="3420" y="150" Comment="Writes where the shuttle is to OPC UA, below Shuttles/&lt;Route&gt;.">
       <Attribute Name="GroupName" Type="STRING" Value="ForPeople" />
     </FB>
     <EventConnections>
@@ -87,7 +99,13 @@
       <Connection Source="Member.INITO" Destination="MoveTo.INIT">
         <Attribute Name="Visible" Value="false" />
       </Connection>
-      <Connection Source="MoveTo.INITO" Destination="FromStep.INIT">
+      <Connection Source="MoveTo.INITO" Destination="SetDown.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="SetDown.INITO" Destination="LiftUp.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="LiftUp.INITO" Destination="FromStep.INIT">
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="FromStep.INITO" Destination="ToSteps.INIT">
@@ -150,16 +168,46 @@
       <Connection Source="Logic.S_START" Destination="MoveTo.START">
         <Attribute Name="Visible" Value="false" />
       </Connection>
+      <Connection Source="Logic.S_LAND" Destination="SetDown.START">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.S_LIFT" Destination="LiftUp.START">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="SetDown.SUCCESS" Destination="Logic.TOUCHED">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="LiftUp.SUCCESS" Destination="Logic.LIFTED">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
       <Connection Source="Logic.S_ABORT" Destination="MoveTo.ABORT">
         <Attribute Name="Visible" Value="false" />
       </Connection>
+      <Connection Source="Logic.S_ABORT" Destination="SetDown.ABORT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.S_ABORT" Destination="LiftUp.ABORT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
       <Connection Source="Logic.S_RESET" Destination="MoveTo.RESET">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.S_RESET" Destination="SetDown.RESET">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.S_RESET" Destination="LiftUp.RESET">
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="MoveTo.SUCCESS" Destination="Logic.MOVED">
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="MoveTo.FAILURE" Destination="Logic.MOVE_FAILED">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="SetDown.FAILURE" Destination="Logic.LAND_FAILED">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="LiftUp.FAILURE" Destination="Logic.LIFT_FAILED">
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="Logic.OUT_CHG" Destination="PutBack.OUT_CHG">
@@ -180,6 +228,12 @@
     </EventConnections>
     <DataConnections>
       <Connection Source="Ids.SkillPath" Destination="MoveTo.SkillPath">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.LandPath" Destination="SetDown.SkillPath">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.LiftPath" Destination="LiftUp.SkillPath">
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="Ids.IdAll" Destination="All.ID">
@@ -221,13 +275,31 @@
       <Connection Source="Endpoint" Destination="MoveTo.Endpoint">
         <Attribute Name="Visible" Value="false" />
       </Connection>
+      <Connection Source="Endpoint" Destination="SetDown.Endpoint">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Endpoint" Destination="LiftUp.Endpoint">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
       <Connection Source="MemberRoot" Destination="MoveTo.MemberRoot">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="MemberRoot" Destination="SetDown.MemberRoot">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="MemberRoot" Destination="LiftUp.MemberRoot">
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="Module" Destination="Member.Session">
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="Module" Destination="MoveTo.MemberSession">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Module" Destination="SetDown.MemberSession">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Module" Destination="LiftUp.MemberSession">
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="Member.ErrorID" Destination="Logic.MemberError">
@@ -254,6 +326,18 @@
       <Connection Source="FromStep.RD_4" Destination="Logic.Rz">
         <Attribute Name="Visible" Value="false" />
       </Connection>
+      <Connection Source="FromStep.RD_5" Destination="Logic.OnTable">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="HomeX" Destination="Logic.HomeX">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="HomeY" Destination="Logic.HomeY">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="HomeRz" Destination="Logic.HomeRz">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
       <Connection Source="Ids.IdAt" Destination="ToSteps.ID">
         <Attribute Name="Visible" Value="false" />
       </Connection>
@@ -266,6 +350,9 @@
       <Connection Source="Logic.Phase" Destination="Phase">
         <Attribute Name="Visible" Value="false" />
       </Connection>
+      <Connection Source="Logic.IsDown" Destination="ToSteps.SD_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
       <Connection Source="Logic.ToX" Destination="MoveTo.X">
         <Attribute Name="Visible" Value="false" />
       </Connection>
@@ -276,6 +363,12 @@
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="MoveTo.ErrorID" Destination="Logic.MoveError">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="SetDown.ErrorID" Destination="Logic.LandError">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="LiftUp.ErrorID" Destination="Logic.LiftError">
         <Attribute Name="Visible" Value="false" />
       </Connection>
       <Connection Source="Module" Destination="PutBack.Module">
@@ -308,7 +401,10 @@
       <Connection Source="Logic.Going" Destination="PubUa.SD_3">
         <Attribute Name="Visible" Value="false" />
       </Connection>
-      <Connection Source="Logic.ErrorID" Destination="PubUa.SD_4">
+      <Connection Source="Logic.IsDown" Destination="PubUa.SD_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ErrorID" Destination="PubUa.SD_5">
         <Attribute Name="Visible" Value="false" />
       </Connection>
     </DataConnections>

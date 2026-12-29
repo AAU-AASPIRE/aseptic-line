@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<FBType Name="LINE_PoolLogic" Comment="Shares a step's stations among the shuttles that ask for one: the shuttle that has waited longest gets the next free station. A station is a shuttle's own from then until the shuttle is sent on to its next dock. A shuttle whose station is lost before it stands there keeps its place in the queue and gets another">
+<FBType Name="LINE_PoolLogic" Comment="Shares the stations of a skill among the shuttles that ask for one: the shuttle that has waited longest gets the next free station. A station is a shuttle's own from then until the shuttle is sent on to its next dock. A shuttle whose station is lost before it stands there keeps its place in the queue and gets another">
   <Identification Standard="61499-2" />
   <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
   <CompilerInfo packageName="line" />
@@ -8,60 +8,96 @@
       <Event Name="FROM_1" Type="Event" Comment="What shuttle 1 says">
         <With Var="Want_1" />
         <With Var="Unit_1" />
+        <With Var="Job_1" />
+        <With Var="V1_1" />
+        <With Var="V2_1" />
+        <With Var="V3_1" />
+        <With Var="V4_1" />
       </Event>
       <Event Name="FROM_2" Type="Event" Comment="What shuttle 2 says">
         <With Var="Want_2" />
         <With Var="Unit_2" />
+        <With Var="Job_2" />
+        <With Var="V1_2" />
+        <With Var="V2_2" />
+        <With Var="V3_2" />
+        <With Var="V4_2" />
       </Event>
       <Event Name="FROM_3" Type="Event" Comment="What shuttle 3 says">
         <With Var="Want_3" />
         <With Var="Unit_3" />
+        <With Var="Job_3" />
+        <With Var="V1_3" />
+        <With Var="V2_3" />
+        <With Var="V3_3" />
+        <With Var="V4_3" />
       </Event>
       <Event Name="FROM_4" Type="Event" Comment="What shuttle 4 says">
         <With Var="Want_4" />
         <With Var="Unit_4" />
+        <With Var="Job_4" />
+        <With Var="V1_4" />
+        <With Var="V2_4" />
+        <With Var="V3_4" />
+        <With Var="V4_4" />
       </Event>
       <Event Name="TELLS_1" Type="Event" Comment="What station 1 says">
         <With Var="Able_1" />
         <With Var="Phase_1" />
-        <With Var="Passed_1" />
+        <With Var="Done_1" />
         <With Var="Error_1" />
         <With Var="Name_1" />
         <With Var="X_1" />
         <With Var="Y_1" />
         <With Var="Rz_1" />
+        <With Var="R1_1" />
+        <With Var="R2_1" />
+        <With Var="R3_1" />
+        <With Var="R4_1" />
       </Event>
       <Event Name="TELLS_2" Type="Event" Comment="What station 2 says">
         <With Var="Able_2" />
         <With Var="Phase_2" />
-        <With Var="Passed_2" />
+        <With Var="Done_2" />
         <With Var="Error_2" />
         <With Var="Name_2" />
         <With Var="X_2" />
         <With Var="Y_2" />
         <With Var="Rz_2" />
+        <With Var="R1_2" />
+        <With Var="R2_2" />
+        <With Var="R3_2" />
+        <With Var="R4_2" />
       </Event>
       <Event Name="TELLS_3" Type="Event" Comment="What station 3 says">
         <With Var="Able_3" />
         <With Var="Phase_3" />
-        <With Var="Passed_3" />
+        <With Var="Done_3" />
         <With Var="Error_3" />
         <With Var="Name_3" />
         <With Var="X_3" />
         <With Var="Y_3" />
         <With Var="Rz_3" />
+        <With Var="R1_3" />
+        <With Var="R2_3" />
+        <With Var="R3_3" />
+        <With Var="R4_3" />
       </Event>
       <Event Name="TELLS_4" Type="Event" Comment="What station 4 says">
         <With Var="Able_4" />
         <With Var="Phase_4" />
-        <With Var="Passed_4" />
+        <With Var="Done_4" />
         <With Var="Error_4" />
         <With Var="Name_4" />
         <With Var="X_4" />
         <With Var="Y_4" />
         <With Var="Rz_4" />
+        <With Var="R1_4" />
+        <With Var="R2_4" />
+        <With Var="R3_4" />
+        <With Var="R4_4" />
       </Event>
-      <Event Name="CHECK" Type="Event" Comment="Is there a station for every step?">
+      <Event Name="CHECK" Type="Event" Comment="Is there a station for every skill?">
         <With Var="OthersReady" />
       </Event>
     </EventInputs>
@@ -71,6 +107,10 @@
         <With Var="Told_2" />
         <With Var="Told_3" />
         <With Var="Told_4" />
+        <With Var="ToldJob_1" />
+        <With Var="ToldJob_2" />
+        <With Var="ToldJob_3" />
+        <With Var="ToldJob_4" />
         <With Var="Place_1" />
         <With Var="Place_2" />
         <With Var="Place_3" />
@@ -87,14 +127,26 @@
         <With Var="ToRz_2" />
         <With Var="ToRz_3" />
         <With Var="ToRz_4" />
-        <With Var="WentWell_1" />
-        <With Var="WentWell_2" />
-        <With Var="WentWell_3" />
-        <With Var="WentWell_4" />
         <With Var="Why_1" />
         <With Var="Why_2" />
         <With Var="Why_3" />
         <With Var="Why_4" />
+        <With Var="Got1_1" />
+        <With Var="Got1_2" />
+        <With Var="Got1_3" />
+        <With Var="Got1_4" />
+        <With Var="Got2_1" />
+        <With Var="Got2_2" />
+        <With Var="Got2_3" />
+        <With Var="Got2_4" />
+        <With Var="Got3_1" />
+        <With Var="Got3_2" />
+        <With Var="Got3_3" />
+        <With Var="Got3_4" />
+        <With Var="Got4_1" />
+        <With Var="Got4_2" />
+        <With Var="Got4_3" />
+        <With Var="Got4_4" />
         <With Var="Run_1" />
         <With Var="Run_2" />
         <With Var="Run_3" />
@@ -107,6 +159,26 @@
         <With Var="ForShuttle_2" />
         <With Var="ForShuttle_3" />
         <With Var="ForShuttle_4" />
+        <With Var="ForJob_1" />
+        <With Var="ForJob_2" />
+        <With Var="ForJob_3" />
+        <With Var="ForJob_4" />
+        <With Var="Do1_1" />
+        <With Var="Do1_2" />
+        <With Var="Do1_3" />
+        <With Var="Do1_4" />
+        <With Var="Do2_1" />
+        <With Var="Do2_2" />
+        <With Var="Do2_3" />
+        <With Var="Do2_4" />
+        <With Var="Do3_1" />
+        <With Var="Do3_2" />
+        <With Var="Do3_3" />
+        <With Var="Do3_4" />
+        <With Var="Do4_1" />
+        <With Var="Do4_2" />
+        <With Var="Do4_3" />
+        <With Var="Do4_4" />
         <With Var="Stations" />
         <With Var="Waiting" />
       </Event>
@@ -117,44 +189,80 @@
     <InputVars>
       <VarDeclaration Name="Want_1" Type="USINT" Comment="Shuttle 1: 0 nothing, 1 wants a station, 2 stands at the dock" />
       <VarDeclaration Name="Unit_1" Type="UDINT" Comment="Number 1: the unit" />
+      <VarDeclaration Name="Job_1" Type="UDINT" Comment="Shuttle 1: the unit and the step, as one number" />
+      <VarDeclaration Name="V1_1" Type="LREAL" Comment="Shuttle 1: value of the skill's parameter 1" />
+      <VarDeclaration Name="V2_1" Type="LREAL" Comment="Shuttle 1: value of the skill's parameter 2" />
+      <VarDeclaration Name="V3_1" Type="LREAL" Comment="Shuttle 1: value of the skill's parameter 3" />
+      <VarDeclaration Name="V4_1" Type="LREAL" Comment="Shuttle 1: value of the skill's parameter 4" />
       <VarDeclaration Name="Want_2" Type="USINT" Comment="Shuttle 2: 0 nothing, 1 wants a station, 2 stands at the dock" />
       <VarDeclaration Name="Unit_2" Type="UDINT" Comment="Number 2: the unit" />
+      <VarDeclaration Name="Job_2" Type="UDINT" Comment="Shuttle 2: the unit and the step, as one number" />
+      <VarDeclaration Name="V1_2" Type="LREAL" Comment="Shuttle 2: value of the skill's parameter 1" />
+      <VarDeclaration Name="V2_2" Type="LREAL" Comment="Shuttle 2: value of the skill's parameter 2" />
+      <VarDeclaration Name="V3_2" Type="LREAL" Comment="Shuttle 2: value of the skill's parameter 3" />
+      <VarDeclaration Name="V4_2" Type="LREAL" Comment="Shuttle 2: value of the skill's parameter 4" />
       <VarDeclaration Name="Want_3" Type="USINT" Comment="Shuttle 3: 0 nothing, 1 wants a station, 2 stands at the dock" />
       <VarDeclaration Name="Unit_3" Type="UDINT" Comment="Number 3: the unit" />
+      <VarDeclaration Name="Job_3" Type="UDINT" Comment="Shuttle 3: the unit and the step, as one number" />
+      <VarDeclaration Name="V1_3" Type="LREAL" Comment="Shuttle 3: value of the skill's parameter 1" />
+      <VarDeclaration Name="V2_3" Type="LREAL" Comment="Shuttle 3: value of the skill's parameter 2" />
+      <VarDeclaration Name="V3_3" Type="LREAL" Comment="Shuttle 3: value of the skill's parameter 3" />
+      <VarDeclaration Name="V4_3" Type="LREAL" Comment="Shuttle 3: value of the skill's parameter 4" />
       <VarDeclaration Name="Want_4" Type="USINT" Comment="Shuttle 4: 0 nothing, 1 wants a station, 2 stands at the dock" />
       <VarDeclaration Name="Unit_4" Type="UDINT" Comment="Number 4: the unit" />
+      <VarDeclaration Name="Job_4" Type="UDINT" Comment="Shuttle 4: the unit and the step, as one number" />
+      <VarDeclaration Name="V1_4" Type="LREAL" Comment="Shuttle 4: value of the skill's parameter 1" />
+      <VarDeclaration Name="V2_4" Type="LREAL" Comment="Shuttle 4: value of the skill's parameter 2" />
+      <VarDeclaration Name="V3_4" Type="LREAL" Comment="Shuttle 4: value of the skill's parameter 3" />
+      <VarDeclaration Name="V4_4" Type="LREAL" Comment="Shuttle 4: value of the skill's parameter 4" />
       <VarDeclaration Name="Able_1" Type="BOOL" Comment="Station 1 takes part" />
       <VarDeclaration Name="Phase_1" Type="USINT" Comment="Number 1: 0 waiting or free, 1 granted or at work, 2 done, 3 failed, 4 not begun" />
-      <VarDeclaration Name="Passed_1" Type="BOOL" Comment="Number 1: the unit passed" />
+      <VarDeclaration Name="Done_1" Type="UDINT" Comment="Station 1: the job it is at, or did last" />
       <VarDeclaration Name="Error_1" Type="UINT" Comment="Number 1: why it failed" />
       <VarDeclaration Name="Name_1" Type="WSTRING" Comment="Station 1: its name" />
       <VarDeclaration Name="X_1" Type="LREAL" Comment="Station 1: its dock, along the table (mm)" />
       <VarDeclaration Name="Y_1" Type="LREAL" Comment="Station 1: its dock, across the table (mm)" />
       <VarDeclaration Name="Rz_1" Type="LREAL" Comment="Station 1: how a shuttle is turned at its dock (degrees)" />
+      <VarDeclaration Name="R1_1" Type="LREAL" Comment="Station 1: result 1 of the skill" />
+      <VarDeclaration Name="R2_1" Type="LREAL" Comment="Station 1: result 2 of the skill" />
+      <VarDeclaration Name="R3_1" Type="LREAL" Comment="Station 1: result 3 of the skill" />
+      <VarDeclaration Name="R4_1" Type="LREAL" Comment="Station 1: result 4 of the skill" />
       <VarDeclaration Name="Able_2" Type="BOOL" Comment="Station 2 takes part" />
       <VarDeclaration Name="Phase_2" Type="USINT" Comment="Number 2: 0 waiting or free, 1 granted or at work, 2 done, 3 failed, 4 not begun" />
-      <VarDeclaration Name="Passed_2" Type="BOOL" Comment="Number 2: the unit passed" />
+      <VarDeclaration Name="Done_2" Type="UDINT" Comment="Station 2: the job it is at, or did last" />
       <VarDeclaration Name="Error_2" Type="UINT" Comment="Number 2: why it failed" />
       <VarDeclaration Name="Name_2" Type="WSTRING" Comment="Station 2: its name" />
       <VarDeclaration Name="X_2" Type="LREAL" Comment="Station 2: its dock, along the table (mm)" />
       <VarDeclaration Name="Y_2" Type="LREAL" Comment="Station 2: its dock, across the table (mm)" />
       <VarDeclaration Name="Rz_2" Type="LREAL" Comment="Station 2: how a shuttle is turned at its dock (degrees)" />
+      <VarDeclaration Name="R1_2" Type="LREAL" Comment="Station 2: result 1 of the skill" />
+      <VarDeclaration Name="R2_2" Type="LREAL" Comment="Station 2: result 2 of the skill" />
+      <VarDeclaration Name="R3_2" Type="LREAL" Comment="Station 2: result 3 of the skill" />
+      <VarDeclaration Name="R4_2" Type="LREAL" Comment="Station 2: result 4 of the skill" />
       <VarDeclaration Name="Able_3" Type="BOOL" Comment="Station 3 takes part" />
       <VarDeclaration Name="Phase_3" Type="USINT" Comment="Number 3: 0 waiting or free, 1 granted or at work, 2 done, 3 failed, 4 not begun" />
-      <VarDeclaration Name="Passed_3" Type="BOOL" Comment="Number 3: the unit passed" />
+      <VarDeclaration Name="Done_3" Type="UDINT" Comment="Station 3: the job it is at, or did last" />
       <VarDeclaration Name="Error_3" Type="UINT" Comment="Number 3: why it failed" />
       <VarDeclaration Name="Name_3" Type="WSTRING" Comment="Station 3: its name" />
       <VarDeclaration Name="X_3" Type="LREAL" Comment="Station 3: its dock, along the table (mm)" />
       <VarDeclaration Name="Y_3" Type="LREAL" Comment="Station 3: its dock, across the table (mm)" />
       <VarDeclaration Name="Rz_3" Type="LREAL" Comment="Station 3: how a shuttle is turned at its dock (degrees)" />
+      <VarDeclaration Name="R1_3" Type="LREAL" Comment="Station 3: result 1 of the skill" />
+      <VarDeclaration Name="R2_3" Type="LREAL" Comment="Station 3: result 2 of the skill" />
+      <VarDeclaration Name="R3_3" Type="LREAL" Comment="Station 3: result 3 of the skill" />
+      <VarDeclaration Name="R4_3" Type="LREAL" Comment="Station 3: result 4 of the skill" />
       <VarDeclaration Name="Able_4" Type="BOOL" Comment="Station 4 takes part" />
       <VarDeclaration Name="Phase_4" Type="USINT" Comment="Number 4: 0 waiting or free, 1 granted or at work, 2 done, 3 failed, 4 not begun" />
-      <VarDeclaration Name="Passed_4" Type="BOOL" Comment="Number 4: the unit passed" />
+      <VarDeclaration Name="Done_4" Type="UDINT" Comment="Station 4: the job it is at, or did last" />
       <VarDeclaration Name="Error_4" Type="UINT" Comment="Number 4: why it failed" />
       <VarDeclaration Name="Name_4" Type="WSTRING" Comment="Station 4: its name" />
       <VarDeclaration Name="X_4" Type="LREAL" Comment="Station 4: its dock, along the table (mm)" />
       <VarDeclaration Name="Y_4" Type="LREAL" Comment="Station 4: its dock, across the table (mm)" />
       <VarDeclaration Name="Rz_4" Type="LREAL" Comment="Station 4: how a shuttle is turned at its dock (degrees)" />
+      <VarDeclaration Name="R1_4" Type="LREAL" Comment="Station 4: result 1 of the skill" />
+      <VarDeclaration Name="R2_4" Type="LREAL" Comment="Station 4: result 2 of the skill" />
+      <VarDeclaration Name="R3_4" Type="LREAL" Comment="Station 4: result 3 of the skill" />
+      <VarDeclaration Name="R4_4" Type="LREAL" Comment="Station 4: result 4 of the skill" />
       <VarDeclaration Name="OthersReady" Type="BOOL" InitialValue="TRUE" Comment="The pools asked before have a station" />
     </InputVars>
     <OutputVars>
@@ -162,6 +270,10 @@
       <VarDeclaration Name="Told_2" Type="USINT" Comment="Shuttle 2: 0 wait, 1 a station is yours, 2 done, 3 failed, 4 not begun" />
       <VarDeclaration Name="Told_3" Type="USINT" Comment="Shuttle 3: 0 wait, 1 a station is yours, 2 done, 3 failed, 4 not begun" />
       <VarDeclaration Name="Told_4" Type="USINT" Comment="Shuttle 4: 0 wait, 1 a station is yours, 2 done, 3 failed, 4 not begun" />
+      <VarDeclaration Name="ToldJob_1" Type="UDINT" Comment="Shuttle 1: the job the answer is about" />
+      <VarDeclaration Name="ToldJob_2" Type="UDINT" Comment="Shuttle 2: the job the answer is about" />
+      <VarDeclaration Name="ToldJob_3" Type="UDINT" Comment="Shuttle 3: the job the answer is about" />
+      <VarDeclaration Name="ToldJob_4" Type="UDINT" Comment="Shuttle 4: the job the answer is about" />
       <VarDeclaration Name="Place_1" Type="WSTRING" Comment="Shuttle 1: the station that is its own" />
       <VarDeclaration Name="Place_2" Type="WSTRING" Comment="Shuttle 2: the station that is its own" />
       <VarDeclaration Name="Place_3" Type="WSTRING" Comment="Shuttle 3: the station that is its own" />
@@ -178,14 +290,26 @@
       <VarDeclaration Name="ToRz_2" Type="LREAL" Comment="Shuttle 2: how it is turned there (degrees)" />
       <VarDeclaration Name="ToRz_3" Type="LREAL" Comment="Shuttle 3: how it is turned there (degrees)" />
       <VarDeclaration Name="ToRz_4" Type="LREAL" Comment="Shuttle 4: how it is turned there (degrees)" />
-      <VarDeclaration Name="WentWell_1" Type="BOOL" Comment="Shuttle 1: its unit passed" />
-      <VarDeclaration Name="WentWell_2" Type="BOOL" Comment="Shuttle 2: its unit passed" />
-      <VarDeclaration Name="WentWell_3" Type="BOOL" Comment="Shuttle 3: its unit passed" />
-      <VarDeclaration Name="WentWell_4" Type="BOOL" Comment="Shuttle 4: its unit passed" />
       <VarDeclaration Name="Why_1" Type="UINT" Comment="Shuttle 1: why its step failed" />
       <VarDeclaration Name="Why_2" Type="UINT" Comment="Shuttle 2: why its step failed" />
       <VarDeclaration Name="Why_3" Type="UINT" Comment="Shuttle 3: why its step failed" />
       <VarDeclaration Name="Why_4" Type="UINT" Comment="Shuttle 4: why its step failed" />
+      <VarDeclaration Name="Got1_1" Type="LREAL" Comment="Shuttle 1: result 1 of the skill" />
+      <VarDeclaration Name="Got1_2" Type="LREAL" Comment="Shuttle 2: result 1 of the skill" />
+      <VarDeclaration Name="Got1_3" Type="LREAL" Comment="Shuttle 3: result 1 of the skill" />
+      <VarDeclaration Name="Got1_4" Type="LREAL" Comment="Shuttle 4: result 1 of the skill" />
+      <VarDeclaration Name="Got2_1" Type="LREAL" Comment="Shuttle 1: result 2 of the skill" />
+      <VarDeclaration Name="Got2_2" Type="LREAL" Comment="Shuttle 2: result 2 of the skill" />
+      <VarDeclaration Name="Got2_3" Type="LREAL" Comment="Shuttle 3: result 2 of the skill" />
+      <VarDeclaration Name="Got2_4" Type="LREAL" Comment="Shuttle 4: result 2 of the skill" />
+      <VarDeclaration Name="Got3_1" Type="LREAL" Comment="Shuttle 1: result 3 of the skill" />
+      <VarDeclaration Name="Got3_2" Type="LREAL" Comment="Shuttle 2: result 3 of the skill" />
+      <VarDeclaration Name="Got3_3" Type="LREAL" Comment="Shuttle 3: result 3 of the skill" />
+      <VarDeclaration Name="Got3_4" Type="LREAL" Comment="Shuttle 4: result 3 of the skill" />
+      <VarDeclaration Name="Got4_1" Type="LREAL" Comment="Shuttle 1: result 4 of the skill" />
+      <VarDeclaration Name="Got4_2" Type="LREAL" Comment="Shuttle 2: result 4 of the skill" />
+      <VarDeclaration Name="Got4_3" Type="LREAL" Comment="Shuttle 3: result 4 of the skill" />
+      <VarDeclaration Name="Got4_4" Type="LREAL" Comment="Shuttle 4: result 4 of the skill" />
       <VarDeclaration Name="Run_1" Type="BOOL" Comment="Station 1: a shuttle is there, do your skill" />
       <VarDeclaration Name="Run_2" Type="BOOL" Comment="Station 2: a shuttle is there, do your skill" />
       <VarDeclaration Name="Run_3" Type="BOOL" Comment="Station 3: a shuttle is there, do your skill" />
@@ -198,6 +322,26 @@
       <VarDeclaration Name="ForShuttle_2" Type="UINT" Comment="Station 2: on this shuttle" />
       <VarDeclaration Name="ForShuttle_3" Type="UINT" Comment="Station 3: on this shuttle" />
       <VarDeclaration Name="ForShuttle_4" Type="UINT" Comment="Station 4: on this shuttle" />
+      <VarDeclaration Name="ForJob_1" Type="UDINT" Comment="Station 1: the unit and the step, as one number" />
+      <VarDeclaration Name="ForJob_2" Type="UDINT" Comment="Station 2: the unit and the step, as one number" />
+      <VarDeclaration Name="ForJob_3" Type="UDINT" Comment="Station 3: the unit and the step, as one number" />
+      <VarDeclaration Name="ForJob_4" Type="UDINT" Comment="Station 4: the unit and the step, as one number" />
+      <VarDeclaration Name="Do1_1" Type="LREAL" Comment="Station 1: value of the skill's parameter 1" />
+      <VarDeclaration Name="Do1_2" Type="LREAL" Comment="Station 2: value of the skill's parameter 1" />
+      <VarDeclaration Name="Do1_3" Type="LREAL" Comment="Station 3: value of the skill's parameter 1" />
+      <VarDeclaration Name="Do1_4" Type="LREAL" Comment="Station 4: value of the skill's parameter 1" />
+      <VarDeclaration Name="Do2_1" Type="LREAL" Comment="Station 1: value of the skill's parameter 2" />
+      <VarDeclaration Name="Do2_2" Type="LREAL" Comment="Station 2: value of the skill's parameter 2" />
+      <VarDeclaration Name="Do2_3" Type="LREAL" Comment="Station 3: value of the skill's parameter 2" />
+      <VarDeclaration Name="Do2_4" Type="LREAL" Comment="Station 4: value of the skill's parameter 2" />
+      <VarDeclaration Name="Do3_1" Type="LREAL" Comment="Station 1: value of the skill's parameter 3" />
+      <VarDeclaration Name="Do3_2" Type="LREAL" Comment="Station 2: value of the skill's parameter 3" />
+      <VarDeclaration Name="Do3_3" Type="LREAL" Comment="Station 3: value of the skill's parameter 3" />
+      <VarDeclaration Name="Do3_4" Type="LREAL" Comment="Station 4: value of the skill's parameter 3" />
+      <VarDeclaration Name="Do4_1" Type="LREAL" Comment="Station 1: value of the skill's parameter 4" />
+      <VarDeclaration Name="Do4_2" Type="LREAL" Comment="Station 2: value of the skill's parameter 4" />
+      <VarDeclaration Name="Do4_3" Type="LREAL" Comment="Station 3: value of the skill's parameter 4" />
+      <VarDeclaration Name="Do4_4" Type="LREAL" Comment="Station 4: value of the skill's parameter 4" />
       <VarDeclaration Name="Stations" Type="UINT" Comment="Stations that take part" />
       <VarDeclaration Name="Waiting" Type="UINT" Comment="Shuttles that queue" />
       <VarDeclaration Name="AllReady" Type="BOOL" Comment="They and this one have" />
@@ -207,8 +351,14 @@
     <InternalVars>
       <VarDeclaration Name="Wants" Type="USINT" ArraySize="1..4" />
       <VarDeclaration Name="Units" Type="UDINT" ArraySize="1..4" />
+      <VarDeclaration Name="Jobs" Type="UDINT" ArraySize="1..4" />
+      <VarDeclaration Name="V1s" Type="LREAL" ArraySize="1..4" />
+      <VarDeclaration Name="V2s" Type="LREAL" ArraySize="1..4" />
+      <VarDeclaration Name="V3s" Type="LREAL" ArraySize="1..4" />
+      <VarDeclaration Name="V4s" Type="LREAL" ArraySize="1..4" />
       <VarDeclaration Name="Ables" Type="BOOL" ArraySize="1..4" />
       <VarDeclaration Name="Phases" Type="USINT" ArraySize="1..4" />
+      <VarDeclaration Name="Dones" Type="UDINT" ArraySize="1..4" />
       <VarDeclaration Name="Ticket" Type="UDINT" ArraySize="1..4" />
       <VarDeclaration Name="Last" Type="UDINT" />
       <VarDeclaration Name="Has" Type="UINT" ArraySize="1..4" />
@@ -253,6 +403,26 @@ Units[1] := Unit_1;
 Units[2] := Unit_2;
 Units[3] := Unit_3;
 Units[4] := Unit_4;
+Jobs[1] := Job_1;
+Jobs[2] := Job_2;
+Jobs[3] := Job_3;
+Jobs[4] := Job_4;
+V1s[1] := V1_1;
+V1s[2] := V1_2;
+V1s[3] := V1_3;
+V1s[4] := V1_4;
+V2s[1] := V2_1;
+V2s[2] := V2_2;
+V2s[3] := V2_3;
+V2s[4] := V2_4;
+V3s[1] := V3_1;
+V3s[2] := V3_2;
+V3s[3] := V3_3;
+V3s[4] := V3_4;
+V4s[1] := V4_1;
+V4s[2] := V4_2;
+V4s[3] := V4_3;
+V4s[4] := V4_4;
 Ables[1] := Able_1;
 Ables[2] := Able_2;
 Ables[3] := Able_3;
@@ -261,6 +431,10 @@ Phases[1] := Phase_1;
 Phases[2] := Phase_2;
 Phases[3] := Phase_3;
 Phases[4] := Phase_4;
+Dones[1] := Done_1;
+Dones[2] := Done_2;
+Dones[3] := Done_3;
+Dones[4] := Done_4;
 (* A ticket for each shuttle that asks; one that is sent on gives its station up *)
 FOR n := 1 TO 4 DO
   Holder[n] := 0;
@@ -314,6 +488,7 @@ END_FOR;</ST>
     <Algorithm Name="Alg_Tell">
       <ST>(* To shuttle 1 *)
 Told_1 := 0;
+ToldJob_1 := Jobs[1];
 CASE Has[1] OF
   1:
     Told_1 := 1;
@@ -321,10 +496,13 @@ CASE Has[1] OF
     ToX_1 := X_1;
     ToY_1 := Y_1;
     ToRz_1 := Rz_1;
-    IF (Wants[1] = 2) AND (Phases[1] &gt;= 2) THEN
+    IF (Wants[1] = 2) AND (Phases[1] &gt;= 2) AND (Dones[1] = Jobs[1]) THEN
       Told_1 := Phases[1];
-      WentWell_1 := Passed_1;
       Why_1 := Error_1;
+      Got1_1 := R1_1;
+      Got2_1 := R2_1;
+      Got3_1 := R3_1;
+      Got4_1 := R4_1;
     END_IF;
   2:
     Told_1 := 1;
@@ -332,10 +510,13 @@ CASE Has[1] OF
     ToX_1 := X_2;
     ToY_1 := Y_2;
     ToRz_1 := Rz_2;
-    IF (Wants[1] = 2) AND (Phases[2] &gt;= 2) THEN
+    IF (Wants[1] = 2) AND (Phases[2] &gt;= 2) AND (Dones[2] = Jobs[1]) THEN
       Told_1 := Phases[2];
-      WentWell_1 := Passed_2;
       Why_1 := Error_2;
+      Got1_1 := R1_2;
+      Got2_1 := R2_2;
+      Got3_1 := R3_2;
+      Got4_1 := R4_2;
     END_IF;
   3:
     Told_1 := 1;
@@ -343,10 +524,13 @@ CASE Has[1] OF
     ToX_1 := X_3;
     ToY_1 := Y_3;
     ToRz_1 := Rz_3;
-    IF (Wants[1] = 2) AND (Phases[3] &gt;= 2) THEN
+    IF (Wants[1] = 2) AND (Phases[3] &gt;= 2) AND (Dones[3] = Jobs[1]) THEN
       Told_1 := Phases[3];
-      WentWell_1 := Passed_3;
       Why_1 := Error_3;
+      Got1_1 := R1_3;
+      Got2_1 := R2_3;
+      Got3_1 := R3_3;
+      Got4_1 := R4_3;
     END_IF;
   4:
     Told_1 := 1;
@@ -354,14 +538,18 @@ CASE Has[1] OF
     ToX_1 := X_4;
     ToY_1 := Y_4;
     ToRz_1 := Rz_4;
-    IF (Wants[1] = 2) AND (Phases[4] &gt;= 2) THEN
+    IF (Wants[1] = 2) AND (Phases[4] &gt;= 2) AND (Dones[4] = Jobs[1]) THEN
       Told_1 := Phases[4];
-      WentWell_1 := Passed_4;
       Why_1 := Error_4;
+      Got1_1 := R1_4;
+      Got2_1 := R2_4;
+      Got3_1 := R3_4;
+      Got4_1 := R4_4;
     END_IF;
 END_CASE;
 (* To shuttle 2 *)
 Told_2 := 0;
+ToldJob_2 := Jobs[2];
 CASE Has[2] OF
   1:
     Told_2 := 1;
@@ -369,10 +557,13 @@ CASE Has[2] OF
     ToX_2 := X_1;
     ToY_2 := Y_1;
     ToRz_2 := Rz_1;
-    IF (Wants[2] = 2) AND (Phases[1] &gt;= 2) THEN
+    IF (Wants[2] = 2) AND (Phases[1] &gt;= 2) AND (Dones[1] = Jobs[2]) THEN
       Told_2 := Phases[1];
-      WentWell_2 := Passed_1;
       Why_2 := Error_1;
+      Got1_2 := R1_1;
+      Got2_2 := R2_1;
+      Got3_2 := R3_1;
+      Got4_2 := R4_1;
     END_IF;
   2:
     Told_2 := 1;
@@ -380,10 +571,13 @@ CASE Has[2] OF
     ToX_2 := X_2;
     ToY_2 := Y_2;
     ToRz_2 := Rz_2;
-    IF (Wants[2] = 2) AND (Phases[2] &gt;= 2) THEN
+    IF (Wants[2] = 2) AND (Phases[2] &gt;= 2) AND (Dones[2] = Jobs[2]) THEN
       Told_2 := Phases[2];
-      WentWell_2 := Passed_2;
       Why_2 := Error_2;
+      Got1_2 := R1_2;
+      Got2_2 := R2_2;
+      Got3_2 := R3_2;
+      Got4_2 := R4_2;
     END_IF;
   3:
     Told_2 := 1;
@@ -391,10 +585,13 @@ CASE Has[2] OF
     ToX_2 := X_3;
     ToY_2 := Y_3;
     ToRz_2 := Rz_3;
-    IF (Wants[2] = 2) AND (Phases[3] &gt;= 2) THEN
+    IF (Wants[2] = 2) AND (Phases[3] &gt;= 2) AND (Dones[3] = Jobs[2]) THEN
       Told_2 := Phases[3];
-      WentWell_2 := Passed_3;
       Why_2 := Error_3;
+      Got1_2 := R1_3;
+      Got2_2 := R2_3;
+      Got3_2 := R3_3;
+      Got4_2 := R4_3;
     END_IF;
   4:
     Told_2 := 1;
@@ -402,14 +599,18 @@ CASE Has[2] OF
     ToX_2 := X_4;
     ToY_2 := Y_4;
     ToRz_2 := Rz_4;
-    IF (Wants[2] = 2) AND (Phases[4] &gt;= 2) THEN
+    IF (Wants[2] = 2) AND (Phases[4] &gt;= 2) AND (Dones[4] = Jobs[2]) THEN
       Told_2 := Phases[4];
-      WentWell_2 := Passed_4;
       Why_2 := Error_4;
+      Got1_2 := R1_4;
+      Got2_2 := R2_4;
+      Got3_2 := R3_4;
+      Got4_2 := R4_4;
     END_IF;
 END_CASE;
 (* To shuttle 3 *)
 Told_3 := 0;
+ToldJob_3 := Jobs[3];
 CASE Has[3] OF
   1:
     Told_3 := 1;
@@ -417,10 +618,13 @@ CASE Has[3] OF
     ToX_3 := X_1;
     ToY_3 := Y_1;
     ToRz_3 := Rz_1;
-    IF (Wants[3] = 2) AND (Phases[1] &gt;= 2) THEN
+    IF (Wants[3] = 2) AND (Phases[1] &gt;= 2) AND (Dones[1] = Jobs[3]) THEN
       Told_3 := Phases[1];
-      WentWell_3 := Passed_1;
       Why_3 := Error_1;
+      Got1_3 := R1_1;
+      Got2_3 := R2_1;
+      Got3_3 := R3_1;
+      Got4_3 := R4_1;
     END_IF;
   2:
     Told_3 := 1;
@@ -428,10 +632,13 @@ CASE Has[3] OF
     ToX_3 := X_2;
     ToY_3 := Y_2;
     ToRz_3 := Rz_2;
-    IF (Wants[3] = 2) AND (Phases[2] &gt;= 2) THEN
+    IF (Wants[3] = 2) AND (Phases[2] &gt;= 2) AND (Dones[2] = Jobs[3]) THEN
       Told_3 := Phases[2];
-      WentWell_3 := Passed_2;
       Why_3 := Error_2;
+      Got1_3 := R1_2;
+      Got2_3 := R2_2;
+      Got3_3 := R3_2;
+      Got4_3 := R4_2;
     END_IF;
   3:
     Told_3 := 1;
@@ -439,10 +646,13 @@ CASE Has[3] OF
     ToX_3 := X_3;
     ToY_3 := Y_3;
     ToRz_3 := Rz_3;
-    IF (Wants[3] = 2) AND (Phases[3] &gt;= 2) THEN
+    IF (Wants[3] = 2) AND (Phases[3] &gt;= 2) AND (Dones[3] = Jobs[3]) THEN
       Told_3 := Phases[3];
-      WentWell_3 := Passed_3;
       Why_3 := Error_3;
+      Got1_3 := R1_3;
+      Got2_3 := R2_3;
+      Got3_3 := R3_3;
+      Got4_3 := R4_3;
     END_IF;
   4:
     Told_3 := 1;
@@ -450,14 +660,18 @@ CASE Has[3] OF
     ToX_3 := X_4;
     ToY_3 := Y_4;
     ToRz_3 := Rz_4;
-    IF (Wants[3] = 2) AND (Phases[4] &gt;= 2) THEN
+    IF (Wants[3] = 2) AND (Phases[4] &gt;= 2) AND (Dones[4] = Jobs[3]) THEN
       Told_3 := Phases[4];
-      WentWell_3 := Passed_4;
       Why_3 := Error_4;
+      Got1_3 := R1_4;
+      Got2_3 := R2_4;
+      Got3_3 := R3_4;
+      Got4_3 := R4_4;
     END_IF;
 END_CASE;
 (* To shuttle 4 *)
 Told_4 := 0;
+ToldJob_4 := Jobs[4];
 CASE Has[4] OF
   1:
     Told_4 := 1;
@@ -465,10 +679,13 @@ CASE Has[4] OF
     ToX_4 := X_1;
     ToY_4 := Y_1;
     ToRz_4 := Rz_1;
-    IF (Wants[4] = 2) AND (Phases[1] &gt;= 2) THEN
+    IF (Wants[4] = 2) AND (Phases[1] &gt;= 2) AND (Dones[1] = Jobs[4]) THEN
       Told_4 := Phases[1];
-      WentWell_4 := Passed_1;
       Why_4 := Error_1;
+      Got1_4 := R1_1;
+      Got2_4 := R2_1;
+      Got3_4 := R3_1;
+      Got4_4 := R4_1;
     END_IF;
   2:
     Told_4 := 1;
@@ -476,10 +693,13 @@ CASE Has[4] OF
     ToX_4 := X_2;
     ToY_4 := Y_2;
     ToRz_4 := Rz_2;
-    IF (Wants[4] = 2) AND (Phases[2] &gt;= 2) THEN
+    IF (Wants[4] = 2) AND (Phases[2] &gt;= 2) AND (Dones[2] = Jobs[4]) THEN
       Told_4 := Phases[2];
-      WentWell_4 := Passed_2;
       Why_4 := Error_2;
+      Got1_4 := R1_2;
+      Got2_4 := R2_2;
+      Got3_4 := R3_2;
+      Got4_4 := R4_2;
     END_IF;
   3:
     Told_4 := 1;
@@ -487,10 +707,13 @@ CASE Has[4] OF
     ToX_4 := X_3;
     ToY_4 := Y_3;
     ToRz_4 := Rz_3;
-    IF (Wants[4] = 2) AND (Phases[3] &gt;= 2) THEN
+    IF (Wants[4] = 2) AND (Phases[3] &gt;= 2) AND (Dones[3] = Jobs[4]) THEN
       Told_4 := Phases[3];
-      WentWell_4 := Passed_3;
       Why_4 := Error_3;
+      Got1_4 := R1_3;
+      Got2_4 := R2_3;
+      Got3_4 := R3_3;
+      Got4_4 := R4_3;
     END_IF;
   4:
     Told_4 := 1;
@@ -498,10 +721,13 @@ CASE Has[4] OF
     ToX_4 := X_4;
     ToY_4 := Y_4;
     ToRz_4 := Rz_4;
-    IF (Wants[4] = 2) AND (Phases[4] &gt;= 2) THEN
+    IF (Wants[4] = 2) AND (Phases[4] &gt;= 2) AND (Dones[4] = Jobs[4]) THEN
       Told_4 := Phases[4];
-      WentWell_4 := Passed_4;
       Why_4 := Error_4;
+      Got1_4 := R1_4;
+      Got2_4 := R2_4;
+      Got3_4 := R3_4;
+      Got4_4 := R4_4;
     END_IF;
 END_CASE;
 (* To station 1 *)
@@ -510,6 +736,11 @@ Run_1 := FALSE;
 IF Holder[1] &gt; 0 THEN
   Run_1 := Wants[Holder[1]] = 2;
   ForUnit_1 := Units[Holder[1]];
+  ForJob_1 := Jobs[Holder[1]];
+  Do1_1 := V1s[Holder[1]];
+  Do2_1 := V2s[Holder[1]];
+  Do3_1 := V3s[Holder[1]];
+  Do4_1 := V4s[Holder[1]];
 END_IF;
 (* To station 2 *)
 ForShuttle_2 := Holder[2];
@@ -517,6 +748,11 @@ Run_2 := FALSE;
 IF Holder[2] &gt; 0 THEN
   Run_2 := Wants[Holder[2]] = 2;
   ForUnit_2 := Units[Holder[2]];
+  ForJob_2 := Jobs[Holder[2]];
+  Do1_2 := V1s[Holder[2]];
+  Do2_2 := V2s[Holder[2]];
+  Do3_2 := V3s[Holder[2]];
+  Do4_2 := V4s[Holder[2]];
 END_IF;
 (* To station 3 *)
 ForShuttle_3 := Holder[3];
@@ -524,6 +760,11 @@ Run_3 := FALSE;
 IF Holder[3] &gt; 0 THEN
   Run_3 := Wants[Holder[3]] = 2;
   ForUnit_3 := Units[Holder[3]];
+  ForJob_3 := Jobs[Holder[3]];
+  Do1_3 := V1s[Holder[3]];
+  Do2_3 := V2s[Holder[3]];
+  Do3_3 := V3s[Holder[3]];
+  Do4_3 := V4s[Holder[3]];
 END_IF;
 (* To station 4 *)
 ForShuttle_4 := Holder[4];
@@ -531,6 +772,11 @@ Run_4 := FALSE;
 IF Holder[4] &gt; 0 THEN
   Run_4 := Wants[Holder[4]] = 2;
   ForUnit_4 := Units[Holder[4]];
+  ForJob_4 := Jobs[Holder[4]];
+  Do1_4 := V1s[Holder[4]];
+  Do2_4 := V2s[Holder[4]];
+  Do3_4 := V3s[Holder[4]];
+  Do4_4 := V4s[Holder[4]];
 END_IF;</ST>
     </Algorithm>
     <Algorithm Name="Alg_Check">

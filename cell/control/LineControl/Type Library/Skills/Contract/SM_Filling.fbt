@@ -1,0 +1,67 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="SM_Filling" Comment="Where the parameters and results of a member's skill are, here and at the member; it takes over the results. Technical: Filling: where the parameters and results of Filling's Filling are, and its results">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="INIT" Type="EInit" Comment="Initialise, once at start-up (the INIT chain); takes the values given with it">
+        <With Var="Endpoint" />
+        <With Var="MemberRoot" />
+        <With Var="SkillPath" />
+      </Event>
+      <Event Name="ANSWERED" Type="Event" Comment="The member's Start answered (AnswerOk), with the results">
+        <With Var="AnswerOk" />
+        <With Var="A_FillWeight" />
+      </Event>
+      <Event Name="RECEIVED" Type="Event" Comment="The results were read from the member">
+        <With Var="I_FillWeight" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="INITO" Type="EInit" Comment="Initialised: the next block of the INIT chain goes on">
+        <With Var="IdRead" />
+      </Event>
+      <Event Name="TOLD" Type="Event" Comment="The answer was taken over">
+        <With Var="R_FillWeight" />
+      </Event>
+      <Event Name="CNF" Type="Event" Comment="The results are taken over">
+        <With Var="R_FillWeight" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Endpoint" Type="WSTRING" Comment="The member's controller: opc.tcp://&lt;host&gt;:&lt;port&gt;" />
+      <VarDeclaration Name="MemberRoot" Type="WSTRING" Comment="The member's OPC UA folder, e.g. /Objects/Filling" />
+      <VarDeclaration Name="SkillPath" Type="WSTRING" Comment="The member's skill below MemberRoot, e.g. /Skills/Filling" />
+      <VarDeclaration Name="AnswerOk" Type="BOOL" Comment="The answer came; it holds the results" />
+      <VarDeclaration Name="A_FillWeight" Type="LREAL" Comment="FillWeight as answered" />
+      <VarDeclaration Name="I_FillWeight" Type="LREAL" Comment="FillWeight as read or received" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="IdRead" Type="WSTRING" Comment="ID of the channel or OPC UA node of Read" />
+      <VarDeclaration Name="R_FillWeight" Type="LREAL" Comment="Result: FillWeight" />
+    </OutputVars>
+  </InterfaceList>
+  <SimpleFB>
+    <ECState Name="INIT">
+      <ECAction Algorithm="INIT" Output="INITO" />
+    </ECState>
+    <ECState Name="ANSWERED">
+      <ECAction Algorithm="ANSWERED" Output="TOLD" />
+    </ECState>
+    <ECState Name="RECEIVED">
+      <ECAction Algorithm="RECEIVED" Output="CNF" />
+    </ECState>
+    <Algorithm Name="INIT">
+      <ST>IdRead := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("opc_ua[READ;", Endpoint), "#"), ";"), CONCAT(CONCAT(MemberRoot, SkillPath), "/Results/FillWeight")), "]");</ST>
+    </Algorithm>
+    <Algorithm Name="ANSWERED">
+      <ST>IF AnswerOk THEN
+  R_FillWeight := A_FillWeight;
+END_IF;</ST>
+    </Algorithm>
+    <Algorithm Name="RECEIVED">
+      <ST>R_FillWeight := I_FillWeight;</ST>
+    </Algorithm>
+  </SimpleFB>
+</FBType>

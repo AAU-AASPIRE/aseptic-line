@@ -19,6 +19,8 @@
         <With Var="Name" />
         <With Var="Path" />
         <With Var="SkillPath" />
+        <With Var="LandPath" />
+        <With Var="LiftPath" />
         <With Var="IdPub" />
       </Event>
     </EventOutputs>
@@ -34,6 +36,8 @@
       <VarDeclaration Name="Name" Type="WSTRING" Comment="Its name, and where it stands" />
       <VarDeclaration Name="Path" Type="WSTRING" Comment="Its OPC UA folder below UaRoot" />
       <VarDeclaration Name="SkillPath" Type="WSTRING" Comment="The member's skill below MemberRoot, e.g. /Skills/Filling" />
+      <VarDeclaration Name="LandPath" Type="WSTRING" Comment="The skill Land below MemberRoot" />
+      <VarDeclaration Name="LiftPath" Type="WSTRING" Comment="The skill Levitate below MemberRoot" />
       <VarDeclaration Name="IdPub" Type="WSTRING" Comment="ID of the channel or OPC UA node of Pub" />
     </OutputVars>
   </InterfaceList>
@@ -48,7 +52,9 @@ IdAll := CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "all"), "]");
 Name := CONCAT("Shuttle", Route);
 Path := CONCAT("/Shuttles/", Route);
 SkillPath := "/2:Skills/2:MoveToPosition";
-IdPub := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("opc_ua[WRITE;", CONCAT(UaRoot, CONCAT("/Shuttles/", Route))), "/Where;"), CONCAT(UaRoot, CONCAT("/Shuttles/", Route))), "/Phase;"), CONCAT(UaRoot, CONCAT("/Shuttles/", Route))), "/Going;"), CONCAT(UaRoot, CONCAT("/Shuttles/", Route))), "/ErrorID]");</ST>
+LandPath := "/2:Skills/2:Land";
+LiftPath := "/2:Skills/2:Levitate";
+IdPub := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("opc_ua[WRITE;", CONCAT(UaRoot, CONCAT("/Shuttles/", Route))), "/Where;"), CONCAT(UaRoot, CONCAT("/Shuttles/", Route))), "/Phase;"), CONCAT(UaRoot, CONCAT("/Shuttles/", Route))), "/Going;"), CONCAT(UaRoot, CONCAT("/Shuttles/", Route))), "/IsDown;"), CONCAT(UaRoot, CONCAT("/Shuttles/", Route))), "/ErrorID]");</ST>
     </Algorithm>
   </SimpleFB>
 </FBType>

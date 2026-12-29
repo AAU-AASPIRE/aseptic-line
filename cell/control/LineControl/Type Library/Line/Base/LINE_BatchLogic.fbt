@@ -60,11 +60,11 @@
     </EventOutputs>
     <InputVars>
       <VarDeclaration Name="Quantity" Type="LREAL" Comment="How many units to make" />
-      <VarDeclaration Name="ReadyToRun" Type="BOOL" Comment="Every step has a station" />
-      <VarDeclaration Name="Is_1" Type="USINT" Comment="Shuttle 1: 0 out, 1 idle, 2 idle at a parking place, 3 at work" />
-      <VarDeclaration Name="Is_2" Type="USINT" Comment="Shuttle 2: 0 out, 1 idle, 2 idle at a parking place, 3 at work" />
-      <VarDeclaration Name="Is_3" Type="USINT" Comment="Shuttle 3: 0 out, 1 idle, 2 idle at a parking place, 3 at work" />
-      <VarDeclaration Name="Is_4" Type="USINT" Comment="Shuttle 4: 0 out, 1 idle, 2 idle at a parking place, 3 at work" />
+      <VarDeclaration Name="ReadyToRun" Type="BOOL" Comment="Every skill has a station" />
+      <VarDeclaration Name="Is_1" Type="USINT" Comment="Shuttle 1: 0 out, 1 idle, 2 idle at its waiting place, 3 at work" />
+      <VarDeclaration Name="Is_2" Type="USINT" Comment="Shuttle 2: 0 out, 1 idle, 2 idle at its waiting place, 3 at work" />
+      <VarDeclaration Name="Is_3" Type="USINT" Comment="Shuttle 3: 0 out, 1 idle, 2 idle at its waiting place, 3 at work" />
+      <VarDeclaration Name="Is_4" Type="USINT" Comment="Shuttle 4: 0 out, 1 idle, 2 idle at its waiting place, 3 at work" />
       <VarDeclaration Name="Outcome_1" Type="USINT" Comment="Shuttle 1: how its last unit ended (1 good, 2 rejected, 3 lost)" />
       <VarDeclaration Name="Outcome_2" Type="USINT" Comment="Shuttle 2: how its last unit ended (1 good, 2 rejected, 3 lost)" />
       <VarDeclaration Name="Outcome_3" Type="USINT" Comment="Shuttle 3: how its last unit ended (1 good, 2 rejected, 3 lost)" />
@@ -84,7 +84,7 @@
       <VarDeclaration Name="Give_3" Type="UDINT" Comment="Shuttle 3: the unit to make" />
       <VarDeclaration Name="Give_4" Type="UDINT" Comment="Shuttle 4: the unit to make" />
       <VarDeclaration Name="Started" Type="LREAL" Comment="Units begun" />
-      <VarDeclaration Name="Good" Type="LREAL" Comment="Units that passed every step" />
+      <VarDeclaration Name="Good" Type="LREAL" Comment="Units that ended as they should" />
       <VarDeclaration Name="Rejected" Type="LREAL" Comment="Units taken off at the reject" />
       <VarDeclaration Name="Lost" Type="LREAL" Comment="Units left on a shuttle that a person has to look after" />
       <VarDeclaration Name="ErrorID" Type="UINT" Comment="Error code: 0 none, 1 PreconditionViolated, 2 InvariantViolated, 3 Timeout, 4 NotReady, 5 NotPermitted, 6 Busy, 7 Interrupted, 8 OutOfRange, 9 WrongMode" />

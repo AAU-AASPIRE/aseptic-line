@@ -1,0 +1,69 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="SV_Loading" Comment="What Loading gets for a unit, and what came out: V1 is Slot, V2 is Nest">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="REQ" Type="Event" Comment="Request">
+        <With Var="V1" />
+        <With Var="V2" />
+        <With Var="V3" />
+        <With Var="V4" />
+        <With Var="Unit" />
+        <With Var="Count_Slot" />
+      </Event>
+      <Event Name="GOT" Type="Event" Comment="Its skill has ended, with these results" />
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="CNF" Type="Event" Comment="Confirmation of REQ">
+        <With Var="P_Slot" />
+        <With Var="P_Nest" />
+      </Event>
+      <Event Name="HANDED" Type="Event" Comment="The results as numbers">
+        <With Var="R1" />
+        <With Var="R2" />
+        <With Var="R3" />
+        <With Var="R4" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="V1" Type="LREAL" Comment="Value of the skill's parameter 1" />
+      <VarDeclaration Name="V2" Type="LREAL" Comment="Value of the skill's parameter 2" />
+      <VarDeclaration Name="V3" Type="LREAL" Comment="Value of the skill's parameter 3" />
+      <VarDeclaration Name="V4" Type="LREAL" Comment="Value of the skill's parameter 4" />
+      <VarDeclaration Name="Unit" Type="UDINT" Comment="The unit's number (counted on from batch to batch)" />
+      <VarDeclaration Name="Count_Slot" Type="UDINT" Comment="Slot counts the units, from 1 to this and again (0: the step says it)" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="P_Slot" Type="LREAL" Comment="Parameter Slot: The nest's slot, from 1 (its resource agent counts them); 0: the robot program counts" />
+      <VarDeclaration Name="P_Nest" Type="LREAL" Comment="Parameter Nest: The nest (1 big vials 19 mm, 2 small vials 12 mm, 3 syringes, 4 cartridges; 25 places each); 0: as taught" />
+      <VarDeclaration Name="R1" Type="LREAL" Comment="Result 1 of the skill (TRUE: 1)" />
+      <VarDeclaration Name="R2" Type="LREAL" Comment="Result 2 of the skill (TRUE: 1)" />
+      <VarDeclaration Name="R3" Type="LREAL" Comment="Result 3 of the skill (TRUE: 1)" />
+      <VarDeclaration Name="R4" Type="LREAL" Comment="Result 4 of the skill (TRUE: 1)" />
+    </OutputVars>
+  </InterfaceList>
+  <SimpleFB>
+    <ECState Name="REQ">
+      <ECAction Algorithm="REQ" Output="CNF" />
+    </ECState>
+    <ECState Name="GOT">
+      <ECAction Algorithm="GOT" Output="HANDED" />
+    </ECState>
+    <Algorithm Name="REQ">
+      <ST>IF Count_Slot &gt; 0 THEN
+  P_Slot := UDINT_TO_LREAL((Unit - 1) MOD Count_Slot + 1);
+ELSE
+  P_Slot := V1;
+END_IF;
+P_Nest := V2;</ST>
+    </Algorithm>
+    <Algorithm Name="GOT">
+      <ST>R1 := 0.0;
+R2 := 0.0;
+R3 := 0.0;
+R4 := 0.0;</ST>
+    </Algorithm>
+  </SimpleFB>
+</FBType>

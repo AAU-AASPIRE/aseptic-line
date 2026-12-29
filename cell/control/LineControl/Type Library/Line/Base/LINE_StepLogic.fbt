@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<FBType Name="LINE_StepLogic" Comment="One step of a unit: ask the step's pool for a station, send the shuttle there, let the station work, and end as it ends. The station stays this shuttle's until the shuttle is sent on by the next step. A station that was out before it began is given back and another asked for. A step cut off half way (aborted, or the module lost) leaves the shuttle where it stands, LOST: nobody knows whether the module's tool is still in the unit">
+<FBType Name="LINE_StepLogic" Comment="One step of a unit: ask the pool of its skill for a station, send the shuttle there, let the station work, and end as it ends. The station stays this shuttle's until the shuttle is sent on by the next step. A station that was out before it began is given back and another asked for. A step cut off half way (aborted, or the module lost) leaves the shuttle where it stands, LOST: nobody knows whether the module's tool is still in the unit. With MakeRoom the shuttle waits at its waiting place">
   <Identification Standard="61499-2" />
   <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
   <CompilerInfo packageName="line" />
@@ -7,19 +7,27 @@
     <EventInputs>
       <Event Name="START" Type="Event" Comment="Start a run, from the parent (a step of a sequence): no session check">
         <With Var="ForUnit" />
+        <With Var="Number" />
+        <With Var="MakeRoom" />
+        <With Var="OnTable" />
       </Event>
       <Event Name="TOLD" Type="Event" Comment="The other side has said something">
         <With Var="Answer" />
+        <With Var="ToldJob" />
         <With Var="Place" />
         <With Var="X" />
         <With Var="Y" />
         <With Var="Rz" />
-        <With Var="Passed" />
         <With Var="Why" />
+        <With Var="Got1" />
+        <With Var="Got2" />
+        <With Var="Got3" />
+        <With Var="Got4" />
       </Event>
       <Event Name="SHUTTLE" Type="Event" Comment="The shuttle has said where it stands">
         <With Var="Where" />
         <With Var="Phase" />
+        <With Var="IsDown" />
       </Event>
       <Event Name="ALL" Type="Event" Comment="Something said to every block of the line">
         <With Var="Command" />
@@ -29,15 +37,21 @@
       <Event Name="PUB" Type="Event" Comment="What it says of itself has changed">
         <With Var="Want" />
         <With Var="Unit" />
+        <With Var="Job" />
       </Event>
       <Event Name="GO" Type="Event" Comment="Where the shuttle is to go">
         <With Var="GoPlace" />
         <With Var="GoX" />
         <With Var="GoY" />
         <With Var="GoRz" />
+        <With Var="GoDown" />
       </Event>
-      <Event Name="DONE" Type="Event" Comment="Done" />
-      <Event Name="REFUSED" Type="Event" Comment="The unit did not pass" />
+      <Event Name="DONE" Type="Event" Comment="Done">
+        <With Var="R1" />
+        <With Var="R2" />
+        <With Var="R3" />
+        <With Var="R4" />
+      </Event>
       <Event Name="FAILED" Type="Event" Comment="It did not work out: see ErrorID">
         <With Var="ErrorID" />
       </Event>
@@ -45,25 +59,39 @@
     </EventOutputs>
     <InputVars>
       <VarDeclaration Name="ForUnit" Type="UDINT" Comment="The unit's number" />
+      <VarDeclaration Name="Number" Type="UDINT" Comment="The step's number in the process" />
+      <VarDeclaration Name="MakeRoom" Type="BOOL" Comment="While it has to wait, the shuttle leaves the dock it is at for its waiting place" />
+      <VarDeclaration Name="OnTable" Type="BOOL" Comment="The shuttle is to stand on the table there, landed, not to float" />
       <VarDeclaration Name="Answer" Type="USINT" Comment="0 wait, 1 a station is yours, 2 done, 3 failed, 4 not begun: ask again" />
+      <VarDeclaration Name="ToldJob" Type="UDINT" Comment="The job the answer is about" />
       <VarDeclaration Name="Place" Type="WSTRING" Comment="The dock's name" />
       <VarDeclaration Name="X" Type="LREAL" Comment="Where a shuttle stands there, along the table (mm)" />
       <VarDeclaration Name="Y" Type="LREAL" Comment="Where a shuttle stands there, across the table (mm)" />
       <VarDeclaration Name="Rz" Type="LREAL" Comment="How the shuttle is turned there (degrees)" />
-      <VarDeclaration Name="Passed" Type="BOOL" Comment="The unit passed this step" />
       <VarDeclaration Name="Why" Type="UINT" Comment="Why the skill failed" />
+      <VarDeclaration Name="Got1" Type="LREAL" Comment="Result 1 of the skill (TRUE: 1)" />
+      <VarDeclaration Name="Got2" Type="LREAL" Comment="Result 2 of the skill (TRUE: 1)" />
+      <VarDeclaration Name="Got3" Type="LREAL" Comment="Result 3 of the skill (TRUE: 1)" />
+      <VarDeclaration Name="Got4" Type="LREAL" Comment="Result 4 of the skill (TRUE: 1)" />
       <VarDeclaration Name="Where" Type="WSTRING" Comment="The dock it stands at (empty: on its way, or not known)" />
       <VarDeclaration Name="Phase" Type="USINT" Comment="What it is doing, as a number: see the type's comment" />
+      <VarDeclaration Name="IsDown" Type="BOOL" Comment="It stands on the table" />
       <VarDeclaration Name="Command" Type="USINT" Comment="Said to every block of the line: 1 abort, 2 reset" />
     </InputVars>
     <OutputVars>
       <VarDeclaration Name="Want" Type="USINT" Comment="0 nothing, 1 wants a station, 2 stands at the dock" />
       <VarDeclaration Name="Unit" Type="UDINT" Comment="The unit's number (counted on from batch to batch)" />
+      <VarDeclaration Name="Job" Type="UDINT" Comment="The unit and the step, as one number" />
       <VarDeclaration Name="GoPlace" Type="WSTRING" Comment="The dock the shuttle is sent to" />
       <VarDeclaration Name="GoX" Type="LREAL" Comment="The dock, along the table (mm)" />
       <VarDeclaration Name="GoY" Type="LREAL" Comment="The dock, across the table (mm)" />
       <VarDeclaration Name="GoRz" Type="LREAL" Comment="How it is turned there (degrees)" />
+      <VarDeclaration Name="GoDown" Type="BOOL" Comment="Whether it is to land there" />
       <VarDeclaration Name="ErrorID" Type="UINT" Comment="Error code: 0 none, 1 PreconditionViolated, 2 InvariantViolated, 3 Timeout, 4 NotReady, 5 NotPermitted, 6 Busy, 7 Interrupted, 8 OutOfRange, 9 WrongMode" />
+      <VarDeclaration Name="R1" Type="LREAL" Comment="Result 1 of the skill (TRUE: 1)" />
+      <VarDeclaration Name="R2" Type="LREAL" Comment="Result 2 of the skill (TRUE: 1)" />
+      <VarDeclaration Name="R3" Type="LREAL" Comment="Result 3 of the skill (TRUE: 1)" />
+      <VarDeclaration Name="R4" Type="LREAL" Comment="Result 4 of the skill (TRUE: 1)" />
     </OutputVars>
   </InterfaceList>
   <BasicFB>
@@ -71,68 +99,71 @@
       <VarDeclaration Name="Here" Type="WSTRING" />
     </InternalVars>
     <ECC>
-      <ECState Name="Idle" x="2850" y="0" />
-      <ECState Name="Ask" x="2548" y="1260">
+      <ECState Name="Idle" x="2995" y="0" />
+      <ECState Name="Ask" x="2692" y="1260">
         <ECAction Algorithm="Alg_Ask" Output="PUB" />
       </ECState>
-      <ECState Name="Asked" x="2828" y="2520" />
-      <ECState Name="Look" x="2850" y="3780" />
-      <ECState Name="Send" x="715" y="5040">
+      <ECState Name="Asked" x="2972" y="2520" />
+      <ECState Name="Look" x="2995" y="3780" />
+      <ECState Name="Send" x="0" y="5040">
         <ECAction Algorithm="Alg_Send" Output="GO" />
       </ECState>
-      <ECState Name="Arrive" x="2345" y="5040">
+      <ECState Name="Aside" x="1630" y="5040">
+        <ECAction Algorithm="Alg_Aside" Output="GO" />
+      </ECState>
+      <ECState Name="Arrive" x="3350" y="5040">
         <ECAction Algorithm="Alg_Arrive" Output="PUB" />
       </ECState>
-      <ECState Name="AtWork" x="2805" y="6400" />
-      <ECState Name="Done" x="0" y="7660">
-        <ECAction Output="DONE" />
+      <ECState Name="AtWork" x="2950" y="6400" />
+      <ECState Name="Done" x="680" y="7660">
+        <ECAction Algorithm="Alg_Done" Output="DONE" />
       </ECState>
-      <ECState Name="Refused" x="1260" y="7660">
-        <ECAction Output="REFUSED" />
-      </ECState>
-      <ECState Name="Failed" x="2790" y="7660">
+      <ECState Name="Failed" x="2400" y="7660">
         <ECAction Algorithm="Alg_Failed" Output="FAILED" />
       </ECState>
-      <ECState Name="CutOff" x="4780" y="7660">
+      <ECState Name="CutOff" x="4390" y="7660">
         <ECAction Algorithm="Alg_Failed" Output="LOST" />
       </ECState>
-      <ECState Name="Stay" x="2850" y="8920" />
-      <ECState Name="Leave" x="2458" y="10180">
+      <ECState Name="Stay" x="2995" y="8920" />
+      <ECState Name="Leave" x="2602" y="10180">
         <ECAction Algorithm="Alg_Leave" Output="PUB" />
       </ECState>
-      <ECState Name="Lost" x="4200" y="5040">
+      <ECState Name="Lost" x="5205" y="5040">
         <ECAction Algorithm="Alg_Leave" Output="PUB" />
         <ECAction Output="LOST" />
       </ECState>
-      <ECTransition Source="Asked" Destination="Leave" Condition="ALL[Command = 1]" x="4390" y="6430" />
-      <ECTransition Source="AtWork" Destination="Leave" Condition="ALL[Command = 1]" x="1590" y="8370" />
-      <ECTransition Source="Stay" Destination="Leave" Condition="ALL[Command = 1]" x="2990" y="9630" />
-      <ECTransition Source="Idle" Destination="Ask" Condition="START" x="2990" y="710" />
-      <ECTransition Source="Ask" Destination="Asked" Condition="1" x="2990" y="1970" />
-      <ECTransition Source="Asked" Destination="Look" Condition="TOLD" x="2990" y="3230" />
-      <ECTransition Source="Asked" Destination="Look" Condition="SHUTTLE" x="2990" y="3080" />
-      <ECTransition Source="Look" Destination="Lost" Condition="[Phase = 0]" x="3861" y="4515" />
-      <ECTransition Source="Look" Destination="Arrive" Condition="[(Answer = 1) AND (Phase = 1) AND (Where = Place)]" x="2956" y="4340" />
-      <ECTransition Source="Look" Destination="Send" Condition="[(Answer = 1) AND (GoPlace &lt;&gt; Place)]" x="2085" y="4490" />
-      <ECTransition Source="Look" Destination="Asked" Condition="1" x="2990" y="3380" />
-      <ECTransition Source="Send" Destination="Asked" Condition="1" x="3985" y="3860" />
-      <ECTransition Source="Arrive" Destination="AtWork" Condition="1" x="2956" y="5800" />
-      <ECTransition Source="AtWork" Destination="Done" Condition="TOLD[(Answer = 2) AND Passed]" x="1635" y="7110" />
-      <ECTransition Source="AtWork" Destination="Refused" Condition="TOLD[Answer = 2]" x="2332" y="6960" />
-      <ECTransition Source="AtWork" Destination="CutOff" Condition="TOLD[(Answer = 3) AND ((Why = 7) OR (Why = 10))]" x="4185" y="7110" />
-      <ECTransition Source="AtWork" Destination="Failed" Condition="TOLD[Answer = 3]" x="3212" y="6960" />
-      <ECTransition Source="AtWork" Destination="Ask" Condition="TOLD[Answer = 4]" x="1090" y="3910" />
-      <ECTransition Source="Done" Destination="Stay" Condition="1" x="1635" y="8220" />
-      <ECTransition Source="Refused" Destination="Stay" Condition="1" x="2332" y="8370" />
-      <ECTransition Source="Failed" Destination="Stay" Condition="1" x="3212" y="8370" />
-      <ECTransition Source="CutOff" Destination="Stay" Condition="1" x="4185" y="8370" />
-      <ECTransition Source="Stay" Destination="Leave" Condition="SHUTTLE[Where &lt;&gt; Here]" x="2990" y="9480" />
-      <ECTransition Source="Leave" Destination="Idle" Condition="1" x="5630" y="5170" />
-      <ECTransition Source="Lost" Destination="Idle" Condition="1" x="1461" y="2625" />
+      <ECTransition Source="Asked" Destination="Leave" Condition="ALL[Command = 1]" x="4534" y="6430" />
+      <ECTransition Source="AtWork" Destination="Leave" Condition="ALL[Command = 1]" x="1735" y="8370" />
+      <ECTransition Source="Stay" Destination="Leave" Condition="ALL[Command = 1]" x="3135" y="9630" />
+      <ECTransition Source="Idle" Destination="Ask" Condition="START" x="3135" y="710" />
+      <ECTransition Source="Ask" Destination="Asked" Condition="1" x="3134" y="1970" />
+      <ECTransition Source="Asked" Destination="Look" Condition="TOLD" x="3135" y="3230" />
+      <ECTransition Source="Asked" Destination="Look" Condition="SHUTTLE" x="3135" y="3080" />
+      <ECTransition Source="Look" Destination="Lost" Condition="[Phase = 0]" x="4436" y="4515" />
+      <ECTransition Source="Look" Destination="Asked" Condition="[ToldJob &lt;&gt; Job]" x="3135" y="3380" />
+      <ECTransition Source="Look" Destination="Arrive" Condition="[(Answer = 1) AND (Phase = 1) AND (Where = Place) AND (IsDown = OnTable)]" x="3531" y="4340" />
+      <ECTransition Source="Look" Destination="Send" Condition="[(Answer = 1) AND (GoPlace &lt;&gt; Place)]" x="1800" y="4490" />
+      <ECTransition Source="Look" Destination="Aside" Condition="[MakeRoom AND (Answer = 0) AND (GoPlace &lt;&gt; &quot;Home&quot;)]" x="2638" y="4640" />
+      <ECTransition Source="Look" Destination="Asked" Condition="1" x="2895" y="3230" />
+      <ECTransition Source="Send" Destination="Asked" Condition="1" x="3700" y="3860" />
+      <ECTransition Source="Aside" Destination="Asked" Condition="1" x="737" y="3860" />
+      <ECTransition Source="Arrive" Destination="AtWork" Condition="1" x="3531" y="5800" />
+      <ECTransition Source="AtWork" Destination="Done" Condition="TOLD[(ToldJob = Job) AND (Answer = 2)]" x="2162" y="7110" />
+      <ECTransition Source="AtWork" Destination="CutOff" Condition="TOLD[(ToldJob = Job) AND (Answer = 3) AND ((Why = 7) OR (Why = 10))]" x="4062" y="6960" />
+      <ECTransition Source="AtWork" Destination="Failed" Condition="TOLD[(ToldJob = Job) AND (Answer = 3)]" x="3090" y="7260" />
+      <ECTransition Source="AtWork" Destination="Ask" Condition="TOLD[(ToldJob = Job) AND (Answer = 4)]" x="5535" y="3910" />
+      <ECTransition Source="Done" Destination="Stay" Condition="1" x="2162" y="8220" />
+      <ECTransition Source="Failed" Destination="Stay" Condition="1" x="3090" y="8370" />
+      <ECTransition Source="CutOff" Destination="Stay" Condition="1" x="4062" y="8370" />
+      <ECTransition Source="Stay" Destination="Leave" Condition="SHUTTLE[Where &lt;&gt; Here]" x="3135" y="9480" />
+      <ECTransition Source="Stay" Destination="Idle" Condition="TOLD[ToldJob &lt;&gt; Job]" x="735" y="4690" />
+      <ECTransition Source="Leave" Destination="Idle" Condition="1" x="6035" y="4870" />
+      <ECTransition Source="Lost" Destination="Idle" Condition="1" x="1536" y="2625" />
     </ECC>
     <Algorithm Name="Alg_Ask">
       <ST>Want := 1;
 Unit := ForUnit;
+Job := ForUnit * 100 + Number;
 GoPlace := "";
 ErrorID := 0;</ST>
     </Algorithm>
@@ -140,11 +171,22 @@ ErrorID := 0;</ST>
       <ST>GoPlace := Place;
 GoX := X;
 GoY := Y;
-GoRz := Rz;</ST>
+GoRz := Rz;
+GoDown := OnTable;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Aside">
+      <ST>GoPlace := "Home";
+GoDown := FALSE;</ST>
     </Algorithm>
     <Algorithm Name="Alg_Arrive">
       <ST>Want := 2;
 Here := Place;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Done">
+      <ST>R1 := Got1;
+R2 := Got2;
+R3 := Got3;
+R4 := Got4;</ST>
     </Algorithm>
     <Algorithm Name="Alg_Failed">
       <ST>ErrorID := Why;</ST>

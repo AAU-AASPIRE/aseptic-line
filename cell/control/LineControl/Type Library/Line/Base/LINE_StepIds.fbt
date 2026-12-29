@@ -22,7 +22,7 @@
     </EventOutputs>
     <InputVars>
       <VarDeclaration Name="Module" Type="WSTRING" Comment="The module's name; its local channels are named after it (loc[&lt;Module&gt;/...])" />
-      <VarDeclaration Name="Pool" Type="WSTRING" Comment="The step of the process whose pool this is" />
+      <VarDeclaration Name="Pool" Type="WSTRING" Comment="The pool: the stations of one skill" />
       <VarDeclaration Name="Route" Type="WSTRING" Comment="The shuttle's number" />
     </InputVars>
     <OutputVars>
@@ -38,8 +38,8 @@
       <ECAction Algorithm="INIT" Output="INITO" />
     </ECState>
     <Algorithm Name="INIT">
-      <ST>IdFrom := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "from"), "/"), Route), "]");
-IdTo := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "to"), "/"), Route), "]");
+      <ST>IdFrom := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "from"), "/"), Route), "]");
+IdTo := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "to"), "/"), Route), "]");
 IdGo := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "shuttle"), "/"), Route), "/"), "go"), "]");
 IdAt := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "shuttle"), "/"), Route), "/"), "at"), "]");
 IdAll := CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "all"), "]");</ST>

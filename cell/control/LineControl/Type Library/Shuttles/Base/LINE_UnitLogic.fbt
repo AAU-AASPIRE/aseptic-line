@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<FBType Name="LINE_UnitLogic" Comment="Begins a unit on this shuttle when the batch gives it one, or sends it home, and tells the batch how the unit ended. Is: 0 out, 1 idle, 2 idle at a parking place, 3 at work; Outcome: 1 good, 2 rejected, 3 lost">
+<FBType Name="LINE_UnitLogic" Comment="Begins a unit on this shuttle when the batch gives it one, or sends it home, and tells the batch how the unit ended. Is: 0 out, 1 idle, 2 idle at its waiting place, 3 at work; Outcome: 1 good, 2 rejected, 3 lost">
   <Identification Standard="61499-2" />
   <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
   <CompilerInfo packageName="line" />
@@ -12,10 +12,10 @@
       <Event Name="SHUTTLE" Type="Event" Comment="The shuttle has said where it stands">
         <With Var="Phase" />
       </Event>
-      <Event Name="GOOD" Type="Event" Comment="The unit passed every step" />
+      <Event Name="GOOD" Type="Event" Comment="The unit ended as it should" />
       <Event Name="REJECTED" Type="Event" Comment="The unit was taken off at the reject" />
       <Event Name="LOST" Type="Event" Comment="The unit cannot go on: a person has to look after its shuttle" />
-      <Event Name="HOME" Type="Event" Comment="It stands on a parking place" />
+      <Event Name="HOME" Type="Event" Comment="It stands at its waiting place" />
       <Event Name="ALL" Type="Event" Comment="Something said to every block of the line">
         <With Var="Command" />
       </Event>
@@ -29,7 +29,7 @@
       <Event Name="MAKE" Type="Event" Comment="Begin with the unit">
         <With Var="Unit" />
       </Event>
-      <Event Name="GO_HOME" Type="Event" Comment="Go to a parking place" />
+      <Event Name="GO_HOME" Type="Event" Comment="Go to the waiting place" />
       <Event Name="KEEP_OUT" Type="Event" Comment="Take the shuttle out: a person has to look at it" />
     </EventOutputs>
     <InputVars>
@@ -39,7 +39,7 @@
       <VarDeclaration Name="Command" Type="USINT" Comment="Said to every block of the line: 1 abort, 2 reset" />
     </InputVars>
     <OutputVars>
-      <VarDeclaration Name="Is" Type="USINT" Comment="0 out, 1 idle, 2 idle at a parking place, 3 at work" />
+      <VarDeclaration Name="Is" Type="USINT" Comment="0 out, 1 idle, 2 idle at its waiting place, 3 at work" />
       <VarDeclaration Name="Outcome" Type="USINT" Comment="How its last unit ended: 1 good, 2 rejected, 3 lost" />
       <VarDeclaration Name="Unit" Type="UDINT" Comment="The unit's number (counted on from batch to batch)" />
     </OutputVars>

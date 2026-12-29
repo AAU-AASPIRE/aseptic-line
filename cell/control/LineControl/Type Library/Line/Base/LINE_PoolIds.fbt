@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<FBType Name="LINE_PoolIds" Comment="The channels of a step's pool: two for each shuttle, two for each station">
+<FBType Name="LINE_PoolIds" Comment="The channels of a pool: two for each shuttle, two for each station">
   <Identification Standard="61499-2" />
   <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
   <CompilerInfo packageName="line" />
@@ -35,7 +35,7 @@
     <InputVars>
       <VarDeclaration Name="Module" Type="WSTRING" Comment="The module's name; its local channels are named after it (loc[&lt;Module&gt;/...])" />
       <VarDeclaration Name="UaRoot" Type="WSTRING" Comment="The module's OPC UA folder, e.g. /Objects/Filling" />
-      <VarDeclaration Name="Pool" Type="WSTRING" Comment="The step of the process whose pool this is" />
+      <VarDeclaration Name="Pool" Type="WSTRING" Comment="The pool: the stations of one skill" />
     </InputVars>
     <OutputVars>
       <VarDeclaration Name="IdFrom1" Type="WSTRING" Comment="ID of the channel or OPC UA node of From1" />
@@ -62,23 +62,23 @@
       <ECAction Algorithm="INIT" Output="INITO" />
     </ECState>
     <Algorithm Name="INIT">
-      <ST>IdFrom1 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "from"), "/"), "1"), "]");
-IdFrom2 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "from"), "/"), "2"), "]");
-IdFrom3 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "from"), "/"), "3"), "]");
-IdFrom4 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "from"), "/"), "4"), "]");
-IdTo1 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "to"), "/"), "1"), "]");
-IdTo2 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "to"), "/"), "2"), "]");
-IdTo3 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "to"), "/"), "3"), "]");
-IdTo4 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "to"), "/"), "4"), "]");
-IdTells1 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "tells"), "/"), "1"), "]");
-IdTells2 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "tells"), "/"), "2"), "]");
-IdTells3 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "tells"), "/"), "3"), "]");
-IdTells4 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "tells"), "/"), "4"), "]");
-IdDo1 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "do"), "/"), "1"), "]");
-IdDo2 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "do"), "/"), "2"), "]");
-IdDo3 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "do"), "/"), "3"), "]");
-IdDo4 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "do"), "/"), "4"), "]");
-IdPub := CONCAT(CONCAT(CONCAT(CONCAT("opc_ua[WRITE;", CONCAT(CONCAT(UaRoot, "/Steps/"), Pool)), "/Stations;"), CONCAT(CONCAT(UaRoot, "/Steps/"), Pool)), "/Waiting]");</ST>
+      <ST>IdFrom1 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "from"), "/"), "1"), "]");
+IdFrom2 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "from"), "/"), "2"), "]");
+IdFrom3 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "from"), "/"), "3"), "]");
+IdFrom4 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "from"), "/"), "4"), "]");
+IdTo1 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "to"), "/"), "1"), "]");
+IdTo2 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "to"), "/"), "2"), "]");
+IdTo3 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "to"), "/"), "3"), "]");
+IdTo4 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "to"), "/"), "4"), "]");
+IdTells1 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "tells"), "/"), "1"), "]");
+IdTells2 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "tells"), "/"), "2"), "]");
+IdTells3 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "tells"), "/"), "3"), "]");
+IdTells4 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "tells"), "/"), "4"), "]");
+IdDo1 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "do"), "/"), "1"), "]");
+IdDo2 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "do"), "/"), "2"), "]");
+IdDo3 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "do"), "/"), "3"), "]");
+IdDo4 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "pool"), "/"), Pool), "/"), "do"), "/"), "4"), "]");
+IdPub := CONCAT(CONCAT(CONCAT(CONCAT("opc_ua[WRITE;", CONCAT(CONCAT(UaRoot, "/Pools/"), Pool)), "/Stations;"), CONCAT(CONCAT(UaRoot, "/Pools/"), Pool)), "/Waiting]");</ST>
     </Algorithm>
   </SimpleFB>
 </FBType>

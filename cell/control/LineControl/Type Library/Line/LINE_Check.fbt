@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_Check" Comment="Where the way of a unit parts: YES when a result of the step before is from Least to Most, NO otherwise">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="REQ" Type="Event" Comment="Request">
+        <With Var="Value" />
+        <With Var="Least" />
+        <With Var="Most" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="YES" Type="Event" Comment="It is from Least to Most" />
+      <Event Name="NO" Type="Event" Comment="It is not" />
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Value" Type="LREAL" Comment="A result of the step before" />
+      <VarDeclaration Name="Least" Type="LREAL" InitialValue="-1.0E30" Comment="The least it may be" />
+      <VarDeclaration Name="Most" Type="LREAL" InitialValue="1.0E30" Comment="The most it may be" />
+    </InputVars>
+    <OutputVars />
+  </InterfaceList>
+  <BasicFB>
+    <ECC>
+      <ECState Name="Wait" x="635" y="0" />
+      <ECState Name="Yes" x="0" y="1260">
+        <ECAction Output="YES" />
+      </ECState>
+      <ECState Name="No" x="1170" y="1260">
+        <ECAction Output="NO" />
+      </ECState>
+      <ECTransition Source="Wait" Destination="Yes" Condition="REQ[(Value &gt;= Least) AND (Value &lt;= Most)]" x="505" y="710" />
+      <ECTransition Source="Wait" Destination="No" Condition="REQ" x="1068" y="560" />
+      <ECTransition Source="Yes" Destination="Wait" Condition="1" x="505" y="560" />
+      <ECTransition Source="No" Destination="Wait" Condition="1" x="1068" y="860" />
+    </ECC>
+  </BasicFB>
+</FBType>

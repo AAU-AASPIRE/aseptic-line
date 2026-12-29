@@ -1,0 +1,73 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_ParkLogic" Comment="Sends the shuttle to its own waiting place and says when it stands there">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="START" Type="Event" Comment="Start a run, from the parent (a step of a sequence): no session check" />
+      <Event Name="SHUTTLE" Type="Event" Comment="The shuttle has said where it stands">
+        <With Var="Where" />
+        <With Var="Phase" />
+        <With Var="IsDown" />
+      </Event>
+      <Event Name="ALL" Type="Event" Comment="Something said to every block of the line">
+        <With Var="Command" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="GO" Type="Event" Comment="Where the shuttle is to go">
+        <With Var="GoPlace" />
+        <With Var="GoX" />
+        <With Var="GoY" />
+        <With Var="GoRz" />
+        <With Var="GoDown" />
+      </Event>
+      <Event Name="DONE" Type="Event" Comment="Done" />
+      <Event Name="LOST" Type="Event" Comment="The unit cannot go on: a person has to look after its shuttle" />
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Where" Type="WSTRING" Comment="The dock it stands at (empty: on its way, or not known)" />
+      <VarDeclaration Name="Phase" Type="USINT" Comment="What it is doing, as a number: see the type's comment" />
+      <VarDeclaration Name="IsDown" Type="BOOL" Comment="It stands on the table" />
+      <VarDeclaration Name="Command" Type="USINT" Comment="Said to every block of the line: 1 abort, 2 reset" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="GoPlace" Type="WSTRING" Comment="The dock the shuttle is sent to" />
+      <VarDeclaration Name="GoX" Type="LREAL" Comment="The dock, along the table (mm)" />
+      <VarDeclaration Name="GoY" Type="LREAL" Comment="The dock, across the table (mm)" />
+      <VarDeclaration Name="GoRz" Type="LREAL" Comment="How it is turned there (degrees)" />
+      <VarDeclaration Name="GoDown" Type="BOOL" Comment="Whether it is to land there" />
+    </OutputVars>
+  </InterfaceList>
+  <BasicFB>
+    <ECC>
+      <ECState Name="Idle" x="770" y="0" />
+      <ECState Name="Send" x="445" y="1260">
+        <ECAction Algorithm="Alg_Send" Output="GO" />
+      </ECState>
+      <ECState Name="Going" x="748" y="2520" />
+      <ECState Name="Done" x="0" y="3780">
+        <ECAction Output="DONE" />
+      </ECState>
+      <ECState Name="Lost" x="1260" y="3780">
+        <ECAction Output="LOST" />
+      </ECState>
+      <ECTransition Source="Idle" Destination="Send" Condition="START" x="910" y="710" />
+      <ECTransition Source="Send" Destination="Lost" Condition="[Phase = 0]" x="2625" y="2600" />
+      <ECTransition Source="Send" Destination="Going" Condition="1" x="910" y="1970" />
+      <ECTransition Source="Going" Destination="Idle" Condition="ALL[Command = 1]" x="-490" y="1340" />
+      <ECTransition Source="Going" Destination="Lost" Condition="SHUTTLE[Phase = 0]" x="1225" y="3230" />
+      <ECTransition Source="Going" Destination="Done" Condition="SHUTTLE[(Phase = 1) AND (Where = &quot;Home&quot;) AND NOT IsDown]" x="595" y="3080" />
+      <ECTransition Source="Done" Destination="Idle" Condition="1" x="2495" y="1970" />
+      <ECTransition Source="Lost" Destination="Idle" Condition="1" x="-675" y="1970" />
+    </ECC>
+    <Algorithm Name="Alg_Send">
+      <ST>GoPlace := "Home";
+GoX := 0.0;
+GoY := 0.0;
+GoRz := 0.0;
+GoDown := FALSE;</ST>
+    </Algorithm>
+  </BasicFB>
+</FBType>
