@@ -111,20 +111,46 @@ def test_a_station_that_failed_waits_for_a_person(line):
     """A skill that fails: its unit goes to the reject, the station takes no more until somebody calls Return, the others go on."""
     line.ready()
     ua, press = line.ua, line.of("Stoppering")
-    recorder = Recorder(line)
-    run = ua.start(START, line.me, 4, 1.0)
-    press.expect("Skills/Stoppering/State", S["Running"], timeout=90)
-    assert press.call("Skills/Stoppering/Abort", "Line") == [True, 0]                        # as a fault would end it
-    until(lambda: ua.value("Stations/Stoppering/Able") is False, 10)
-    accepted, error, good, rejected, lost = run.result(300)
-    assert (accepted, error, good, rejected, lost) == (True, 0, 3.0, 1.0, 0.0)
+    sim = line.stations["Stoppering"].sim
+    axis, recorder = sim.axes["LinearAxis"], Recorder(line)
+    run, speed = ua.start(START, line.me, 4, 1.0), axis.speed
+    until(lambda: sim.position("LinearAxis") > 5.0, 90, 0.02)
+    axis.speed = 0.0                                                                         # blocked on its way: it never gets home
+    assert run.result(300) == [True, 0, 3.0, 1.0, 0.0]
     time.sleep(0.3)
     recorder.stop()
     ways = in_order(recorder.bars())
     assert sorted(way[-1] for way in ways.values()) == ["Rejecting", "Unloading", "Unloading", "Unloading"]
-    assert ua.value("Stations/Stoppering/ErrorID") == E["Interrupted"]
+    assert ua.value("Stations/Stoppering/ErrorID") == E["Timeout"]
     assert ua.call("Stations/Stoppering/Return", "somebody else") == [False, E["NotPermitted"]]
     assert ua.call("Stations/Filling/Return", line.me) == [False, E["NotReady"]]              # nothing is wrong with it
+    axis.speed = speed                                                                       # a person has put it right
+    assert press.call("Skills/Home/Start", "Line") == [True, 0]
+    assert ua.call("Stations/Stoppering/Return", line.me) == [True, 0]
+    until(lambda: ua.value("Stations/Stoppering/Able") is True, 30)
+    assert ua.call(START, line.me, 2, 1.0) == [True, 0, 2.0, 0.0, 0.0]
+
+
+def test_a_step_cut_off_half_way_keeps_its_unit_where_it_is(line):
+    """A skill aborted in the middle: the tool may still be in the unit, so its shuttle does not move until a person has looked
+    after it, and the station comes back only after the shuttle. The others go on."""
+    line.ready()
+    ua, press = line.ua, line.of("Stoppering")
+    recorder = Recorder(line)
+    run = ua.start(START, line.me, 4, 1.0)
+    press.expect("Skills/Stoppering/State", S["Running"], timeout=90)
+    assert press.call("Skills/Stoppering/Abort", "Line") == [True, 0]                        # as a fault would end it
+    accepted, error, good, rejected, lost = run.result(300)
+    assert (accepted, error, good, rejected, lost) == (True, 0, 3.0, 0.0, 1.0)
+    time.sleep(0.3)
+    recorder.stop()
+    ways = in_order(recorder.bars())
+    assert sorted(way[-1] for way in ways.values()) == ["Stoppering", "Unloading", "Unloading", "Unloading"]
+    kept, = [i for i in (1, 2, 3) if ua.value(f"Shuttles/{i}/Is") == OUT]
+    assert ua.value(f"Shuttles/{kept}/Where") == "Stoppering" and ua.value("Stations/Stoppering/ErrorID") == E["Interrupted"]
+    assert ua.call("Stations/Stoppering/Return", line.me) == [False, E["NotReady"]]           # the shuttle still stands there
+    assert ua.call(f"Shuttles/{kept}/Return", line.me) == [True, 0]
+    until(lambda: ua.value(f"Shuttles/{kept}/Is") != OUT, 15)
     assert ua.call("Stations/Stoppering/Return", line.me) == [True, 0]
     until(lambda: ua.value("Stations/Stoppering/Able") is True, 30)
     assert ua.call(START, line.me, 2, 1.0) == [True, 0, 2.0, 0.0, 0.0]

@@ -124,7 +124,7 @@
       <VarDeclaration Name="Want_4" Type="USINT" Comment="Shuttle 4: 0 nothing, 1 wants a station, 2 stands at the dock" />
       <VarDeclaration Name="Unit_4" Type="UDINT" Comment="Number 4: the unit" />
       <VarDeclaration Name="Able_1" Type="BOOL" Comment="Station 1 takes part" />
-      <VarDeclaration Name="Phase_1" Type="USINT" Comment="Number 1: 0 waiting or free, 1 granted or at work, 2 done, 3 failed" />
+      <VarDeclaration Name="Phase_1" Type="USINT" Comment="Number 1: 0 waiting or free, 1 granted or at work, 2 done, 3 failed, 4 not begun" />
       <VarDeclaration Name="Passed_1" Type="BOOL" Comment="Number 1: the unit passed" />
       <VarDeclaration Name="Error_1" Type="UINT" Comment="Number 1: why it failed" />
       <VarDeclaration Name="Name_1" Type="WSTRING" Comment="Station 1: its name" />
@@ -132,7 +132,7 @@
       <VarDeclaration Name="Y_1" Type="LREAL" Comment="Station 1: its dock, across the table (mm)" />
       <VarDeclaration Name="Rz_1" Type="LREAL" Comment="Station 1: how a shuttle is turned at its dock (degrees)" />
       <VarDeclaration Name="Able_2" Type="BOOL" Comment="Station 2 takes part" />
-      <VarDeclaration Name="Phase_2" Type="USINT" Comment="Number 2: 0 waiting or free, 1 granted or at work, 2 done, 3 failed" />
+      <VarDeclaration Name="Phase_2" Type="USINT" Comment="Number 2: 0 waiting or free, 1 granted or at work, 2 done, 3 failed, 4 not begun" />
       <VarDeclaration Name="Passed_2" Type="BOOL" Comment="Number 2: the unit passed" />
       <VarDeclaration Name="Error_2" Type="UINT" Comment="Number 2: why it failed" />
       <VarDeclaration Name="Name_2" Type="WSTRING" Comment="Station 2: its name" />
@@ -140,7 +140,7 @@
       <VarDeclaration Name="Y_2" Type="LREAL" Comment="Station 2: its dock, across the table (mm)" />
       <VarDeclaration Name="Rz_2" Type="LREAL" Comment="Station 2: how a shuttle is turned at its dock (degrees)" />
       <VarDeclaration Name="Able_3" Type="BOOL" Comment="Station 3 takes part" />
-      <VarDeclaration Name="Phase_3" Type="USINT" Comment="Number 3: 0 waiting or free, 1 granted or at work, 2 done, 3 failed" />
+      <VarDeclaration Name="Phase_3" Type="USINT" Comment="Number 3: 0 waiting or free, 1 granted or at work, 2 done, 3 failed, 4 not begun" />
       <VarDeclaration Name="Passed_3" Type="BOOL" Comment="Number 3: the unit passed" />
       <VarDeclaration Name="Error_3" Type="UINT" Comment="Number 3: why it failed" />
       <VarDeclaration Name="Name_3" Type="WSTRING" Comment="Station 3: its name" />
@@ -148,7 +148,7 @@
       <VarDeclaration Name="Y_3" Type="LREAL" Comment="Station 3: its dock, across the table (mm)" />
       <VarDeclaration Name="Rz_3" Type="LREAL" Comment="Station 3: how a shuttle is turned at its dock (degrees)" />
       <VarDeclaration Name="Able_4" Type="BOOL" Comment="Station 4 takes part" />
-      <VarDeclaration Name="Phase_4" Type="USINT" Comment="Number 4: 0 waiting or free, 1 granted or at work, 2 done, 3 failed" />
+      <VarDeclaration Name="Phase_4" Type="USINT" Comment="Number 4: 0 waiting or free, 1 granted or at work, 2 done, 3 failed, 4 not begun" />
       <VarDeclaration Name="Passed_4" Type="BOOL" Comment="Number 4: the unit passed" />
       <VarDeclaration Name="Error_4" Type="UINT" Comment="Number 4: why it failed" />
       <VarDeclaration Name="Name_4" Type="WSTRING" Comment="Station 4: its name" />
@@ -158,10 +158,10 @@
       <VarDeclaration Name="OthersReady" Type="BOOL" InitialValue="TRUE" Comment="The pools asked before have a station" />
     </InputVars>
     <OutputVars>
-      <VarDeclaration Name="Told_1" Type="USINT" Comment="Shuttle 1: 0 wait, 1 a station is yours, 2 done, 3 failed" />
-      <VarDeclaration Name="Told_2" Type="USINT" Comment="Shuttle 2: 0 wait, 1 a station is yours, 2 done, 3 failed" />
-      <VarDeclaration Name="Told_3" Type="USINT" Comment="Shuttle 3: 0 wait, 1 a station is yours, 2 done, 3 failed" />
-      <VarDeclaration Name="Told_4" Type="USINT" Comment="Shuttle 4: 0 wait, 1 a station is yours, 2 done, 3 failed" />
+      <VarDeclaration Name="Told_1" Type="USINT" Comment="Shuttle 1: 0 wait, 1 a station is yours, 2 done, 3 failed, 4 not begun" />
+      <VarDeclaration Name="Told_2" Type="USINT" Comment="Shuttle 2: 0 wait, 1 a station is yours, 2 done, 3 failed, 4 not begun" />
+      <VarDeclaration Name="Told_3" Type="USINT" Comment="Shuttle 3: 0 wait, 1 a station is yours, 2 done, 3 failed, 4 not begun" />
+      <VarDeclaration Name="Told_4" Type="USINT" Comment="Shuttle 4: 0 wait, 1 a station is yours, 2 done, 3 failed, 4 not begun" />
       <VarDeclaration Name="Place_1" Type="WSTRING" Comment="Shuttle 1: the station that is its own" />
       <VarDeclaration Name="Place_2" Type="WSTRING" Comment="Shuttle 2: the station that is its own" />
       <VarDeclaration Name="Place_3" Type="WSTRING" Comment="Shuttle 3: the station that is its own" />

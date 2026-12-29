@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<FBType Name="LINE_Step" Comment="One step on a shuttle's way through the line. START: it asks the pool of the step for a station, the shuttle goes there, the station works. DONE: the unit passed, REFUSED: it did not, FAILED: the step went wrong, LOST: the shuttle is out. The steps wired one after the other are the process">
+<FBType Name="LINE_Step" Comment="One step on a shuttle's way through the line. START: it asks the pool of the step for a station, the shuttle goes there, the station works. DONE: the unit passed, REFUSED: it did not, FAILED: the step went wrong, LOST: it was cut off, or the shuttle is out. The steps wired one after the other are the process">
   <Identification Standard="61499-2" />
   <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
   <CompilerInfo packageName="line" />

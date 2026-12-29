@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<FBType Name="LINE_StationLogic" Comment="A station of the line: takes its module and offers it to the step's pool (Able), runs the skill when a shuttle is at the dock (Run) and says how it went (Phase: 0 free, 1 at work, 2 done, 3 failed) until the shuttle is sent on. After a failure, or when the module is lost, it is out of the line until BACK">
+<FBType Name="LINE_StationLogic" Comment="A station of the line: takes its module and offers it to the step's pool (Able), runs the skill when a shuttle is at the dock (Run) and says how it went (Phase: 0 free, 1 at work, 2 done, 3 failed, 4 not begun) until the shuttle is sent on. After a failure, or when the module is lost, it is out of the line until BACK">
   <Identification Standard="61499-2" />
   <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
   <CompilerInfo packageName="line" />
@@ -258,7 +258,7 @@ IsOut := TRUE;
 ErrorID := 10;</ST>
     </Algorithm>
     <Algorithm Name="Alg_Refuse">
-      <ST>Phase := 3;
+      <ST>Phase := 4;
 Passed := FALSE;</ST>
     </Algorithm>
     <Algorithm Name="Alg_Halt">

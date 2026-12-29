@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<FBType Name="LINE_StepLogic" Comment="One step of a unit: ask the step's pool for a station, send the shuttle there, let the station work, and end as it ends. The station stays this shuttle's until the shuttle is sent on by the next step">
+<FBType Name="LINE_StepLogic" Comment="One step of a unit: ask the step's pool for a station, send the shuttle there, let the station work, and end as it ends. The station stays this shuttle's until the shuttle is sent on by the next step. A station that was out before it began is given back and another asked for. A step cut off half way (aborted, or the module lost) leaves the shuttle where it stands, LOST: nobody knows whether the module's tool is still in the unit">
   <Identification Standard="61499-2" />
   <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
   <CompilerInfo packageName="line" />
@@ -45,7 +45,7 @@
     </EventOutputs>
     <InputVars>
       <VarDeclaration Name="ForUnit" Type="UDINT" Comment="The unit's number" />
-      <VarDeclaration Name="Answer" Type="USINT" Comment="0 wait, 1 a station is yours, 2 done, 3 failed" />
+      <VarDeclaration Name="Answer" Type="USINT" Comment="0 wait, 1 a station is yours, 2 done, 3 failed, 4 not begun: ask again" />
       <VarDeclaration Name="Place" Type="WSTRING" Comment="The dock's name" />
       <VarDeclaration Name="X" Type="LREAL" Comment="Where a shuttle stands there, along the table (mm)" />
       <VarDeclaration Name="Y" Type="LREAL" Comment="Where a shuttle stands there, across the table (mm)" />
@@ -71,58 +71,64 @@
       <VarDeclaration Name="Here" Type="WSTRING" />
     </InternalVars>
     <ECC>
-      <ECState Name="Idle" x="2135" y="0" />
-      <ECState Name="Ask" x="1832" y="1260">
+      <ECState Name="Idle" x="2850" y="0" />
+      <ECState Name="Ask" x="2548" y="1260">
         <ECAction Algorithm="Alg_Ask" Output="PUB" />
       </ECState>
-      <ECState Name="Asked" x="2112" y="2520" />
-      <ECState Name="Look" x="2135" y="3780" />
-      <ECState Name="Send" x="0" y="5040">
+      <ECState Name="Asked" x="2828" y="2520" />
+      <ECState Name="Look" x="2850" y="3780" />
+      <ECState Name="Send" x="715" y="5040">
         <ECAction Algorithm="Alg_Send" Output="GO" />
       </ECState>
-      <ECState Name="Arrive" x="1630" y="5040">
+      <ECState Name="Arrive" x="2345" y="5040">
         <ECAction Algorithm="Alg_Arrive" Output="PUB" />
       </ECState>
-      <ECState Name="AtWork" x="2090" y="6400" />
-      <ECState Name="Done" x="235" y="7660">
+      <ECState Name="AtWork" x="2805" y="6400" />
+      <ECState Name="Done" x="0" y="7660">
         <ECAction Output="DONE" />
       </ECState>
-      <ECState Name="Refused" x="1495" y="7660">
+      <ECState Name="Refused" x="1260" y="7660">
         <ECAction Output="REFUSED" />
       </ECState>
-      <ECState Name="Failed" x="3025" y="7660">
+      <ECState Name="Failed" x="2790" y="7660">
         <ECAction Algorithm="Alg_Failed" Output="FAILED" />
       </ECState>
-      <ECState Name="Stay" x="2135" y="8920" />
-      <ECState Name="Leave" x="1742" y="10180">
+      <ECState Name="CutOff" x="4780" y="7660">
+        <ECAction Algorithm="Alg_Failed" Output="LOST" />
+      </ECState>
+      <ECState Name="Stay" x="2850" y="8920" />
+      <ECState Name="Leave" x="2458" y="10180">
         <ECAction Algorithm="Alg_Leave" Output="PUB" />
       </ECState>
-      <ECState Name="Lost" x="3485" y="5040">
+      <ECState Name="Lost" x="4200" y="5040">
         <ECAction Algorithm="Alg_Leave" Output="PUB" />
         <ECAction Output="LOST" />
       </ECState>
-      <ECTransition Source="Asked" Destination="Leave" Condition="ALL[Command = 1]" x="3674" y="6430" />
-      <ECTransition Source="AtWork" Destination="Leave" Condition="ALL[Command = 1]" x="875" y="8370" />
-      <ECTransition Source="Stay" Destination="Leave" Condition="ALL[Command = 1]" x="2275" y="9630" />
-      <ECTransition Source="Idle" Destination="Ask" Condition="START" x="2275" y="710" />
-      <ECTransition Source="Ask" Destination="Asked" Condition="1" x="2274" y="1970" />
-      <ECTransition Source="Asked" Destination="Look" Condition="TOLD" x="2275" y="3230" />
-      <ECTransition Source="Asked" Destination="Look" Condition="SHUTTLE" x="2275" y="3080" />
-      <ECTransition Source="Look" Destination="Lost" Condition="[Phase = 0]" x="3146" y="4515" />
-      <ECTransition Source="Look" Destination="Arrive" Condition="[(Answer = 1) AND (Phase = 1) AND (Where = Place)]" x="2241" y="4340" />
-      <ECTransition Source="Look" Destination="Send" Condition="[(Answer = 1) AND (GoPlace &lt;&gt; Place)]" x="1370" y="4490" />
-      <ECTransition Source="Look" Destination="Asked" Condition="1" x="2275" y="3380" />
-      <ECTransition Source="Send" Destination="Asked" Condition="1" x="3270" y="3860" />
-      <ECTransition Source="Arrive" Destination="AtWork" Condition="1" x="2241" y="5800" />
-      <ECTransition Source="AtWork" Destination="Done" Condition="TOLD[(Answer = 2) AND Passed]" x="1395" y="7110" />
-      <ECTransition Source="AtWork" Destination="Refused" Condition="TOLD[Answer = 2]" x="2092" y="6960" />
-      <ECTransition Source="AtWork" Destination="Failed" Condition="TOLD[Answer = 3]" x="2972" y="7110" />
-      <ECTransition Source="Done" Destination="Stay" Condition="1" x="1395" y="8370" />
-      <ECTransition Source="Refused" Destination="Stay" Condition="1" x="2092" y="8370" />
-      <ECTransition Source="Failed" Destination="Stay" Condition="1" x="2972" y="8370" />
-      <ECTransition Source="Stay" Destination="Leave" Condition="SHUTTLE[Where &lt;&gt; Here]" x="2275" y="9480" />
-      <ECTransition Source="Leave" Destination="Idle" Condition="1" x="375" y="4870" />
-      <ECTransition Source="Lost" Destination="Idle" Condition="1" x="5546" y="2625" />
+      <ECTransition Source="Asked" Destination="Leave" Condition="ALL[Command = 1]" x="4390" y="6430" />
+      <ECTransition Source="AtWork" Destination="Leave" Condition="ALL[Command = 1]" x="1590" y="8370" />
+      <ECTransition Source="Stay" Destination="Leave" Condition="ALL[Command = 1]" x="2990" y="9630" />
+      <ECTransition Source="Idle" Destination="Ask" Condition="START" x="2990" y="710" />
+      <ECTransition Source="Ask" Destination="Asked" Condition="1" x="2990" y="1970" />
+      <ECTransition Source="Asked" Destination="Look" Condition="TOLD" x="2990" y="3230" />
+      <ECTransition Source="Asked" Destination="Look" Condition="SHUTTLE" x="2990" y="3080" />
+      <ECTransition Source="Look" Destination="Lost" Condition="[Phase = 0]" x="3861" y="4515" />
+      <ECTransition Source="Look" Destination="Arrive" Condition="[(Answer = 1) AND (Phase = 1) AND (Where = Place)]" x="2956" y="4340" />
+      <ECTransition Source="Look" Destination="Send" Condition="[(Answer = 1) AND (GoPlace &lt;&gt; Place)]" x="2085" y="4490" />
+      <ECTransition Source="Look" Destination="Asked" Condition="1" x="2990" y="3380" />
+      <ECTransition Source="Send" Destination="Asked" Condition="1" x="3985" y="3860" />
+      <ECTransition Source="Arrive" Destination="AtWork" Condition="1" x="2956" y="5800" />
+      <ECTransition Source="AtWork" Destination="Done" Condition="TOLD[(Answer = 2) AND Passed]" x="1635" y="7110" />
+      <ECTransition Source="AtWork" Destination="Refused" Condition="TOLD[Answer = 2]" x="2332" y="6960" />
+      <ECTransition Source="AtWork" Destination="CutOff" Condition="TOLD[(Answer = 3) AND ((Why = 7) OR (Why = 10))]" x="4185" y="7110" />
+      <ECTransition Source="AtWork" Destination="Failed" Condition="TOLD[Answer = 3]" x="3212" y="6960" />
+      <ECTransition Source="AtWork" Destination="Ask" Condition="TOLD[Answer = 4]" x="1090" y="3910" />
+      <ECTransition Source="Done" Destination="Stay" Condition="1" x="1635" y="8220" />
+      <ECTransition Source="Refused" Destination="Stay" Condition="1" x="2332" y="8370" />
+      <ECTransition Source="Failed" Destination="Stay" Condition="1" x="3212" y="8370" />
+      <ECTransition Source="CutOff" Destination="Stay" Condition="1" x="4185" y="8370" />
+      <ECTransition Source="Stay" Destination="Leave" Condition="SHUTTLE[Where &lt;&gt; Here]" x="2990" y="9480" />
+      <ECTransition Source="Leave" Destination="Idle" Condition="1" x="5630" y="5170" />
+      <ECTransition Source="Lost" Destination="Idle" Condition="1" x="1461" y="2625" />
     </ECC>
     <Algorithm Name="Alg_Ask">
       <ST>Want := 1;
