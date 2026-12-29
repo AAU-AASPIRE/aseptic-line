@@ -5,18 +5,17 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 
-import yaml
-
 CELL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CELL / "sim"))
 from module_sim import ModuleSim  # noqa: E402
+from modgen import read_spec  # noqa: E402
 from modgen.spec import ModuleSpec  # noqa: E402
 
 
 def counted(speed: float = 12.5) -> ModuleSim:
     """The filling module with its axis counted (160 steps per mm at 2 kHz); ``speed`` is the simulated
     axis's real one."""
-    data = yaml.safe_load((CELL / "modules" / "filling.yaml").read_text(encoding="utf-8"))
+    data = read_spec(CELL / "modules" / "filling.yaml")
     axis = data["equipment"]["LinearAxis"]
     axis["inputs"]["StepCount"] = {"type": "LREAL", "modbus": "i1"}
     axis["outputs"]["StepBudget"] = {"type": "LREAL", "modbus": "h1"}

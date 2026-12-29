@@ -29,11 +29,10 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-import yaml
-
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(ROOT.parent / "aaspire-tools" / "tests")]
 import scenarios as sc                                                       # noqa: E402
+from modgen import read_spec                                                 # noqa: E402
 from modgen.spec import Composite, ModuleSpec, Parallel, Step               # noqa: E402
 from modplan.check import check, simulate                                    # noqa: E402
 from modplan.compose import planned, requiring                               # noqa: E402
@@ -94,7 +93,7 @@ RATES = [round(0.1 * i, 1) for i in range(1, 51)]         # the witness's flow r
 # The skills -----------------------------------------------------------------------------------------
 
 def raw_spec() -> dict:
-    return yaml.safe_load(sc.FILLING.read_text(encoding="utf-8"))
+    return read_spec(sc.FILLING)
 
 
 def originals() -> dict[str, Composite]:
