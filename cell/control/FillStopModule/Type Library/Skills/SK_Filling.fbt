@@ -1,0 +1,376 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="SK_Filling" Comment="A skill primitive: one action of one piece of equipment (move the axis, run the pump, weigh). It can be called on its own over OPC UA, or be a step of a bigger skill. Inside: SKILL_Core (state machine and OPC UA methods), a parameter block per parameter, SC_ (its contract: what this skill does and when it is done), SKILL_Run (one run, the same for every primitive) and EP_ (the equipment as the skill sees it). Technical: Skill primitive Filling, carried out by the member Filler (Filling): Tare the scale under the vial, needle down, dispense the volume, needle up, weigh (runFillingCycle) (parameters: Volume [mL] 0.5..10.0, default 1.0; InsertPosition [mm] 0.0..60.0, default 40.0). OPC UA and events as every skill primitive; ErrorID is the member's, or 10 ConnectionLost">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="fillstop" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="INIT" Type="EInit" Comment="Initialise: its OPC UA nodes and its equipment's channels">
+        <With Var="Module" />
+        <With Var="UaRoot" />
+        <With Var="UaPath" />
+        <With Var="UaEnable" />
+        <With Var="Methods" />
+        <With Var="Modes" />
+        <With Var="Endpoint" />
+        <With Var="MemberRoot" />
+        <With Var="SkillPath" />
+        <With Var="MemberSession" />
+        <With Var="Volume" />
+        <With Var="InsertPosition" />
+      </Event>
+      <Event Name="START" Type="Event" Comment="Start a run, from the parent (a step of a sequence): no session check">
+        <With Var="Volume" />
+        <With Var="InsertPosition" />
+      </Event>
+      <Event Name="HALT" Type="Event" Comment="Stop the run, from the parent" />
+      <Event Name="ABORT" Type="Event" Comment="Abort: everything off at once" />
+      <Event Name="RESET" Type="Event" Comment="Reset from Failed or Aborted to Idle" />
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="INITO" Type="EInit" Comment="Initialised: the next block of the INIT chain goes on" />
+      <Event Name="SUCCESS" Type="Event" Comment="The run succeeded (the results are set)">
+        <With Var="R_FillWeight" />
+      </Event>
+      <Event Name="FAILURE" Type="Event" Comment="The run failed (ErrorID)">
+        <With Var="ErrorID" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Module" Type="WSTRING" Comment="The module's name; its local channels are named after it (loc[&lt;Module&gt;/...])" />
+      <VarDeclaration Name="UaRoot" Type="WSTRING" Comment="The module's OPC UA folder, e.g. /Objects/Filling" />
+      <VarDeclaration Name="UaPath" Type="WSTRING" Comment="This skill's OPC UA folder below UaRoot, e.g. /Skills/Dispensing" />
+      <VarDeclaration Name="UaEnable" Type="BOOL" Comment="Publish on OPC UA" />
+      <VarDeclaration Name="Methods" Type="BOOL" Comment="Offer the OPC UA methods Start, Stop, Abort, Reset (FALSE: a step, run by its parent)" />
+      <VarDeclaration Name="Modes" Type="USINT" InitialValue="7" Comment="The unit modes a client may start the skill in: a sum of 1 Production, 2 Maintenance, 4 Manual (7: every one)" />
+      <VarDeclaration Name="Endpoint" Type="WSTRING" Comment="The member's controller: opc.tcp://&lt;host&gt;:&lt;port&gt;" />
+      <VarDeclaration Name="MemberRoot" Type="WSTRING" Comment="The member's OPC UA folder, e.g. /Objects/Filling" />
+      <VarDeclaration Name="SkillPath" Type="WSTRING" Comment="The member's skill below MemberRoot, e.g. /Skills/Filling" />
+      <VarDeclaration Name="MemberSession" Type="WSTRING" Comment="The session id the member is occupied under: this module's name" />
+      <VarDeclaration Name="Volume" Type="LREAL" InitialValue="1.0" Comment="Parameter Volume mL, 0.5 to 10.0: Fill volume" />
+      <VarDeclaration Name="InsertPosition" Type="LREAL" InitialValue="40.0" Comment="Parameter InsertPosition mm, 0.0 to 60.0: Where along the axis the needle's tip goes" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="State" Type="USINT" Comment="Skill state: 0 Idle, 1 Running, 2 Stopping, 3 Succeeded, 4 Failed, 5 Aborted" />
+      <VarDeclaration Name="ErrorID" Type="UINT" Comment="Error code: 0 none, 1 PreconditionViolated, 2 InvariantViolated, 3 Timeout, 4 NotReady, 5 NotPermitted, 6 Busy, 7 Interrupted, 8 OutOfRange, 9 WrongMode" />
+      <VarDeclaration Name="R_FillWeight" Type="LREAL" Comment="Result: FillWeight" />
+    </OutputVars>
+  </InterfaceList>
+  <FBNetwork>
+    <Group Name="SkillControl" Comment="State machine and OPC UA: Start(Session, parameters) with the range check, Stop, Abort, Reset; State, parameters and results published" x="1000" y="1000" width="12730" height="4480" locked="false" />
+    <Group Name="AtTheMember" Comment="The member's skill: started with this run's values, followed until it has ended, its results fetched" x="1000" y="5780" width="12730" height="2480" locked="false" />
+    <FB Name="Control" Type="modlib::SKILL_Core" x="1510" y="150" Comment="The skill's state machine (SKILL_Core): checks a client's Start, publishes State and ErrorID, offers Stop, Abort and Reset over OPC UA, and starts the run when it may begin.">
+      <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
+    </FB>
+    <FB Name="Contract" Type="fillstop::SM_Filling" x="1110" y="150" Comment="What this skill is (its SC_ type): the command it sends, how long it may run, and when it may start, is done, and must stop.">
+      <Attribute Name="GroupName" Type="STRING" Value="AtTheMember" />
+    </FB>
+    <FB Name="UaStart" Type="iec61499::net::SERVER_3_3" x="5170" y="150" Comment="The OPC UA method Start: a client's call arrives here with its session id and the parameters; Control's answer (Accepted, ErrorID, the results) goes back to the client: at once when the Start is refused, when the run ends when it is accepted.">
+      <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
+    </FB>
+    <FB Name="Par_Volume" Type="modlib::SKILL_Param_LREAL" x="8420" y="150" Comment="The parameter Volume: its default, the check of a client's value against its limits, and the value held for the run.">
+      <Parameter Name="Lower" Value="0.5" />
+      <Parameter Name="Upper" Value="10.0" />
+      <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
+    </FB>
+    <FB Name="Par_InsertPosition" Type="modlib::SKILL_Param_LREAL" x="1510" y="2750" Comment="The parameter InsertPosition: its default, the check of a client's value against its limits, and the value held for the run.">
+      <Parameter Name="Lower" Value="0.0" />
+      <Parameter Name="Upper" Value="60.0" />
+      <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
+    </FB>
+    <FB Name="PubParams" Type="iec61499::net::PUBLISH_2" x="5170" y="2750" Comment="Writes the parameter values of the current run to OPC UA (Parameters/...).">
+      <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
+    </FB>
+    <FB Name="Member" Type="modlib::SKILL_Member" x="4550" y="150" Comment="One run at the member (SKILL_Member): starts its skill, follows it, and ends as it ends.">
+      <Attribute Name="GroupName" Type="STRING" Value="AtTheMember" />
+    </FB>
+    <FB Name="StartIt" Type="iec61499::net::CLIENT_3_3" x="7980" y="150" Comment="Calls the member skill's Start over OPC UA, with this module's session id and the parameters.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="AtTheMember" />
+    </FB>
+    <FB Name="Results" Type="iec61499::net::CLIENT_0_1" x="10790" y="150" Comment="Reads the results from the member, when its answer to Start did not bring them.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="AtTheMember" />
+    </FB>
+    <FB Name="PubResults" Type="iec61499::net::PUBLISH_1" x="8420" y="2750" Comment="Writes the skill's results to OPC UA (Results/...) when a run succeeds.">
+      <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
+    </FB>
+    <EventConnections>
+      <Connection Source="Control.START_RSP" Destination="UaStart.RSP">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaStart.IND" Destination="Par_Volume.CHECK">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.RUN" Destination="Par_Volume.LATCH">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_Volume.CHECKED" Destination="Par_InsertPosition.CHECK">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_Volume.LATCHED" Destination="Par_InsertPosition.LATCH">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_InsertPosition.CHECKED" Destination="Control.START_REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_InsertPosition.LATCHED" Destination="PubParams.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="PubParams.INITO" Destination="PubParams.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="INIT" Destination="Control.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.INITO" Destination="Contract.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Contract.INITO" Destination="UaStart.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaStart.INITO" Destination="Par_Volume.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_Volume.INITO" Destination="Par_InsertPosition.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_InsertPosition.INITO" Destination="PubParams.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="PubParams.INITO" Destination="Member.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Member.INITO" Destination="StartIt.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="StartIt.INITO" Destination="Results.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Results.INITO" Destination="PubResults.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="PubResults.INITO" Destination="INITO">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="START" Destination="Control.START">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="HALT" Destination="Control.HALT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="ABORT" Destination="Control.ABORT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="RESET" Destination="Control.RESET">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.SUCCESS" Destination="SUCCESS">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.FAILURE" Destination="FAILURE">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_InsertPosition.LATCHED" Destination="Member.START">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.HALT_SEQ" Destination="Member.HALT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.ABORT_SEQ" Destination="Member.ABORT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.RESET_SEQ" Destination="Member.RESET">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.RUN_STOPPING" Destination="Control.STOPPING_DONE">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Member.CALL_START" Destination="StartIt.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="StartIt.CNF" Destination="Contract.ANSWERED">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Contract.TOLD" Destination="Member.ANSWERED">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Member.GET_RESULTS" Destination="Results.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Results.CNF" Destination="Contract.RECEIVED">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Contract.CNF" Destination="Member.GOT_RESULTS">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Member.DONE" Destination="PubResults.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Member.DONE" Destination="Control.EXECUTE_DONE">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Member.FAILED" Destination="Control.EXECUTE_FAILED">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+    </EventConnections>
+    <DataConnections>
+      <Connection Source="Control.StartMethodId" Destination="UaStart.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaStart.RD_1" Destination="Control.Session">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.Accepted" Destination="UaStart.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.StartError" Destination="UaStart.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Contract.R_FillWeight" Destination="UaStart.SD_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaStart.RD_2" Destination="Par_Volume.Requested">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.CalledByClient" Destination="Par_Volume.CalledByClient">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_Volume.Value" Destination="PubParams.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaStart.RD_3" Destination="Par_InsertPosition.Requested">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.CalledByClient" Destination="Par_InsertPosition.CalledByClient">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_InsertPosition.Value" Destination="PubParams.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_Volume.AllInRange" Destination="Par_InsertPosition.PreviousInRange">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_InsertPosition.AllInRange" Destination="Control.ParamsInRange">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Module" Destination="Control.Module">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaRoot" Destination="Control.UaRoot">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaPath" Destination="Control.UaPath">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaEnable" Destination="Control.UaEnable">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Methods" Destination="Control.Methods">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Modes" Destination="Control.Modes">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Methods" Destination="UaStart.QI">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.State" Destination="State">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Control.ErrorID" Destination="ErrorID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Endpoint" Destination="Member.Endpoint">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Endpoint" Destination="Contract.Endpoint">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="MemberRoot" Destination="Member.MemberRoot">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="MemberRoot" Destination="Contract.MemberRoot">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="SkillPath" Destination="Member.SkillPath">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="SkillPath" Destination="Contract.SkillPath">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="MemberSession" Destination="Member.Session">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="MemberSession" Destination="StartIt.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaRoot" Destination="Contract.UaRoot">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaPath" Destination="Contract.UaPath">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaEnable" Destination="PubParams.QI">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Contract.IdParams" Destination="PubParams.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Volume" Destination="Par_Volume.Default">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_Volume.Value" Destination="StartIt.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="InsertPosition" Destination="Par_InsertPosition.Default">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Par_InsertPosition.Value" Destination="StartIt.SD_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Member.IdStart" Destination="StartIt.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="StartIt.QO" Destination="Member.AnswerOk">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="StartIt.QO" Destination="Contract.AnswerOk">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="StartIt.RD_1" Destination="Member.Accepted">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="StartIt.RD_2" Destination="Member.AnswerError">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Contract.IdRead" Destination="Results.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Results.QO" Destination="Member.ResultsOk">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaEnable" Destination="PubResults.QI">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Contract.IdResults" Destination="PubResults.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="StartIt.RD_3" Destination="Contract.A_FillWeight">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Results.RD_1" Destination="Contract.I_FillWeight">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Contract.R_FillWeight" Destination="PubResults.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Contract.R_FillWeight" Destination="R_FillWeight">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Member.ErrorID" Destination="Control.ExecuteError">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+    </DataConnections>
+  </FBNetwork>
+</FBType>
