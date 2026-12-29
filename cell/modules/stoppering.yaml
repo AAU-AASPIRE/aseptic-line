@@ -49,6 +49,10 @@ skills:
     command: Load
     stop: Back
     after: 5.0
+    # The arm swings under the head: only with the head up, which stays up meanwhile.
+    capability:
+      precondition: {LinearAxis.Position: "= 0.0"}
+      invariant: {LinearAxis.Position: unchanged}
   InsertStopper:
     # A MoveAxis that presses (the vocabulary: InsertStopper is a MoveAxis realizing Pressing): from the approach
     # position down to the press position, where the head has pushed the stopper into the container. Its force
@@ -61,7 +65,9 @@ skills:
     timeout: 30s
     capability:
       values: {ApproachPosition: {value: 40.0, unit: mm}}
-      precondition: {LinearAxis.Position: "= ApproachPosition"}
+      # It starts with a stopper under the head, uses it up and leaves the head down where it pressed.
+      precondition: {LinearAxis.Position: "= ApproachPosition", Arm.StopperLoaded: "= true"}
+      postcondition: {LinearAxis.Position: "= Position", Arm.StopperLoaded: "= false"}
   TurnArm:
     description: Arm to Angle and wait Settle seconds for it to get there (open loop, a servo reports nothing); it holds the angle afterwards
     equipment: Arm
@@ -73,6 +79,10 @@ skills:
       Angle: {unit: deg, minimum: 0.0, maximum: 180.0, default: 0.0, description: Where to turn the arm to}
       Settle: {unit: s, minimum: 0.0, maximum: 20.0, default: 1.0, description: How long the turn may take}
     timeout: 25s
+    # The arm swings under the head: only with the head up, which stays up meanwhile.
+    capability:
+      precondition: {LinearAxis.Position: "= 0.0"}
+      invariant: {LinearAxis.Position: unchanged}
 
 composites:
   Stoppering:
