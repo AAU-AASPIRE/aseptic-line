@@ -235,7 +235,15 @@ class Robot:
 def taught(program: str, **more) -> Robot:
     robot = Robot(program)
     robot.v.update(AAS_P_SHUTTLE=Frame(**SHUTTLE), AAS_NEST_A=0.0, AAS_HOME=Axes(**HOME), **more)
+    if program != "AaspireReject":
+        robot.v["AAS_HOLDS"].update({1: 1, 2: 0})
     return robot.start(program)
+
+
+def nests(robot, first, second=0):
+    """What the module's skill SetNests does: job 4."""
+    robot.v["AAS_SET_HOLDS"] = first * 10 + second
+    return robot.job(4)
 
 
 def straight(moves, base, x, y, heights, last):
@@ -267,6 +275,7 @@ def test_no_job_without_the_tool_or_the_nests_base(program):
 def test_a_vial_from_every_place_of_every_nest_onto_the_shuttle():
     robot, bent = taught("AaspireInfeed"), set()
     for nest, (z, over, drop) in {1: (13.65, 5.65, 14), 2: (-20.7, -17.7, 1), 3: (31.8, 24.75, 45), 4: (-0.45, -8.25, 12)}.items():
+        assert nests(robot, nest) == 0
         for slot in range(1, 26):
             x, y = (slot - 1) % 5 * 40.0, (slot - 1) // 5 * -40.0                                 # as one reads
             assert robot.job(2, nest * 100 + slot) == 0
@@ -282,14 +291,15 @@ def test_a_vial_from_every_place_of_every_nest_onto_the_shuttle():
             assert not straight(robot.moves[n:], "robot", 240.0, 207.0, [190.8 + over + drop + d for d in (90, 30)], 190.8 + over + drop)
             assert robot.job(1) == 0 and [m[0] for m in robot.moves] == ["LIN", "LIN", "HOME"]      # never sideways out of the holder
     assert bent and {(slot - 1) % 5 for _, slot in bent} <= {3, 4}                                  # only nearest to the robot
-    assert robot.job(2, 126) == 91 and robot.job(2, 501) == 91 and robot.moves == []
+    assert robot.job(2, 426) == 91 and robot.job(2, 501) == 91 and robot.job(2, 126) == 94 and robot.moves == []
 
 
 @pytest.mark.parametrize("program, job", [("AaspireInfeed", 2), ("AaspireOutfeed", 3)])
 def test_a_nest_in_the_other_holder(program, job):
     """Syringes in the holder at the table's side, the others in the first: each found in its own base, the gripper turned as it was."""
     robot = taught(program, AAS_NEST_A7=-90.0)
-    robot.v["AAS_NEST_BASE"][3] = 7
+    assert robot.job(job, 307) == 94 and robot.moves == []                                # nobody said where the syringes are
+    assert nests(robot, 1, 3) == 0 and robot.moves == [] and dict(robot.v["AAS_HOLDS"]) == {1: 1, 2: 3}
     assert robot.job(job, 307) == 90 and robot.moves == []                                # its base is not filled in
     robot.v["BASE_DATA"][7] = Frame(X=160.0, Y=90.0, Z=119.0, A=0.0, B=0.0, C=0.0)          # turned by 90 degrees to the first
     for nest, where, turn in ((3, "side", -90.0), (1, "nest", 0.0), (3, "side", -90.0)):
@@ -299,8 +309,24 @@ def test_a_nest_in_the_other_holder(program, job):
         if job == 2:
             assert robot.job(3) == 0 and {m[1] for m in robot.moves} == {where, "robot"}      # up out of the holder it was in
         assert robot.job(1) == 0
-    robot.v["AAS_NEST_BASE"][3] = 5
-    assert robot.job(job, 307) == 91 and robot.moves == []
+    assert nests(robot, 5) == 91 and nests(robot, 1, 7) == 91 and dict(robot.v["AAS_HOLDS"]) == {1: 1, 2: 3}
+    assert nests(robot, 3, 0) == 0 and robot.job(job, 307) == 0 and robot.moves[-1][1] == "nest" and robot.job(1) == 0
+    assert robot.job(job, 107) == 94 and robot.job(job, 326) == 91 and robot.moves == []
+
+
+@pytest.mark.parametrize("program, job", [("AaspireInfeed", 2), ("AaspireOutfeed", 3)])
+def test_the_same_nest_in_both_holders(program, job):
+    """Slots 26 to 50 are the second holder's, given or counted."""
+    robot = taught(program, AAS_NEST_A7=-90.0)
+    robot.v["BASE_DATA"][7] = Frame(X=160.0, Y=90.0, Z=119.0, A=0.0, B=0.0, C=0.0)
+    assert nests(robot, 1, 1) == 0
+    for slot, where, x, y in ((25, "nest", 160.0, -160.0), (26, "side", 0.0, 0.0), (32, "side", 40.0, -40.0)):
+        assert robot.job(job, 100 + slot) == 0 and robot.moves[-1][1:4] == pytest.approx((where, x, y), abs=0.01)
+        assert robot.job(1) == 0
+    assert robot.job(job, 150) == 0 and robot.job(1) == 0 and robot.job(job, 151) == 91
+    robot.v["TRAY_COUNTED"] = 49
+    for where, x, y in (("side", 160.0, -160.0), ("nest", 0.0, 0.0)):                      # counted: 50, then 1 again
+        assert robot.job(job) == 0 and robot.moves[-1][1:4] == pytest.approx((where, x, y), abs=0.01) and robot.job(1) == 0
 
 
 WRONG = (0.06, 0.12, 0.15, 0.0, 0.08, 0.0)                 # degrees: about 2 mm at the tool, as KUKA4 was beside slot 25 on 28 Dec 2026
@@ -313,6 +339,7 @@ def test_joint_by_joint_it_puts_right_what_its_arm_is_beside():
     robot.start("AaspireOutfeed")
     bent, first = 0, []
     for nest in (1, 2, 3, 4):
+        assert nests(robot, nest) == 0
         for slot in range(1, 26):
             x, y, z = (slot - 1) % 5 * 40.0, (slot - 1) // 5 * -40.0, robot.v["AAS_NEST_Z"][nest] + robot.v["AAS_DROP"][nest]
             assert robot.job(2) == 0 and robot.job(3, nest * 100 + slot) == 0
@@ -335,6 +362,7 @@ def test_an_axis_4_whose_mastering_is_off():
     robot.v.update(AAS_P_SHUTTLE=Frame(**SHUTTLE), AAS_NEST_A=0.0, AAS_HOME=Axes(**HOME), AAS_TRIM4=-5.9)
     robot.start("AaspireInfeed")
     for nest in (1, 3, 4):
+        assert nests(robot, nest) == 0
         for slot in range(1, 26):
             x, y, z = (slot - 1) % 5 * 40.0, (slot - 1) // 5 * -40.0, robot.v["AAS_NEST_Z"][nest]
             assert robot.job(2, nest * 100 + slot) == 0
@@ -351,7 +379,7 @@ def test_an_arm_far_beside_its_place_does_not_go_down():
     robot = Robot("AaspireOutfeed", wrong=(3.0, 0, 0, 0, 0, 0))
     robot.v.update(AAS_P_SHUTTLE=Frame(**SHUTTLE), AAS_NEST_A=0.0, AAS_HOME=Axes(**HOME))
     robot.start("AaspireOutfeed")
-    assert robot.job(2) == 0 and robot.job(3, 210) == 93
+    assert nests(robot, 2) == 0 and robot.job(2) == 0 and robot.job(3, 210) == 93
     assert min(m[4] for m in robot.moves if m[1] == "nest") > robot.v["AAS_NEST_Z"][2] + 85
     assert robot.job(1) == 0
 
@@ -363,7 +391,7 @@ def test_loading_at_the_shuttle_takes_the_product_and_the_shift_it_is_given():
         robot.v.update(AAS_PRODUCT=product, AAS_OFFSET_X=1.5, AAS_OFFSET_Y=-0.5, AAS_OFFSET_Z=15.0)
         assert robot.job(3) == 0 and robot.moves[-1][1:5] == pytest.approx(("robot", 241.5, 206.5, 190.8 + z + 15), abs=0.01)
     robot.v.update(AAS_PRODUCT=0, AAS_OFFSET_X=0.0, AAS_OFFSET_Y=0.0, AAS_OFFSET_Z=0.0)
-    assert robot.job(2, 305) == 0 and robot.job(3) == 0 and robot.moves[-1][4] == pytest.approx(190.8 + 24.75 + 45, abs=0.01)      # that of the nest it came from
+    assert nests(robot, 3) == 0 and robot.job(2, 305) == 0 and robot.job(3) == 0 and robot.moves[-1][4] == pytest.approx(190.8 + 24.75 + 45, abs=0.01)      # that of the nest it came from
 
 
 def test_the_axes_are_the_arms_own():
@@ -420,6 +448,7 @@ def test_a_robot_whose_foot_is_not_the_worlds_origin():
         robot.start("AaspireOutfeed")
         there[name] = []
         for job, slot in ((2, 0), (3, 107), (1, 0), (2, 0), (3, 205), (1, 0)):          # 205: over it axis 5 passes 0
+            robot.v["AAS_HOLDS"][1] = slot // 100 or robot.v["AAS_HOLDS"][1]
             assert robot.job(job, slot) == 0
             there[name].append(robot.at)
         there[name] += [np.array(q)[:, None] for q in robot.axes]

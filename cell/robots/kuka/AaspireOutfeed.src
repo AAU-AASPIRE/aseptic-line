@@ -40,6 +40,8 @@ DEF  AaspireOutfeed ( )
       PICK_FROM_SHUTTLE ( )
     CASE 3
       PLACE_IN_TRAY ( )
+    CASE 4
+      SET_NESTS ( )
     DEFAULT
       AAS_ERROR_CODE=1
     ENDSWITCH
@@ -86,15 +88,15 @@ DEF PICK_FROM_SHUTTLE ( )
 END
 
 DEF PLACE_IN_TRAY ( )
-  ; Up from the shuttle, over the slot (FIND_SLOT: error 91 if there is no such nest or slot) and down, as far
+  ; Up from the shuttle, over the slot (FIND_SLOT) and down, as far
   ; over its place as AAS_DROP has it: the container drops that far when the module opens the gripper. Home (job 1) leaves upwards.
   DECL FRAME GRASP
   IF NOT AAS_TAUGHT ( TRUE, TRUE, FALSE ) THEN
     AAS_ERROR_CODE=90
     RETURN
   ENDIF
-  IF NOT FIND_SLOT ( ) THEN
-    AAS_ERROR_CODE=91
+  FIND_SLOT ( )
+  IF AAS_ERROR_CODE<>0 THEN
     RETURN
   ENDIF
   IF (BASE_DATA[TRAY_BASE].X==0.0) AND (BASE_DATA[TRAY_BASE].Y==0.0) THEN
@@ -113,41 +115,72 @@ DEF PLACE_IN_TRAY ( )
   AAS_DOWN_TO ( TRAY_BASE, GRASP, FALSE )
 END
 
-DEFFCT BOOL FIND_SLOT ( )
-  ; The slot of this place from AAS_SLOT (the nest times 100 plus the slot): TRAY_NEST, TRAY_SLOT and
-  ; the shift from slot 1 in the tray base, TRAY_DX and TRAY_DY (AaspireVars' nests). AAS_SLOT 0: the
-  ; next slot this program counts itself, in the nest last given (nest 1 at first). FALSE: no such
-  ; nest or slot. KRL evaluates every operand of a condition, so the nest is checked before it indexes.
-  DECL INT N, COLS
+DEF SET_NESTS ( )
+  ; Which nest stands in each holder, from AAS_SET_HOLDS; no motion. Error 91, and nothing changed, if there is no such nest.
+  DECL INT FIRST, SECOND
+  FIRST=AAS_SET_HOLDS/10
+  SECOND=AAS_SET_HOLDS-FIRST*10
+  IF (AAS_SET_HOLDS<0) OR (FIRST>4) OR (SECOND>4) THEN
+    AAS_ERROR_CODE=91
+    RETURN
+  ENDIF
+  AAS_HOLDS[1]=FIRST
+  AAS_HOLDS[2]=SECOND
+END
+
+DEF FIND_SLOT ( )
+  ; The slot of this place from AAS_SLOT (the nest times 100 plus the slot): TRAY_NEST, TRAY_SLOT, the base of the holder it
+  ; stands in (AAS_HOLDS), TRAY_BASE, and the shift from slot 1 there, TRAY_DX and TRAY_DY (AaspireVars' nests). AAS_SLOT 0:
+  ; the next slot this program counts itself, in the nest last given (nest 1 at first). Error 91: no such nest or slot,
+  ; 94: the nest is in neither holder. KRL evaluates every operand of a condition, so the nest is checked before it indexes.
+  DECL INT N, COLS, SLOTS, LAST
   IF AAS_SLOT==0 THEN
     IF TRAY_NEST==0 THEN
       TRAY_NEST=1
     ENDIF
+  ELSE
+    TRAY_NEST=AAS_SLOT/100
+  ENDIF
+  IF (TRAY_NEST<1) OR (TRAY_NEST>4) THEN
+    TRAY_NEST=0
+    AAS_ERROR_CODE=91
+    RETURN
+  ENDIF
+  SLOTS=AAS_NEST_SLOTS[TRAY_NEST]
+  LAST=0
+  IF AAS_HOLDS[1]==TRAY_NEST THEN
+    LAST=LAST+SLOTS
+  ENDIF
+  IF AAS_HOLDS[2]==TRAY_NEST THEN
+    LAST=LAST+SLOTS
+  ENDIF
+  IF LAST==0 THEN
+    AAS_ERROR_CODE=94
+    RETURN
+  ENDIF
+  IF AAS_SLOT==0 THEN
     TRAY_COUNTED=TRAY_COUNTED+1
-    IF TRAY_COUNTED>AAS_NEST_SLOTS[TRAY_NEST] THEN
+    IF TRAY_COUNTED>LAST THEN
       TRAY_COUNTED=1
     ENDIF
     TRAY_SLOT=TRAY_COUNTED
   ELSE
-    TRAY_NEST=AAS_SLOT/100
     TRAY_SLOT=AAS_SLOT-TRAY_NEST*100
     TRAY_COUNTED=TRAY_SLOT
   ENDIF
-  IF (TRAY_NEST<1) OR (TRAY_NEST>4) THEN
-    TRAY_NEST=0
-    RETURN FALSE
+  IF (TRAY_SLOT<1) OR (TRAY_SLOT>LAST) THEN
+    AAS_ERROR_CODE=91
+    RETURN
   ENDIF
-  IF (TRAY_SLOT<1) OR (TRAY_SLOT>AAS_NEST_SLOTS[TRAY_NEST]) THEN
-    RETURN FALSE
+  TRAY_BASE=6
+  N=TRAY_SLOT-1
+  IF (AAS_HOLDS[1]<>TRAY_NEST) OR (TRAY_SLOT>SLOTS) THEN
+    TRAY_BASE=7
   ENDIF
-  TRAY_BASE=AAS_NEST_BASE[TRAY_NEST]
-  IF (TRAY_BASE<6) OR (TRAY_BASE>7) THEN
-    TRAY_BASE=6
-    RETURN FALSE
+  IF TRAY_SLOT>SLOTS THEN
+    N=N-SLOTS
   ENDIF
   COLS=AAS_NEST_COLS[TRAY_NEST]
-  N=TRAY_SLOT-1
   TRAY_DX=(N-(N/COLS)*COLS)*AAS_NEST_PITCH_X[TRAY_NEST]
   TRAY_DY=(N/COLS)*AAS_NEST_PITCH_Y[TRAY_NEST]
-  RETURN TRUE
-ENDFCT
+END

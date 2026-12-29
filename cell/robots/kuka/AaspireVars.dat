@@ -57,13 +57,13 @@ AAS_NEST_PITCH_Y[1]=-40.0
 AAS_NEST_PITCH_Y[2]=-40.0
 AAS_NEST_PITCH_Y[3]=-40.0
 AAS_NEST_PITCH_Y[4]=-40.0
-; Which of the robot's two holders a nest stands in: 6 the one on the table's south edge (S1 at KUKA1, S3 at KUKA4), 7 the one on its side
-; (W1, E1). The base of the same number is that holder's tray base. Set when nests are changed (deploy robotrun.py nests)
-DECL GLOBAL INT AAS_NEST_BASE[4]
-AAS_NEST_BASE[1]=6
-AAS_NEST_BASE[2]=6
-AAS_NEST_BASE[3]=6
-AAS_NEST_BASE[4]=6
+; Which nest stands in each of the robot's two holders, 0 none: [1] the one on the table's south edge (S1 at KUKA1, S3 at KUKA4; tray base
+; 6), [2] the one on its side (W1, E1; tray base 7). The same nest in both: slots 26 to 50 are the second's. Told by job 4 (the module's
+; skill SetNests) or deploy robotrun.py nests; no pick or place before that (error 94)
+DECL GLOBAL INT AAS_HOLDS[2]
+AAS_HOLDS[1]=0
+AAS_HOLDS[2]=0
+DECL GLOBAL INT AAS_SET_HOLDS=0   ; what job 4 enters: the first holder's nest times 10 plus the second's
 ; The tool point's height in the tray base, around a product that stands in its cup (cad/teaching/teaching.txt)
 DECL GLOBAL REAL AAS_NEST_Z[4]
 AAS_NEST_Z[1]=13.65
@@ -137,5 +137,6 @@ AAS_LOOK_Y[4]=0.0
 DECL GLOBAL REAL AAS_LOOK_A=0.0
 
 ; AAS_ERROR_CODE: 1 no such job, 90 not taught yet (AAS_HOME, tool 6, base 6 or 7, AAS_P_SHUTTLE or AAS_P_BIN), 91 no such nest or slot,
+; 94 that nest stands in neither holder,
 ; 92 the arm cannot reach the place, or the air over it, 93 it ended more than 5 mm beside a place it went to joint by joint.
 ENDDAT
