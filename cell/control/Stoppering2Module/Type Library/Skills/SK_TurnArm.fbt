@@ -50,29 +50,29 @@
     </OutputVars>
   </InterfaceList>
   <FBNetwork>
-    <Group Name="SkillControl" Comment="State machine and OPC UA: Start(Session, parameters) with the range check, Stop, Abort, Reset; State, parameters and results published" x="1000" y="1000" width="10275" height="4380" locked="false" />
-    <Group Name="Execution" Comment="What the skill is (its contract) and one run of it, the same for every primitive" x="1000" y="5680" width="6165" height="1880" locked="false" />
-    <Group Name="Equipment" Comment="The equipment as the skill sees it: its state in, the command out" x="7465" y="5680" width="2710" height="1490" locked="false" />
-    <FB Name="Control" Type="modlib::SKILL_Core" x="1190" y="150" Comment="The skill's state machine (SKILL_Core): checks a client's Start, publishes State and ErrorID, offers Stop, Abort and Reset over OPC UA, and starts the run when it may begin.">
+    <Group Name="SkillControl" Comment="State machine and OPC UA: Start(Session, parameters) with the range check, Stop, Abort, Reset; State, parameters and results published" x="1000" y="1000" width="10315" height="4480" locked="false" />
+    <Group Name="Execution" Comment="What the skill is (its contract) and one run of it, the same for every primitive" x="1000" y="5780" width="6165" height="1880" locked="false" />
+    <Group Name="Equipment" Comment="The equipment as the skill sees it: its state in, the command out" x="7465" y="5780" width="3850" height="1880" locked="false" />
+    <FB Name="Control" Type="modlib::SKILL_Core" x="1230" y="150" Comment="The skill's state machine (SKILL_Core): checks a client's Start, publishes State and ErrorID, offers Stop, Abort and Reset over OPC UA, and starts the run when it may begin.">
       <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
     </FB>
     <FB Name="Contract" Type="stoppering::SC_TurnArm" x="1070" y="150" Comment="What this skill is (its SC_ type): the command it sends, how long it may run, and when it may start, is done, and must stop.">
       <Attribute Name="GroupName" Type="STRING" Value="Execution" />
     </FB>
-    <FB Name="UaStart" Type="iec61499::net::SERVER_2_3" x="4730" y="150" Comment="The OPC UA method Start: a client's call arrives here with its session id and the parameters; Control's answer (Accepted, ErrorID, the results) goes back to the client: at once when the Start is refused, when the run ends when it is accepted.">
+    <FB Name="UaStart" Type="iec61499::net::SERVER_2_3" x="4770" y="150" Comment="The OPC UA method Start: a client's call arrives here with its session id and the parameters; Control's answer (Accepted, ErrorID, the results) goes back to the client: at once when the Start is refused, when the run ends when it is accepted.">
       <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
     </FB>
-    <FB Name="Par_Angle" Type="modlib::SKILL_Param_LREAL" x="7660" y="150" Comment="The parameter Angle: its default, the check of a client's value against its limits, and the value held for the run.">
+    <FB Name="Par_Angle" Type="modlib::SKILL_Param_LREAL" x="7700" y="150" Comment="The parameter Angle: its default, the check of a client's value against its limits, and the value held for the run.">
       <Parameter Name="Lower" Value="0.0" />
       <Parameter Name="Upper" Value="180.0" />
       <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
     </FB>
-    <FB Name="Par_Settle" Type="modlib::SKILL_Param_LREAL" x="1230" y="2650" Comment="The parameter Settle: its default, the check of a client's value against its limits, and the value held for the run.">
+    <FB Name="Par_Settle" Type="modlib::SKILL_Param_LREAL" x="1230" y="2750" Comment="The parameter Settle: its default, the check of a client's value against its limits, and the value held for the run.">
       <Parameter Name="Lower" Value="0.0" />
       <Parameter Name="Upper" Value="20.0" />
       <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
     </FB>
-    <FB Name="PubParams" Type="iec61499::net::PUBLISH_2" x="4570" y="2650" Comment="Writes the parameter values of the current run to OPC UA (Parameters/...).">
+    <FB Name="PubParams" Type="iec61499::net::PUBLISH_2" x="4770" y="2750" Comment="Writes the parameter values of the current run to OPC UA (Parameters/...).">
       <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
     </FB>
     <FB Name="Run" Type="modlib::SKILL_Run" x="3710" y="150" Comment="One run (SKILL_Run, the same in every primitive): waits for the equipment, checks the contract's precondition, sends the command and watches the conditions until the skill is done.">

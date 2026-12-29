@@ -33,8 +33,8 @@
   </InterfaceList>
   <FBNetwork>
     <Group Name="Core" Comment="One holder at a time, break before make, all off on release or abort; scanned every CycleTime" x="1000" y="1000" width="4650" height="2480" locked="false" />
-    <Group Name="Channels" Comment="Local channels to and from the skills (cmd, release, state), the module's state, and the inputs over OPC UA" x="5950" y="1000" width="5300" height="2780" locked="false" />
-    <Group Name="Outputs" Comment="The equipment's actuators: written on a change and every cycle, one block per IO point" x="1000" y="4080" width="2750" height="1790" locked="false" />
+    <Group Name="Channels" Comment="Local channels to and from the skills (cmd, release, state), the module's state, and the inputs over OPC UA" x="5950" y="1000" width="10120" height="2480" locked="false" />
+    <Group Name="Outputs" Comment="The equipment's actuators: written on a change and every cycle, one block per IO point" x="16370" y="1000" width="2750" height="2480" locked="false" />
     <FB Name="Logic" Type="stoppering::EL_Arm" x="950" y="150" Comment="The equipment's logic (EL_): takes commands from one holder at a time, switches the outputs (off first, then on), switches all off on release or module abort, and reports input changes.">
       <Attribute Name="GroupName" Type="STRING" Value="Core" />
     </FB>
@@ -48,11 +48,11 @@
       <Parameter Name="QI" Value="TRUE" />
       <Attribute Name="GroupName" Type="STRING" Value="Channels" />
     </FB>
-    <FB Name="SubRelease" Type="iec61499::net::SUBSCRIBE_1" x="950" y="1450" Comment="Hears the module's release channel: when its holder gives up, everything goes off.">
+    <FB Name="SubRelease" Type="iec61499::net::SUBSCRIBE_1" x="6010" y="150" Comment="Hears the module's release channel: when its holder gives up, everything goes off.">
       <Parameter Name="QI" Value="TRUE" />
       <Attribute Name="GroupName" Type="STRING" Value="Channels" />
     </FB>
-    <FB Name="PubState" Type="iec61499::net::PUBLISH_1" x="3700" y="1450" Comment="Publishes the inputs and the holder on this equipment's state channel, for the skills.">
+    <FB Name="PubState" Type="iec61499::net::PUBLISH_1" x="8520" y="150" Comment="Publishes the inputs and the holder on this equipment's state channel, for the skills.">
       <Parameter Name="QI" Value="TRUE" />
       <Attribute Name="GroupName" Type="STRING" Value="Channels" />
     </FB>

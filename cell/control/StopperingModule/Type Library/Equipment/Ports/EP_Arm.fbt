@@ -26,8 +26,8 @@
     </Sockets>
   </InterfaceList>
   <FBNetwork>
-    <Group Name="StateIn" Comment="The equipment's state in: its inputs and who holds it, from its state channel" x="1000" y="1000" width="5225" height="1480" locked="false" />
-    <Group Name="CommandOut" Comment="A command out: its output values, phase by phase (the command table), on the command channel" x="1000" y="2780" width="7350" height="1880" locked="false" />
+    <Group Name="StateIn" Comment="The equipment's state in: its inputs and who holds it, from its state channel" x="1000" y="1000" width="5225" height="1880" locked="false" />
+    <Group Name="CommandOut" Comment="A command out: its output values, phase by phase (the command table), on the command channel" x="6525" y="1000" width="7350" height="1880" locked="false" />
     <FB Name="EqView" Type="stoppering::EV_Arm" x="950" y="150" Comment="Names the equipment's channels, and unpacks its state into named values.">
       <Attribute Name="GroupName" Type="STRING" Value="StateIn" />
     </FB>

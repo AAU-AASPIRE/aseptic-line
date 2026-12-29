@@ -45,9 +45,9 @@
     </OutputVars>
   </InterfaceList>
   <FBNetwork>
-    <Group Name="SkillControl" Comment="State machine and OPC UA: Start(Session, parameters) with the range check, Stop, Abort, Reset; State, parameters and results published" x="1000" y="1000" width="6470" height="3080" locked="false" />
-    <Group Name="Execution" Comment="What the skill is (its contract) and one run of it, the same for every primitive" x="1000" y="4280" width="5950" height="1780" locked="false" />
-    <Group Name="Equipment" Comment="The equipment as the skill sees it: its state in, the command out" x="7250" y="4280" width="2980" height="1780" locked="false" />
+    <Group Name="SkillControl" Comment="State machine and OPC UA: Start(Session, parameters) with the range check, Stop, Abort, Reset; State, parameters and results published" x="1000" y="1000" width="9230" height="3080" locked="false" />
+    <Group Name="Execution" Comment="What the skill is (its contract) and one run of it, the same for every primitive" x="1000" y="4380" width="5950" height="1780" locked="false" />
+    <Group Name="Equipment" Comment="The equipment as the skill sees it: its state in, the command out" x="7250" y="4380" width="2980" height="1780" locked="false" />
     <FB Name="Control" Type="modlib::SKILL_Core" x="1150" y="150" Comment="The skill's state machine (SKILL_Core): checks a client's Start, publishes State and ErrorID, offers Stop, Abort and Reset over OPC UA, and starts the run when it may begin.">
       <Attribute Name="GroupName" Type="STRING" Value="SkillControl" />
     </FB>
