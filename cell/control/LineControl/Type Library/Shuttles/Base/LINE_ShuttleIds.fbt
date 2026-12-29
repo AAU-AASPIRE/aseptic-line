@@ -1,0 +1,54 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_ShuttleIds" Comment="The channels and OPC UA folders of a shuttle">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="INIT" Type="EInit" Comment="Initialise, once at start-up (the INIT chain); takes the values given with it">
+        <With Var="Module" />
+        <With Var="UaRoot" />
+        <With Var="Route" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="INITO" Type="EInit" Comment="Initialised: the next block of the INIT chain goes on">
+        <With Var="IdGo" />
+        <With Var="IdAt" />
+        <With Var="IdAll" />
+        <With Var="Name" />
+        <With Var="Path" />
+        <With Var="SkillPath" />
+        <With Var="IdPub" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Module" Type="WSTRING" Comment="The module's name; its local channels are named after it (loc[&lt;Module&gt;/...])" />
+      <VarDeclaration Name="UaRoot" Type="WSTRING" Comment="The module's OPC UA folder, e.g. /Objects/Filling" />
+      <VarDeclaration Name="Route" Type="WSTRING" Comment="The shuttle's number" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="IdGo" Type="WSTRING" Comment="ID of the channel or OPC UA node of Go" />
+      <VarDeclaration Name="IdAt" Type="WSTRING" Comment="ID of the channel or OPC UA node of At" />
+      <VarDeclaration Name="IdAll" Type="WSTRING" Comment="ID of the channel or OPC UA node of All" />
+      <VarDeclaration Name="Name" Type="WSTRING" Comment="Its name, and where it stands" />
+      <VarDeclaration Name="Path" Type="WSTRING" Comment="Its OPC UA folder below UaRoot" />
+      <VarDeclaration Name="SkillPath" Type="WSTRING" Comment="The member's skill below MemberRoot, e.g. /Skills/Filling" />
+      <VarDeclaration Name="IdPub" Type="WSTRING" Comment="ID of the channel or OPC UA node of Pub" />
+    </OutputVars>
+  </InterfaceList>
+  <SimpleFB>
+    <ECState Name="INIT">
+      <ECAction Algorithm="INIT" Output="INITO" />
+    </ECState>
+    <Algorithm Name="INIT">
+      <ST>IdGo := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "shuttle"), "/"), Route), "/"), "go"), "]");
+IdAt := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "shuttle"), "/"), Route), "/"), "at"), "]");
+IdAll := CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "all"), "]");
+Name := CONCAT("Shuttle", Route);
+Path := CONCAT("/Shuttles/", Route);
+SkillPath := "/2:Skills/2:MoveToPosition";
+IdPub := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("opc_ua[WRITE;", CONCAT(UaRoot, CONCAT("/Shuttles/", Route))), "/Where;"), CONCAT(UaRoot, CONCAT("/Shuttles/", Route))), "/Phase;"), CONCAT(UaRoot, CONCAT("/Shuttles/", Route))), "/Going;"), CONCAT(UaRoot, CONCAT("/Shuttles/", Route))), "/ErrorID]");</ST>
+    </Algorithm>
+  </SimpleFB>
+</FBType>

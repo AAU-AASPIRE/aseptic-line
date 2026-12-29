@@ -1,0 +1,55 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_Together" Comment="Waits until every station and shuttle has answered: DONE after Expected times ONE. It does not ask whether they succeeded: the line goes on without the ones that did not">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="START" Type="Event" Comment="Start a run, from the parent (a step of a sequence): no session check">
+        <With Var="Expected" />
+      </Event>
+      <Event Name="ONE" Type="Event" Comment="One has answered" />
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="DONE" Type="Event" Comment="Done" />
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Expected" Type="UINT" Comment="How many have to answer" />
+    </InputVars>
+    <OutputVars />
+  </InterfaceList>
+  <BasicFB>
+    <InternalVars>
+      <VarDeclaration Name="Heard" Type="UINT" />
+      <VarDeclaration Name="Open" Type="BOOL" />
+    </InternalVars>
+    <ECC>
+      <ECState Name="Wait" x="1040" y="0" />
+      <ECState Name="Begin" x="0" y="1260">
+        <ECAction Algorithm="Alg_Begin" />
+      </ECState>
+      <ECState Name="Count" x="1530" y="1260">
+        <ECAction Algorithm="Alg_Count" />
+      </ECState>
+      <ECState Name="Done" x="670" y="2520">
+        <ECAction Algorithm="Alg_Done" Output="DONE" />
+      </ECState>
+      <ECTransition Source="Wait" Destination="Begin" Condition="START" x="798" y="710" />
+      <ECTransition Source="Wait" Destination="Count" Condition="ONE[Open]" x="1562" y="710" />
+      <ECTransition Source="Begin" Destination="Wait" Condition="1" x="798" y="560" />
+      <ECTransition Source="Count" Destination="Done" Condition="[Heard &gt;= Expected]" x="1562" y="1970" />
+      <ECTransition Source="Count" Destination="Wait" Condition="1" x="1562" y="560" />
+      <ECTransition Source="Done" Destination="Wait" Condition="1" x="2580" y="1340" />
+    </ECC>
+    <Algorithm Name="Alg_Begin">
+      <ST>Heard := 0;
+Open := TRUE;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Count">
+      <ST>Heard := Heard + 1;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Done">
+      <ST>Open := FALSE;</ST>
+    </Algorithm>
+  </BasicFB>
+</FBType>

@@ -1,0 +1,84 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_PoolIds" Comment="The channels of a step's pool: two for each shuttle, two for each station">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="INIT" Type="EInit" Comment="Initialise, once at start-up (the INIT chain); takes the values given with it">
+        <With Var="Module" />
+        <With Var="UaRoot" />
+        <With Var="Pool" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="INITO" Type="EInit" Comment="Initialised: the next block of the INIT chain goes on">
+        <With Var="IdFrom1" />
+        <With Var="IdFrom2" />
+        <With Var="IdFrom3" />
+        <With Var="IdFrom4" />
+        <With Var="IdTo1" />
+        <With Var="IdTo2" />
+        <With Var="IdTo3" />
+        <With Var="IdTo4" />
+        <With Var="IdTells1" />
+        <With Var="IdTells2" />
+        <With Var="IdTells3" />
+        <With Var="IdTells4" />
+        <With Var="IdDo1" />
+        <With Var="IdDo2" />
+        <With Var="IdDo3" />
+        <With Var="IdDo4" />
+        <With Var="IdPub" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Module" Type="WSTRING" Comment="The module's name; its local channels are named after it (loc[&lt;Module&gt;/...])" />
+      <VarDeclaration Name="UaRoot" Type="WSTRING" Comment="The module's OPC UA folder, e.g. /Objects/Filling" />
+      <VarDeclaration Name="Pool" Type="WSTRING" Comment="The step of the process whose pool this is" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="IdFrom1" Type="WSTRING" Comment="ID of the channel or OPC UA node of From1" />
+      <VarDeclaration Name="IdFrom2" Type="WSTRING" Comment="ID of the channel or OPC UA node of From2" />
+      <VarDeclaration Name="IdFrom3" Type="WSTRING" Comment="ID of the channel or OPC UA node of From3" />
+      <VarDeclaration Name="IdFrom4" Type="WSTRING" Comment="ID of the channel or OPC UA node of From4" />
+      <VarDeclaration Name="IdTo1" Type="WSTRING" Comment="ID of the channel or OPC UA node of To1" />
+      <VarDeclaration Name="IdTo2" Type="WSTRING" Comment="ID of the channel or OPC UA node of To2" />
+      <VarDeclaration Name="IdTo3" Type="WSTRING" Comment="ID of the channel or OPC UA node of To3" />
+      <VarDeclaration Name="IdTo4" Type="WSTRING" Comment="ID of the channel or OPC UA node of To4" />
+      <VarDeclaration Name="IdTells1" Type="WSTRING" Comment="ID of the channel or OPC UA node of Tells1" />
+      <VarDeclaration Name="IdTells2" Type="WSTRING" Comment="ID of the channel or OPC UA node of Tells2" />
+      <VarDeclaration Name="IdTells3" Type="WSTRING" Comment="ID of the channel or OPC UA node of Tells3" />
+      <VarDeclaration Name="IdTells4" Type="WSTRING" Comment="ID of the channel or OPC UA node of Tells4" />
+      <VarDeclaration Name="IdDo1" Type="WSTRING" Comment="ID of the channel or OPC UA node of Do1" />
+      <VarDeclaration Name="IdDo2" Type="WSTRING" Comment="ID of the channel or OPC UA node of Do2" />
+      <VarDeclaration Name="IdDo3" Type="WSTRING" Comment="ID of the channel or OPC UA node of Do3" />
+      <VarDeclaration Name="IdDo4" Type="WSTRING" Comment="ID of the channel or OPC UA node of Do4" />
+      <VarDeclaration Name="IdPub" Type="WSTRING" Comment="ID of the channel or OPC UA node of Pub" />
+    </OutputVars>
+  </InterfaceList>
+  <SimpleFB>
+    <ECState Name="INIT">
+      <ECAction Algorithm="INIT" Output="INITO" />
+    </ECState>
+    <Algorithm Name="INIT">
+      <ST>IdFrom1 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "from"), "/"), "1"), "]");
+IdFrom2 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "from"), "/"), "2"), "]");
+IdFrom3 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "from"), "/"), "3"), "]");
+IdFrom4 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "from"), "/"), "4"), "]");
+IdTo1 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "to"), "/"), "1"), "]");
+IdTo2 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "to"), "/"), "2"), "]");
+IdTo3 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "to"), "/"), "3"), "]");
+IdTo4 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "to"), "/"), "4"), "]");
+IdTells1 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "tells"), "/"), "1"), "]");
+IdTells2 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "tells"), "/"), "2"), "]");
+IdTells3 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "tells"), "/"), "3"), "]");
+IdTells4 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "tells"), "/"), "4"), "]");
+IdDo1 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "do"), "/"), "1"), "]");
+IdDo2 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "do"), "/"), "2"), "]");
+IdDo3 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "do"), "/"), "3"), "]");
+IdDo4 := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "do"), "/"), "4"), "]");
+IdPub := CONCAT(CONCAT(CONCAT(CONCAT("opc_ua[WRITE;", CONCAT(CONCAT(UaRoot, "/Steps/"), Pool)), "/Stations;"), CONCAT(CONCAT(UaRoot, "/Steps/"), Pool)), "/Waiting]");</ST>
+    </Algorithm>
+  </SimpleFB>
+</FBType>

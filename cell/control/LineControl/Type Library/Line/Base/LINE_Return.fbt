@@ -1,0 +1,98 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_Return" Comment="The OPC UA method Return(Session) -&gt; [Accepted, ErrorID] of a station or a shuttle that is out of the line: a person has looked after it, it takes part again">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="INIT" Type="EInit" Comment="Initialise, once at start-up (the INIT chain); takes the values given with it">
+        <With Var="Module" />
+        <With Var="UaRoot" />
+        <With Var="UaEnable" />
+        <With Var="Path" />
+      </Event>
+      <Event Name="OUT_CHG" Type="Event" Comment="Whether it is out of the line has changed">
+        <With Var="IsOut" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="INITO" Type="EInit" Comment="Initialised: the next block of the INIT chain goes on" />
+      <Event Name="BACK" Type="Event" Comment="A person has looked after it: it takes part again" />
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Module" Type="WSTRING" Comment="The module's name; its local channels are named after it (loc[&lt;Module&gt;/...])" />
+      <VarDeclaration Name="UaRoot" Type="WSTRING" Comment="The module's OPC UA folder, e.g. /Objects/Filling" />
+      <VarDeclaration Name="UaEnable" Type="BOOL" Comment="Publish on OPC UA" />
+      <VarDeclaration Name="Path" Type="WSTRING" Comment="Its OPC UA folder below UaRoot" />
+      <VarDeclaration Name="IsOut" Type="BOOL" Comment="It is out of the line until somebody returns it" />
+    </InputVars>
+    <OutputVars />
+  </InterfaceList>
+  <FBNetwork>
+    <FB Name="Ids" Type="line::LINE_ReturnIds" x="1750" y="1000" Comment="Builds the method's address." />
+    <FB Name="Owner" Type="modlib::MOD_OwnerView" x="4240" y="1000" Comment="Knows who occupies the line: only the owner may return something." />
+    <FB Name="Called" Type="iec61499::net::SERVER_2_1" x="6950" y="1000" Comment="The OPC UA method itself." />
+    <FB Name="Logic" Type="line::LINE_ReturnLogic" x="9400" y="1000" Comment="Decides the call." />
+    <EventConnections>
+      <Connection Source="INIT" Destination="Ids.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.INITO" Destination="Owner.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Owner.INITO" Destination="Called.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Called.INITO" Destination="INITO">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Called.IND" Destination="Logic.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.RSP" Destination="Called.RSP">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Owner.CHG" Destination="Logic.OWNER_CHG">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="OUT_CHG" Destination="Logic.OUT_CHG">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.BACK" Destination="BACK">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+    </EventConnections>
+    <DataConnections>
+      <Connection Source="Module" Destination="Owner.Module">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaRoot" Destination="Ids.UaRoot">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Path" Destination="Ids.Path">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaEnable" Destination="Called.QI">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdReturn" Destination="Called.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Called.RD_1" Destination="Logic.Session">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Accepted" Destination="Called.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ErrorID" Destination="Called.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Owner.Owner" Destination="Logic.Owner">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="IsOut" Destination="Logic.IsOut">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+    </DataConnections>
+  </FBNetwork>
+</FBType>

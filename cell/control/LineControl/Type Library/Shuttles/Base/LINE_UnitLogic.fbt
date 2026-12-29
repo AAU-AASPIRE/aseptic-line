@@ -1,0 +1,142 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_UnitLogic" Comment="Begins a unit on this shuttle when the batch gives it one, or sends it home, and tells the batch how the unit ended. Is: 0 out, 1 idle, 2 idle at a parking place, 3 at work; Outcome: 1 good, 2 rejected, 3 lost">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="TOLD" Type="Event" Comment="The other side has said something">
+        <With Var="ToDo" />
+        <With Var="ForUnit" />
+      </Event>
+      <Event Name="SHUTTLE" Type="Event" Comment="The shuttle has said where it stands">
+        <With Var="Phase" />
+      </Event>
+      <Event Name="GOOD" Type="Event" Comment="The unit passed every step" />
+      <Event Name="REJECTED" Type="Event" Comment="The unit was taken off at the reject" />
+      <Event Name="LOST" Type="Event" Comment="The unit cannot go on: a person has to look after its shuttle" />
+      <Event Name="HOME" Type="Event" Comment="It stands on a parking place" />
+      <Event Name="ALL" Type="Event" Comment="Something said to every block of the line">
+        <With Var="Command" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="PUB" Type="Event" Comment="What it says of itself has changed">
+        <With Var="Is" />
+        <With Var="Outcome" />
+        <With Var="Unit" />
+      </Event>
+      <Event Name="MAKE" Type="Event" Comment="Begin with the unit">
+        <With Var="Unit" />
+      </Event>
+      <Event Name="GO_HOME" Type="Event" Comment="Go to a parking place" />
+      <Event Name="KEEP_OUT" Type="Event" Comment="Take the shuttle out: a person has to look at it" />
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="ToDo" Type="USINT" Comment="What the shuttle is to do: 1 make a unit, 2 go home" />
+      <VarDeclaration Name="ForUnit" Type="UDINT" Comment="The unit's number" />
+      <VarDeclaration Name="Phase" Type="USINT" Comment="What it is doing, as a number: see the type's comment" />
+      <VarDeclaration Name="Command" Type="USINT" Comment="Said to every block of the line: 1 abort, 2 reset" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="Is" Type="USINT" Comment="0 out, 1 idle, 2 idle at a parking place, 3 at work" />
+      <VarDeclaration Name="Outcome" Type="USINT" Comment="How its last unit ended: 1 good, 2 rejected, 3 lost" />
+      <VarDeclaration Name="Unit" Type="UDINT" Comment="The unit's number (counted on from batch to batch)" />
+    </OutputVars>
+  </InterfaceList>
+  <BasicFB>
+    <InternalVars>
+      <VarDeclaration Name="Loaded" Type="BOOL" />
+    </InternalVars>
+    <ECC>
+      <ECState Name="Idle" x="4985" y="0" />
+      <ECState Name="Make" x="2760" y="1260">
+        <ECAction Algorithm="Alg_Make" Output="PUB" />
+        <ECAction Output="MAKE" />
+      </ECState>
+      <ECState Name="GoHome" x="4480" y="1260">
+        <ECAction Algorithm="Alg_GoHome" Output="PUB" />
+        <ECAction Output="GO_HOME" />
+      </ECState>
+      <ECState Name="AtWork" x="4940" y="2620" />
+      <ECState Name="Good" x="0" y="3880">
+        <ECAction Algorithm="Alg_Good" Output="PUB" />
+      </ECState>
+      <ECState Name="Rejected" x="1675" y="3880">
+        <ECAction Algorithm="Alg_Rejected" Output="PUB" />
+      </ECState>
+      <ECState Name="AtHome" x="3710" y="3880">
+        <ECAction Algorithm="Alg_AtHome" Output="PUB" />
+      </ECState>
+      <ECState Name="Lost" x="5565" y="3880">
+        <ECAction Algorithm="Alg_Lost" Output="PUB" />
+        <ECAction Output="KEEP_OUT" />
+      </ECState>
+      <ECState Name="NotHome" x="7465" y="3880">
+        <ECAction Algorithm="Alg_Gone" Output="PUB" />
+      </ECState>
+      <ECState Name="Gone" x="9275" y="3880">
+        <ECAction Algorithm="Alg_Gone" Output="PUB" />
+      </ECState>
+      <ECState Name="Back" x="6515" y="1260">
+        <ECAction Algorithm="Alg_Back" Output="PUB" />
+      </ECState>
+      <ECTransition Source="Idle" Destination="Lost" Condition="ALL[(Command = 1) AND Loaded]" x="7045" y="2045" />
+      <ECTransition Source="Idle" Destination="Gone" Condition="ALL[Command = 1]" x="6044" y="1870" />
+      <ECTransition Source="AtWork" Destination="Lost" Condition="ALL[(Command = 1) AND Loaded]" x="5645" y="3355" />
+      <ECTransition Source="AtWork" Destination="Gone" Condition="ALL[Command = 1]" x="7444" y="3330" />
+      <ECTransition Source="Idle" Destination="Make" Condition="TOLD[(ToDo = 1) AND (ForUnit &lt;&gt; Unit) AND (Is &lt;&gt; 0)]" x="4198" y="735" />
+      <ECTransition Source="Idle" Destination="GoHome" Condition="TOLD[(ToDo = 2) AND (Is = 1)]" x="5136" y="585" />
+      <ECTransition Source="Idle" Destination="Gone" Condition="SHUTTLE[(Phase = 0) AND (Is &lt;&gt; 0)]" x="9344" y="2020" />
+      <ECTransition Source="Idle" Destination="Back" Condition="SHUTTLE[(Phase = 1) AND (Is = 0)]" x="6064" y="410" />
+      <ECTransition Source="Make" Destination="AtWork" Condition="1" x="4198" y="2045" />
+      <ECTransition Source="GoHome" Destination="AtWork" Condition="1" x="5136" y="2045" />
+      <ECTransition Source="AtWork" Destination="Good" Condition="GOOD" x="2806" y="3330" />
+      <ECTransition Source="AtWork" Destination="Rejected" Condition="REJECTED" x="3734" y="3330" />
+      <ECTransition Source="AtWork" Destination="AtHome" Condition="HOME" x="4706" y="3330" />
+      <ECTransition Source="AtWork" Destination="Lost" Condition="LOST[Loaded]" x="5645" y="3205" />
+      <ECTransition Source="AtWork" Destination="NotHome" Condition="LOST" x="6572" y="3330" />
+      <ECTransition Source="Good" Destination="Idle" Condition="1" x="906" y="2020" />
+      <ECTransition Source="Rejected" Destination="Idle" Condition="1" x="6134" y="2020" />
+      <ECTransition Source="AtHome" Destination="Idle" Condition="1" x="2306" y="2020" />
+      <ECTransition Source="Lost" Destination="Idle" Condition="1" x="8545" y="2195" />
+      <ECTransition Source="NotHome" Destination="Idle" Condition="1" x="3672" y="2020" />
+      <ECTransition Source="Gone" Destination="Idle" Condition="1" x="10844" y="2020" />
+      <ECTransition Source="Back" Destination="Idle" Condition="1" x="6064" y="710" />
+    </ECC>
+    <Algorithm Name="Alg_Make">
+      <ST>Unit := ForUnit;
+Outcome := 0;
+Is := 3;
+Loaded := TRUE;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_GoHome">
+      <ST>Is := 3;
+Loaded := FALSE;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Good">
+      <ST>Outcome := 1;
+Is := 1;
+Loaded := FALSE;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Rejected">
+      <ST>Outcome := 2;
+Is := 1;
+Loaded := FALSE;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_AtHome">
+      <ST>Is := 2;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Lost">
+      <ST>Outcome := 3;
+Is := 0;
+Loaded := FALSE;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Gone">
+      <ST>Is := 0;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Back">
+      <ST>Is := 1;</ST>
+    </Algorithm>
+  </BasicFB>
+</FBType>

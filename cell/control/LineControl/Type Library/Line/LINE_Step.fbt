@@ -1,0 +1,188 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_Step" Comment="One step on a shuttle's way through the line. START: it asks the pool of the step for a station, the shuttle goes there, the station works. DONE: the unit passed, REFUSED: it did not, FAILED: the step went wrong, LOST: the shuttle is out. The steps wired one after the other are the process">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="INIT" Type="EInit" Comment="Initialise, once at start-up (the INIT chain); takes the values given with it">
+        <With Var="Module" />
+        <With Var="Pool" />
+        <With Var="Route" />
+      </Event>
+      <Event Name="START" Type="Event" Comment="Start a run, from the parent (a step of a sequence): no session check">
+        <With Var="Unit" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="INITO" Type="EInit" Comment="Initialised: the next block of the INIT chain goes on" />
+      <Event Name="DONE" Type="Event" Comment="Done" />
+      <Event Name="REFUSED" Type="Event" Comment="The unit did not pass" />
+      <Event Name="FAILED" Type="Event" Comment="It did not work out: see ErrorID">
+        <With Var="ErrorID" />
+      </Event>
+      <Event Name="LOST" Type="Event" Comment="The unit cannot go on: a person has to look after its shuttle" />
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Module" Type="WSTRING" Comment="The module's name; its local channels are named after it (loc[&lt;Module&gt;/...])" />
+      <VarDeclaration Name="Pool" Type="WSTRING" Comment="The step of the process whose pool this is" />
+      <VarDeclaration Name="Route" Type="WSTRING" Comment="The shuttle's number" />
+      <VarDeclaration Name="Unit" Type="UDINT" Comment="The unit's number (counted on from batch to batch)" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="ErrorID" Type="UINT" Comment="Error code: 0 none, 1 PreconditionViolated, 2 InvariantViolated, 3 Timeout, 4 NotReady, 5 NotPermitted, 6 Busy, 7 Interrupted, 8 OutOfRange, 9 WrongMode" />
+    </OutputVars>
+  </InterfaceList>
+  <FBNetwork>
+    <FB Name="Ids" Type="line::LINE_StepIds" x="1750" y="1000" Comment="Builds the channel names." />
+    <FB Name="Logic" Type="line::LINE_StepLogic" x="4360" y="1000" Comment="Ask, go, let work, stay until sent on." />
+    <FB Name="FromPool" Type="iec61499::net::SUBSCRIBE_7" x="7090" y="1000" Comment="Hears from the pool: which station, and how its skill ended.">
+      <Parameter Name="QI" Value="TRUE" />
+    </FB>
+    <FB Name="ToPool" Type="iec61499::net::PUBLISH_2" x="9520" y="1000" Comment="Tells the pool: a station is wanted, the shuttle is there, the shuttle is sent on.">
+      <Parameter Name="QI" Value="TRUE" />
+    </FB>
+    <FB Name="FromShuttle" Type="iec61499::net::SUBSCRIBE_2" x="1750" y="3200" Comment="Hears where the shuttle stands, and whether it is out.">
+      <Parameter Name="QI" Value="TRUE" />
+    </FB>
+    <FB Name="ToShuttle" Type="iec61499::net::PUBLISH_4" x="4360" y="3200" Comment="Tells the shuttle where to go.">
+      <Parameter Name="QI" Value="TRUE" />
+    </FB>
+    <FB Name="All" Type="iec61499::net::SUBSCRIBE_1" x="7090" y="3200" Comment="Hears abort and reset, said to every block of the line.">
+      <Parameter Name="QI" Value="TRUE" />
+    </FB>
+    <EventConnections>
+      <Connection Source="All.IND" Destination="Logic.ALL">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="INIT" Destination="Ids.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.INITO" Destination="FromPool.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromPool.INITO" Destination="ToPool.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="ToPool.INITO" Destination="FromShuttle.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle.INITO" Destination="ToShuttle.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="ToShuttle.INITO" Destination="All.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="All.INITO" Destination="INITO">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="START" Destination="Logic.START">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromPool.IND" Destination="Logic.TOLD">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle.IND" Destination="Logic.SHUTTLE">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.PUB" Destination="ToPool.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.GO" Destination="ToShuttle.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.DONE" Destination="DONE">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.REFUSED" Destination="REFUSED">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.FAILED" Destination="FAILED">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.LOST" Destination="LOST">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+    </EventConnections>
+    <DataConnections>
+      <Connection Source="Ids.IdAll" Destination="All.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="All.RD_1" Destination="Logic.Command">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Module" Destination="Ids.Module">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Pool" Destination="Ids.Pool">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Route" Destination="Ids.Route">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Unit" Destination="Logic.ForUnit">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdTo" Destination="FromPool.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromPool.RD_1" Destination="Logic.Answer">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromPool.RD_2" Destination="Logic.Place">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromPool.RD_3" Destination="Logic.X">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromPool.RD_4" Destination="Logic.Y">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromPool.RD_5" Destination="Logic.Rz">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromPool.RD_6" Destination="Logic.Passed">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromPool.RD_7" Destination="Logic.Why">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdAt" Destination="FromShuttle.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle.RD_1" Destination="Logic.Where">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle.RD_2" Destination="Logic.Phase">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdFrom" Destination="ToPool.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Want" Destination="ToPool.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Unit" Destination="ToPool.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdGo" Destination="ToShuttle.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.GoPlace" Destination="ToShuttle.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.GoX" Destination="ToShuttle.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.GoY" Destination="ToShuttle.SD_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.GoRz" Destination="ToShuttle.SD_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ErrorID" Destination="ErrorID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+    </DataConnections>
+  </FBNetwork>
+</FBType>

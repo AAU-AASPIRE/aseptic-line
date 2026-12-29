@@ -1,0 +1,549 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_Pool" Comment="The pool of one step: the shuttles that ask for the step queue here, and its stations offer themselves here (up to 4 each). The longest waiting shuttle gets the next free station. Nothing is wired: a station or a shuttle joins by naming the step and its number. Shown at Steps/&lt;Step&gt;">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="INIT" Type="EInit" Comment="Initialise, once at start-up (the INIT chain); takes the values given with it">
+        <With Var="Module" />
+        <With Var="UaRoot" />
+        <With Var="UaEnable" />
+        <With Var="Pool" />
+      </Event>
+      <Event Name="CHECK" Type="Event" Comment="Is there a station for every step?">
+        <With Var="OthersReady" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="INITO" Type="EInit" Comment="Initialised: the next block of the INIT chain goes on" />
+      <Event Name="CHECKED" Type="Event" Comment="Answer to CHECK">
+        <With Var="AllReady" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Module" Type="WSTRING" Comment="The module's name; its local channels are named after it (loc[&lt;Module&gt;/...])" />
+      <VarDeclaration Name="UaRoot" Type="WSTRING" Comment="The module's OPC UA folder, e.g. /Objects/Filling" />
+      <VarDeclaration Name="UaEnable" Type="BOOL" Comment="Publish on OPC UA" />
+      <VarDeclaration Name="Pool" Type="WSTRING" Comment="The step of the process whose pool this is" />
+      <VarDeclaration Name="OthersReady" Type="BOOL" InitialValue="TRUE" Comment="The pools asked before have a station" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="AllReady" Type="BOOL" Comment="They and this one have" />
+    </OutputVars>
+  </InterfaceList>
+  <FBNetwork>
+    <Group Name="Sharing" Comment="Who gets which station" x="1000" y="1000" width="7875" height="6180" locked="false" />
+    <Group Name="Shuttles" Comment="The shuttles that ask for this step" x="9175" y="1000" width="10720" height="6180" locked="false" />
+    <Group Name="StationsOfTheStep" Comment="The stations that do this step" x="1000" y="7480" width="18895" height="3880" locked="false" />
+    <FB Name="Ids" Type="line::LINE_PoolIds" x="950" y="150" Comment="Builds the channel names.">
+      <Attribute Name="GroupName" Type="STRING" Value="Sharing" />
+    </FB>
+    <FB Name="Logic" Type="line::LINE_PoolLogic" x="3800" y="150" Comment="Shares the stations among the shuttles.">
+      <Attribute Name="GroupName" Type="STRING" Value="Sharing" />
+    </FB>
+    <FB Name="FromShuttle1" Type="iec61499::net::SUBSCRIBE_2" x="990" y="150" Comment="Shuttle 1: it wants a station, stands at it, or is sent on.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="Shuttles" />
+    </FB>
+    <FB Name="ToShuttle1" Type="iec61499::net::PUBLISH_7" x="3680" y="150" Comment="To shuttle 1: which station is its own, and how the skill ended.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="Shuttles" />
+    </FB>
+    <FB Name="FromShuttle2" Type="iec61499::net::SUBSCRIBE_2" x="6250" y="150" Comment="Shuttle 2: it wants a station, stands at it, or is sent on.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="Shuttles" />
+    </FB>
+    <FB Name="ToShuttle2" Type="iec61499::net::PUBLISH_7" x="8940" y="150" Comment="To shuttle 2: which station is its own, and how the skill ended.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="Shuttles" />
+    </FB>
+    <FB Name="FromShuttle3" Type="iec61499::net::SUBSCRIBE_2" x="990" y="1750" Comment="Shuttle 3: it wants a station, stands at it, or is sent on.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="Shuttles" />
+    </FB>
+    <FB Name="ToShuttle3" Type="iec61499::net::PUBLISH_7" x="3680" y="1750" Comment="To shuttle 3: which station is its own, and how the skill ended.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="Shuttles" />
+    </FB>
+    <FB Name="FromShuttle4" Type="iec61499::net::SUBSCRIBE_2" x="6250" y="1750" Comment="Shuttle 4: it wants a station, stands at it, or is sent on.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="Shuttles" />
+    </FB>
+    <FB Name="ToShuttle4" Type="iec61499::net::PUBLISH_7" x="8940" y="1750" Comment="To shuttle 4: which station is its own, and how the skill ended.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="Shuttles" />
+    </FB>
+    <FB Name="FromStation1" Type="iec61499::net::SUBSCRIBE_8" x="990" y="150" Comment="Station 1: whether it takes part, what it is doing, where its dock is.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="StationsOfTheStep" />
+    </FB>
+    <FB Name="ToStation1" Type="iec61499::net::PUBLISH_3" x="3680" y="150" Comment="To station 1: which shuttle is its own, and that it stands there.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="StationsOfTheStep" />
+    </FB>
+    <FB Name="FromStation2" Type="iec61499::net::SUBSCRIBE_8" x="6250" y="150" Comment="Station 2: whether it takes part, what it is doing, where its dock is.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="StationsOfTheStep" />
+    </FB>
+    <FB Name="ToStation2" Type="iec61499::net::PUBLISH_3" x="8940" y="150" Comment="To station 2: which shuttle is its own, and that it stands there.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="StationsOfTheStep" />
+    </FB>
+    <FB Name="FromStation3" Type="iec61499::net::SUBSCRIBE_8" x="990" y="1850" Comment="Station 3: whether it takes part, what it is doing, where its dock is.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="StationsOfTheStep" />
+    </FB>
+    <FB Name="ToStation3" Type="iec61499::net::PUBLISH_3" x="3680" y="1850" Comment="To station 3: which shuttle is its own, and that it stands there.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="StationsOfTheStep" />
+    </FB>
+    <FB Name="FromStation4" Type="iec61499::net::SUBSCRIBE_8" x="6250" y="1850" Comment="Station 4: whether it takes part, what it is doing, where its dock is.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="StationsOfTheStep" />
+    </FB>
+    <FB Name="ToStation4" Type="iec61499::net::PUBLISH_3" x="8940" y="1850" Comment="To station 4: which shuttle is its own, and that it stands there.">
+      <Parameter Name="QI" Value="TRUE" />
+      <Attribute Name="GroupName" Type="STRING" Value="StationsOfTheStep" />
+    </FB>
+    <FB Name="PubUa" Type="iec61499::net::PUBLISH_2" x="6795" y="150" Comment="Writes how many stations take part and how many shuttles wait to OPC UA.">
+      <Attribute Name="GroupName" Type="STRING" Value="Sharing" />
+    </FB>
+    <EventConnections>
+      <Connection Source="FromShuttle1.IND" Destination="Logic.FROM_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.CHG" Destination="ToShuttle1.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle2.IND" Destination="Logic.FROM_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.CHG" Destination="ToShuttle2.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle3.IND" Destination="Logic.FROM_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.CHG" Destination="ToShuttle3.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle4.IND" Destination="Logic.FROM_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.CHG" Destination="ToShuttle4.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation1.IND" Destination="Logic.TELLS_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.CHG" Destination="ToStation1.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation2.IND" Destination="Logic.TELLS_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.CHG" Destination="ToStation2.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation3.IND" Destination="Logic.TELLS_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.CHG" Destination="ToStation3.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation4.IND" Destination="Logic.TELLS_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.CHG" Destination="ToStation4.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="INIT" Destination="Ids.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.INITO" Destination="FromShuttle1.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle1.INITO" Destination="ToShuttle1.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="ToShuttle1.INITO" Destination="FromShuttle2.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle2.INITO" Destination="ToShuttle2.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="ToShuttle2.INITO" Destination="FromShuttle3.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle3.INITO" Destination="ToShuttle3.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="ToShuttle3.INITO" Destination="FromShuttle4.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle4.INITO" Destination="ToShuttle4.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="ToShuttle4.INITO" Destination="FromStation1.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation1.INITO" Destination="ToStation1.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="ToStation1.INITO" Destination="FromStation2.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation2.INITO" Destination="ToStation2.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="ToStation2.INITO" Destination="FromStation3.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation3.INITO" Destination="ToStation3.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="ToStation3.INITO" Destination="FromStation4.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation4.INITO" Destination="ToStation4.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="ToStation4.INITO" Destination="PubUa.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="PubUa.INITO" Destination="PubUa.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="PubUa.INITO" Destination="INITO">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.CHG" Destination="PubUa.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="CHECK" Destination="Logic.CHECK">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.CHECKED" Destination="CHECKED">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+    </EventConnections>
+    <DataConnections>
+      <Connection Source="Ids.IdFrom1" Destination="FromShuttle1.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdTo1" Destination="ToShuttle1.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle1.RD_1" Destination="Logic.Want_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle1.RD_2" Destination="Logic.Unit_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Told_1" Destination="ToShuttle1.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Place_1" Destination="ToShuttle1.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ToX_1" Destination="ToShuttle1.SD_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ToY_1" Destination="ToShuttle1.SD_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ToRz_1" Destination="ToShuttle1.SD_5">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.WentWell_1" Destination="ToShuttle1.SD_6">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Why_1" Destination="ToShuttle1.SD_7">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdFrom2" Destination="FromShuttle2.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdTo2" Destination="ToShuttle2.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle2.RD_1" Destination="Logic.Want_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle2.RD_2" Destination="Logic.Unit_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Told_2" Destination="ToShuttle2.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Place_2" Destination="ToShuttle2.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ToX_2" Destination="ToShuttle2.SD_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ToY_2" Destination="ToShuttle2.SD_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ToRz_2" Destination="ToShuttle2.SD_5">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.WentWell_2" Destination="ToShuttle2.SD_6">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Why_2" Destination="ToShuttle2.SD_7">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdFrom3" Destination="FromShuttle3.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdTo3" Destination="ToShuttle3.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle3.RD_1" Destination="Logic.Want_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle3.RD_2" Destination="Logic.Unit_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Told_3" Destination="ToShuttle3.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Place_3" Destination="ToShuttle3.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ToX_3" Destination="ToShuttle3.SD_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ToY_3" Destination="ToShuttle3.SD_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ToRz_3" Destination="ToShuttle3.SD_5">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.WentWell_3" Destination="ToShuttle3.SD_6">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Why_3" Destination="ToShuttle3.SD_7">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdFrom4" Destination="FromShuttle4.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdTo4" Destination="ToShuttle4.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle4.RD_1" Destination="Logic.Want_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromShuttle4.RD_2" Destination="Logic.Unit_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Told_4" Destination="ToShuttle4.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Place_4" Destination="ToShuttle4.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ToX_4" Destination="ToShuttle4.SD_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ToY_4" Destination="ToShuttle4.SD_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ToRz_4" Destination="ToShuttle4.SD_5">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.WentWell_4" Destination="ToShuttle4.SD_6">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Why_4" Destination="ToShuttle4.SD_7">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdTells1" Destination="FromStation1.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdDo1" Destination="ToStation1.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation1.RD_1" Destination="Logic.Able_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation1.RD_2" Destination="Logic.Phase_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation1.RD_3" Destination="Logic.Passed_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation1.RD_4" Destination="Logic.Error_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation1.RD_5" Destination="Logic.Name_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation1.RD_6" Destination="Logic.X_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation1.RD_7" Destination="Logic.Y_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation1.RD_8" Destination="Logic.Rz_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Run_1" Destination="ToStation1.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ForUnit_1" Destination="ToStation1.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ForShuttle_1" Destination="ToStation1.SD_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdTells2" Destination="FromStation2.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdDo2" Destination="ToStation2.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation2.RD_1" Destination="Logic.Able_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation2.RD_2" Destination="Logic.Phase_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation2.RD_3" Destination="Logic.Passed_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation2.RD_4" Destination="Logic.Error_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation2.RD_5" Destination="Logic.Name_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation2.RD_6" Destination="Logic.X_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation2.RD_7" Destination="Logic.Y_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation2.RD_8" Destination="Logic.Rz_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Run_2" Destination="ToStation2.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ForUnit_2" Destination="ToStation2.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ForShuttle_2" Destination="ToStation2.SD_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdTells3" Destination="FromStation3.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdDo3" Destination="ToStation3.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation3.RD_1" Destination="Logic.Able_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation3.RD_2" Destination="Logic.Phase_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation3.RD_3" Destination="Logic.Passed_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation3.RD_4" Destination="Logic.Error_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation3.RD_5" Destination="Logic.Name_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation3.RD_6" Destination="Logic.X_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation3.RD_7" Destination="Logic.Y_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation3.RD_8" Destination="Logic.Rz_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Run_3" Destination="ToStation3.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ForUnit_3" Destination="ToStation3.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ForShuttle_3" Destination="ToStation3.SD_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdTells4" Destination="FromStation4.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdDo4" Destination="ToStation4.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation4.RD_1" Destination="Logic.Able_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation4.RD_2" Destination="Logic.Phase_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation4.RD_3" Destination="Logic.Passed_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation4.RD_4" Destination="Logic.Error_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation4.RD_5" Destination="Logic.Name_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation4.RD_6" Destination="Logic.X_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation4.RD_7" Destination="Logic.Y_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromStation4.RD_8" Destination="Logic.Rz_4">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Run_4" Destination="ToStation4.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ForUnit_4" Destination="ToStation4.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.ForShuttle_4" Destination="ToStation4.SD_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Module" Destination="Ids.Module">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaRoot" Destination="Ids.UaRoot">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Pool" Destination="Ids.Pool">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaEnable" Destination="PubUa.QI">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdPub" Destination="PubUa.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Stations" Destination="PubUa.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Waiting" Destination="PubUa.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="OthersReady" Destination="Logic.OthersReady">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.AllReady" Destination="AllReady">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+    </DataConnections>
+  </FBNetwork>
+</FBType>

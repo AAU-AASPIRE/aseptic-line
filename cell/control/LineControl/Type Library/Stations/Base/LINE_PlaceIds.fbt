@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_PlaceIds" Comment="The channels of a parking place">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="INIT" Type="EInit" Comment="Initialise, once at start-up (the INIT chain); takes the values given with it">
+        <With Var="Module" />
+        <With Var="Pool" />
+        <With Var="Seat" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="INITO" Type="EInit" Comment="Initialised: the next block of the INIT chain goes on">
+        <With Var="IdDo" />
+        <With Var="IdTells" />
+        <With Var="IdAll" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Module" Type="WSTRING" Comment="The module's name; its local channels are named after it (loc[&lt;Module&gt;/...])" />
+      <VarDeclaration Name="Pool" Type="WSTRING" Comment="The step of the process whose pool this is" />
+      <VarDeclaration Name="Seat" Type="WSTRING" Comment="Its place in the step's pool, 1 to 4" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="IdDo" Type="WSTRING" Comment="ID of the channel or OPC UA node of Do" />
+      <VarDeclaration Name="IdTells" Type="WSTRING" Comment="ID of the channel or OPC UA node of Tells" />
+      <VarDeclaration Name="IdAll" Type="WSTRING" Comment="ID of the channel or OPC UA node of All" />
+    </OutputVars>
+  </InterfaceList>
+  <SimpleFB>
+    <ECState Name="INIT">
+      <ECAction Algorithm="INIT" Output="INITO" />
+    </ECState>
+    <Algorithm Name="INIT">
+      <ST>IdDo := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "do"), "/"), Seat), "]");
+IdTells := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "step"), "/"), Pool), "/"), "tells"), "/"), Seat), "]");
+IdAll := CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "all"), "]");</ST>
+    </Algorithm>
+  </SimpleFB>
+</FBType>

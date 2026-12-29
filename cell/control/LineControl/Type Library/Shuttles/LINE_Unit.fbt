@@ -1,0 +1,170 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_Unit" Comment="Where a unit begins and ends: MAKE when the batch gives this shuttle a unit, then GOOD, REJECTED or LOST from the last step it reached; GO_HOME when there is none left. A lost unit takes its shuttle out (KEEP_OUT)">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="INIT" Type="EInit" Comment="Initialise, once at start-up (the INIT chain); takes the values given with it">
+        <With Var="Module" />
+        <With Var="UaRoot" />
+        <With Var="UaEnable" />
+        <With Var="Route" />
+      </Event>
+      <Event Name="GOOD" Type="Event" Comment="The unit passed every step" />
+      <Event Name="REJECTED" Type="Event" Comment="The unit was taken off at the reject" />
+      <Event Name="LOST" Type="Event" Comment="The unit cannot go on: a person has to look after its shuttle" />
+      <Event Name="HOME" Type="Event" Comment="It stands on a parking place" />
+      <Event Name="SHUTTLE" Type="Event" Comment="The shuttle has said where it stands">
+        <With Var="Phase" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="INITO" Type="EInit" Comment="Initialised: the next block of the INIT chain goes on" />
+      <Event Name="MAKE" Type="Event" Comment="Begin with the unit">
+        <With Var="Unit" />
+      </Event>
+      <Event Name="GO_HOME" Type="Event" Comment="Go to a parking place" />
+      <Event Name="KEEP_OUT" Type="Event" Comment="Take the shuttle out: a person has to look at it" />
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Module" Type="WSTRING" Comment="The module's name; its local channels are named after it (loc[&lt;Module&gt;/...])" />
+      <VarDeclaration Name="UaRoot" Type="WSTRING" Comment="The module's OPC UA folder, e.g. /Objects/Filling" />
+      <VarDeclaration Name="UaEnable" Type="BOOL" Comment="Publish on OPC UA" />
+      <VarDeclaration Name="Route" Type="WSTRING" Comment="The shuttle's number" />
+      <VarDeclaration Name="Phase" Type="USINT" Comment="What it is doing, as a number: see the type's comment" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="Unit" Type="UDINT" Comment="The unit's number (counted on from batch to batch)" />
+    </OutputVars>
+  </InterfaceList>
+  <FBNetwork>
+    <FB Name="Ids" Type="line::LINE_UnitIds" x="1750" y="1000" Comment="Builds the channel names." />
+    <FB Name="Logic" Type="line::LINE_UnitLogic" x="4360" y="1000" Comment="Begins units, and says how they end." />
+    <FB Name="FromBatch" Type="iec61499::net::SUBSCRIBE_2" x="7210" y="1000" Comment="Hears from the batch: make this unit, or go home.">
+      <Parameter Name="QI" Value="TRUE" />
+    </FB>
+    <FB Name="ToBatch" Type="iec61499::net::PUBLISH_3" x="9640" y="1000" Comment="Tells the batch whether this shuttle is free, and how its last unit ended.">
+      <Parameter Name="QI" Value="TRUE" />
+    </FB>
+    <FB Name="All" Type="iec61499::net::SUBSCRIBE_1" x="4360" y="2700" Comment="Hears abort and reset, said to every block of the line.">
+      <Parameter Name="QI" Value="TRUE" />
+    </FB>
+    <FB Name="PubUa" Type="iec61499::net::PUBLISH_2" x="7210" y="2700" Comment="Writes the unit to OPC UA, at Shuttles/&lt;Route&gt;/Unit." />
+    <EventConnections>
+      <Connection Source="All.IND" Destination="Logic.ALL">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="INIT" Destination="Ids.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.INITO" Destination="FromBatch.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromBatch.INITO" Destination="ToBatch.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="ToBatch.INITO" Destination="All.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="All.INITO" Destination="PubUa.INIT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="PubUa.INITO" Destination="PubUa.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="PubUa.INITO" Destination="INITO">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromBatch.IND" Destination="Logic.TOLD">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="SHUTTLE" Destination="Logic.SHUTTLE">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.PUB" Destination="ToBatch.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.PUB" Destination="PubUa.REQ">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="GOOD" Destination="Logic.GOOD">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="REJECTED" Destination="Logic.REJECTED">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="LOST" Destination="Logic.LOST">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="HOME" Destination="Logic.HOME">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.MAKE" Destination="MAKE">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.GO_HOME" Destination="GO_HOME">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.KEEP_OUT" Destination="KEEP_OUT">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+    </EventConnections>
+    <DataConnections>
+      <Connection Source="Ids.IdAll" Destination="All.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="All.RD_1" Destination="Logic.Command">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Module" Destination="Ids.Module">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaRoot" Destination="Ids.UaRoot">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Route" Destination="Ids.Route">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdTo" Destination="FromBatch.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromBatch.RD_1" Destination="Logic.ToDo">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="FromBatch.RD_2" Destination="Logic.ForUnit">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Phase" Destination="Logic.Phase">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdFrom" Destination="ToBatch.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Is" Destination="ToBatch.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Outcome" Destination="ToBatch.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Unit" Destination="ToBatch.SD_3">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="UaEnable" Destination="PubUa.QI">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Ids.IdPub" Destination="PubUa.ID">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Unit" Destination="PubUa.SD_1">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Unit" Destination="Unit">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+      <Connection Source="Logic.Is" Destination="PubUa.SD_2">
+        <Attribute Name="Visible" Value="false" />
+      </Connection>
+    </DataConnections>
+  </FBNetwork>
+</FBType>

@@ -1,0 +1,284 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_BatchLogic" Comment="Hands the units of a batch out: first every shuttle goes home, then each that is free gets the next unit, and when none is left it goes home again. Counts how the units end. HALT: no new units, those under way are finished. The batch fails with NotReady when units are left and no shuttle is">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="BEGIN" Type="Event" Comment="Begin the batch">
+        <With Var="Quantity" />
+        <With Var="ReadyToRun" />
+      </Event>
+      <Event Name="HALT" Type="Event" Comment="Stop the run, from the parent" />
+      <Event Name="ABORT" Type="Event" Comment="Abort: everything off at once" />
+      <Event Name="RESET" Type="Event" Comment="Reset from Failed or Aborted to Idle" />
+      <Event Name="FROM_1" Type="Event" Comment="What shuttle 1 says">
+        <With Var="Is_1" />
+        <With Var="Outcome_1" />
+        <With Var="Made_1" />
+      </Event>
+      <Event Name="FROM_2" Type="Event" Comment="What shuttle 2 says">
+        <With Var="Is_2" />
+        <With Var="Outcome_2" />
+        <With Var="Made_2" />
+      </Event>
+      <Event Name="FROM_3" Type="Event" Comment="What shuttle 3 says">
+        <With Var="Is_3" />
+        <With Var="Outcome_3" />
+        <With Var="Made_3" />
+      </Event>
+      <Event Name="FROM_4" Type="Event" Comment="What shuttle 4 says">
+        <With Var="Is_4" />
+        <With Var="Outcome_4" />
+        <With Var="Made_4" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="CHG" Type="Event" Comment="The value changed">
+        <With Var="ToDo_1" />
+        <With Var="ToDo_2" />
+        <With Var="ToDo_3" />
+        <With Var="ToDo_4" />
+        <With Var="Give_1" />
+        <With Var="Give_2" />
+        <With Var="Give_3" />
+        <With Var="Give_4" />
+      </Event>
+      <Event Name="COUNTED" Type="Event" Comment="The counts have changed">
+        <With Var="Started" />
+        <With Var="Good" />
+        <With Var="Rejected" />
+        <With Var="Lost" />
+      </Event>
+      <Event Name="DONE" Type="Event" Comment="Done" />
+      <Event Name="FAILED" Type="Event" Comment="It did not work out: see ErrorID">
+        <With Var="ErrorID" />
+      </Event>
+      <Event Name="SAY" Type="Event" Comment="Say Command to every block of the line">
+        <With Var="Command" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Quantity" Type="LREAL" Comment="How many units to make" />
+      <VarDeclaration Name="ReadyToRun" Type="BOOL" Comment="Every step has a station" />
+      <VarDeclaration Name="Is_1" Type="USINT" Comment="Shuttle 1: 0 out, 1 idle, 2 idle at a parking place, 3 at work" />
+      <VarDeclaration Name="Is_2" Type="USINT" Comment="Shuttle 2: 0 out, 1 idle, 2 idle at a parking place, 3 at work" />
+      <VarDeclaration Name="Is_3" Type="USINT" Comment="Shuttle 3: 0 out, 1 idle, 2 idle at a parking place, 3 at work" />
+      <VarDeclaration Name="Is_4" Type="USINT" Comment="Shuttle 4: 0 out, 1 idle, 2 idle at a parking place, 3 at work" />
+      <VarDeclaration Name="Outcome_1" Type="USINT" Comment="Shuttle 1: how its last unit ended (1 good, 2 rejected, 3 lost)" />
+      <VarDeclaration Name="Outcome_2" Type="USINT" Comment="Shuttle 2: how its last unit ended (1 good, 2 rejected, 3 lost)" />
+      <VarDeclaration Name="Outcome_3" Type="USINT" Comment="Shuttle 3: how its last unit ended (1 good, 2 rejected, 3 lost)" />
+      <VarDeclaration Name="Outcome_4" Type="USINT" Comment="Shuttle 4: how its last unit ended (1 good, 2 rejected, 3 lost)" />
+      <VarDeclaration Name="Made_1" Type="UDINT" Comment="Shuttle 1: its last unit" />
+      <VarDeclaration Name="Made_2" Type="UDINT" Comment="Shuttle 2: its last unit" />
+      <VarDeclaration Name="Made_3" Type="UDINT" Comment="Shuttle 3: its last unit" />
+      <VarDeclaration Name="Made_4" Type="UDINT" Comment="Shuttle 4: its last unit" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="ToDo_1" Type="USINT" Comment="Shuttle 1: 1 make a unit, 2 go home" />
+      <VarDeclaration Name="ToDo_2" Type="USINT" Comment="Shuttle 2: 1 make a unit, 2 go home" />
+      <VarDeclaration Name="ToDo_3" Type="USINT" Comment="Shuttle 3: 1 make a unit, 2 go home" />
+      <VarDeclaration Name="ToDo_4" Type="USINT" Comment="Shuttle 4: 1 make a unit, 2 go home" />
+      <VarDeclaration Name="Give_1" Type="UDINT" Comment="Shuttle 1: the unit to make" />
+      <VarDeclaration Name="Give_2" Type="UDINT" Comment="Shuttle 2: the unit to make" />
+      <VarDeclaration Name="Give_3" Type="UDINT" Comment="Shuttle 3: the unit to make" />
+      <VarDeclaration Name="Give_4" Type="UDINT" Comment="Shuttle 4: the unit to make" />
+      <VarDeclaration Name="Started" Type="LREAL" Comment="Units begun" />
+      <VarDeclaration Name="Good" Type="LREAL" Comment="Units that passed every step" />
+      <VarDeclaration Name="Rejected" Type="LREAL" Comment="Units taken off at the reject" />
+      <VarDeclaration Name="Lost" Type="LREAL" Comment="Units left on a shuttle that a person has to look after" />
+      <VarDeclaration Name="ErrorID" Type="UINT" Comment="Error code: 0 none, 1 PreconditionViolated, 2 InvariantViolated, 3 Timeout, 4 NotReady, 5 NotPermitted, 6 Busy, 7 Interrupted, 8 OutOfRange, 9 WrongMode" />
+      <VarDeclaration Name="Command" Type="USINT" Comment="Said to every block of the line: 1 abort, 2 reset" />
+    </OutputVars>
+  </InterfaceList>
+  <BasicFB>
+    <InternalVars>
+      <VarDeclaration Name="Iss" Type="USINT" ArraySize="1..4" />
+      <VarDeclaration Name="Outcomes" Type="USINT" ArraySize="1..4" />
+      <VarDeclaration Name="Mades" Type="UDINT" ArraySize="1..4" />
+      <VarDeclaration Name="ToDos" Type="USINT" ArraySize="1..4" />
+      <VarDeclaration Name="Gives" Type="UDINT" ArraySize="1..4" />
+      <VarDeclaration Name="Open" Type="BOOL" ArraySize="1..4" />
+      <VarDeclaration Name="ToMake" Type="UDINT" />
+      <VarDeclaration Name="Number" Type="UDINT" />
+      <VarDeclaration Name="Homing" Type="BOOL" />
+      <VarDeclaration Name="Halting" Type="BOOL" />
+      <VarDeclaration Name="AllHome" Type="BOOL" />
+      <VarDeclaration Name="NoneOpen" Type="BOOL" />
+      <VarDeclaration Name="NoneThere" Type="BOOL" />
+    </InternalVars>
+    <ECC>
+      <ECState Name="Idle" x="2845" y="0" />
+      <ECState Name="Begin" x="328" y="1260">
+        <ECAction Algorithm="Alg_Begin" Output="COUNTED" />
+      </ECState>
+      <ECState Name="HandOut" x="2272" y="2620">
+        <ECAction Algorithm="Alg_HandOut" Output="CHG" />
+        <ECAction Output="COUNTED" />
+      </ECState>
+      <ECState Name="Running" x="0" y="3980" />
+      <ECState Name="Homed" x="1115" y="3980">
+        <ECAction Algorithm="Alg_Homed" />
+      </ECState>
+      <ECState Name="Halt" x="1732" y="5340">
+        <ECAction Algorithm="Alg_Halt" />
+      </ECState>
+      <ECState Name="Done" x="2645" y="3980">
+        <ECAction Algorithm="Alg_Still" Output="CHG" />
+        <ECAction Output="DONE" />
+      </ECState>
+      <ECState Name="NoShuttle" x="4410" y="3980">
+        <ECAction Algorithm="Alg_NoShuttle" Output="CHG" />
+        <ECAction Output="FAILED" />
+      </ECState>
+      <ECState Name="NoStation" x="2272" y="1260">
+        <ECAction Algorithm="Alg_NoStation" Output="COUNTED" />
+        <ECAction Output="FAILED" />
+      </ECState>
+      <ECState Name="Abort" x="3172" y="5340">
+        <ECAction Algorithm="Alg_Abort" Output="CHG" />
+        <ECAction Output="SAY" />
+      </ECState>
+      <ECState Name="Reset" x="4578" y="1260">
+        <ECAction Algorithm="Alg_Reset" Output="SAY" />
+      </ECState>
+      <ECTransition Source="Idle" Destination="Abort" Condition="ABORT" x="4745" y="2775" />
+      <ECTransition Source="Running" Destination="Abort" Condition="ABORT" x="1956" y="4765" />
+      <ECTransition Source="Idle" Destination="Begin" Condition="BEGIN[ReadyToRun]" x="1968" y="710" />
+      <ECTransition Source="Idle" Destination="NoStation" Condition="BEGIN" x="3030" y="735" />
+      <ECTransition Source="Idle" Destination="Reset" Condition="RESET" x="4048" y="710" />
+      <ECTransition Source="Begin" Destination="HandOut" Condition="1" x="1968" y="2045" />
+      <ECTransition Source="Running" Destination="HandOut" Condition="FROM_1" x="1596" y="3405" />
+      <ECTransition Source="Running" Destination="HandOut" Condition="FROM_2" x="1596" y="3255" />
+      <ECTransition Source="Running" Destination="HandOut" Condition="FROM_3" x="1596" y="3555" />
+      <ECTransition Source="Running" Destination="HandOut" Condition="FROM_4" x="1596" y="3105" />
+      <ECTransition Source="Running" Destination="Halt" Condition="HALT" x="1155" y="4740" />
+      <ECTransition Source="Halt" Destination="HandOut" Condition="1" x="903" y="4085" />
+      <ECTransition Source="HandOut" Destination="Homed" Condition="[Homing AND AllHome]" x="2497" y="3405" />
+      <ECTransition Source="HandOut" Destination="Done" Condition="[(NOT Homing) AND NoneOpen AND AllHome AND (Halting OR (ToMake = 0))]" x="3081" y="3730" />
+      <ECTransition Source="HandOut" Destination="NoShuttle" Condition="[(NOT Homing) AND NoneOpen AND NoneThere]" x="4087" y="3430" />
+      <ECTransition Source="HandOut" Destination="Running" Condition="1" x="1116" y="3405" />
+      <ECTransition Source="Homed" Destination="HandOut" Condition="1" x="2257" y="3255" />
+      <ECTransition Source="Done" Destination="Idle" Condition="1" x="4981" y="2095" />
+      <ECTransition Source="NoShuttle" Destination="Idle" Condition="1" x="2188" y="2095" />
+      <ECTransition Source="NoStation" Destination="Idle" Condition="1" x="3030" y="585" />
+      <ECTransition Source="Abort" Destination="Idle" Condition="1" x="5745" y="2775" />
+      <ECTransition Source="Reset" Destination="Idle" Condition="1" x="4048" y="560" />
+    </ECC>
+    <Algorithm Name="Alg_Begin">
+      <ST>VAR_TEMP
+  n : UINT;
+END_VAR
+ToMake := LREAL_TO_UDINT(Quantity);
+Started := 0.0;
+Good := 0.0;
+Rejected := 0.0;
+Lost := 0.0;
+Halting := FALSE;
+Homing := TRUE;
+ErrorID := 0;
+FOR n := 1 TO 4 DO
+  Open[n] := FALSE;
+END_FOR;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_HandOut">
+      <ST>VAR_TEMP
+  n : UINT;
+END_VAR
+Iss[1] := Is_1;
+Iss[2] := Is_2;
+Iss[3] := Is_3;
+Iss[4] := Is_4;
+Outcomes[1] := Outcome_1;
+Outcomes[2] := Outcome_2;
+Outcomes[3] := Outcome_3;
+Outcomes[4] := Outcome_4;
+Mades[1] := Made_1;
+Mades[2] := Made_2;
+Mades[3] := Made_3;
+Mades[4] := Made_4;
+AllHome := TRUE;
+NoneOpen := TRUE;
+NoneThere := TRUE;
+FOR n := 1 TO 4 DO
+  (* How a shuttle's unit ended *)
+  IF Open[n] AND (Mades[n] = Gives[n]) AND (Outcomes[n] &lt;&gt; 0) THEN
+    Open[n] := FALSE;
+    IF Outcomes[n] = 1 THEN
+      Good := Good + 1.0;
+    ELSIF Outcomes[n] = 2 THEN
+      Rejected := Rejected + 1.0;
+    ELSE
+      Lost := Lost + 1.0;
+    END_IF;
+  END_IF;
+  (* The next unit for a shuttle that is free, or home *)
+  IF (NOT Open[n]) AND ((Iss[n] = 1) OR (Iss[n] = 2)) THEN
+    IF (NOT Homing) AND (NOT Halting) AND (ToMake &gt; 0) THEN
+      ToMake := ToMake - 1;
+      Number := Number + 1;
+      Started := Started + 1.0;
+      Open[n] := TRUE;
+      Gives[n] := Number;
+      ToDos[n] := 1;
+    ELSE
+      ToDos[n] := 2;
+    END_IF;
+  END_IF;
+  IF Open[n] OR (Iss[n] = 1) OR (Iss[n] = 3) THEN
+    AllHome := FALSE;
+  END_IF;
+  IF Open[n] THEN
+    NoneOpen := FALSE;
+  END_IF;
+  IF Iss[n] &lt;&gt; 0 THEN
+    NoneThere := FALSE;
+  END_IF;
+END_FOR;
+ToDo_1 := ToDos[1];
+ToDo_2 := ToDos[2];
+ToDo_3 := ToDos[3];
+ToDo_4 := ToDos[4];
+Give_1 := Gives[1];
+Give_2 := Gives[2];
+Give_3 := Gives[3];
+Give_4 := Gives[4];</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Homed">
+      <ST>Homing := FALSE;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Halt">
+      <ST>Halting := TRUE;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Still">
+      <ST>ToDo_1 := 0;
+ToDo_2 := 0;
+ToDo_3 := 0;
+ToDo_4 := 0;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_NoShuttle">
+      <ST>ToDo_1 := 0;
+ToDo_2 := 0;
+ToDo_3 := 0;
+ToDo_4 := 0;
+ErrorID := 4;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_NoStation">
+      <ST>ErrorID := 4;
+Started := 0.0;
+Good := 0.0;
+Rejected := 0.0;
+Lost := 0.0;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Abort">
+      <ST>ToDo_1 := 0;
+ToDo_2 := 0;
+ToDo_3 := 0;
+ToDo_4 := 0;
+Command := 1;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Reset">
+      <ST>Command := 2;</ST>
+    </Algorithm>
+  </BasicFB>
+</FBType>

@@ -1,0 +1,289 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_ShuttleLogic" Comment="A shuttle: held by the line, moved to the dock it is told, says where it stands (Where; Phase: 0 out, 1 standing, 2 on its way). After a failed move, or when its unit cannot go on (KEEP_OUT), it is out of the line until BACK, through a stop and a reset too: only a person knows whether something still stands on it">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="TAKE" Type="Event" Comment="Occupy the module and bring it to Execute" />
+      <Event Name="GIVE" Type="Event" Comment="Stop the module and let it go" />
+      <Event Name="BACK" Type="Event" Comment="A person has looked after it: it takes part again" />
+      <Event Name="KEEP_OUT" Type="Event" Comment="Take the shuttle out: a person has to look at it" />
+      <Event Name="M_TAKEN" Type="Event" Comment="The module is taken" />
+      <Event Name="M_GIVEN" Type="Event" Comment="The module is given back" />
+      <Event Name="M_FAILED" Type="Event" Comment="The module could not be taken, or given back (MemberError)">
+        <With Var="MemberError" />
+      </Event>
+      <Event Name="M_CHG" Type="Event" Comment="The module was looked at (Ready, Connected)">
+        <With Var="Ready" />
+        <With Var="Connected" />
+      </Event>
+      <Event Name="GO" Type="Event" Comment="Where the shuttle is to go">
+        <With Var="Place" />
+        <With Var="X" />
+        <With Var="Y" />
+        <With Var="Rz" />
+      </Event>
+      <Event Name="MOVED" Type="Event" Comment="The shuttle has arrived" />
+      <Event Name="MOVE_FAILED" Type="Event" Comment="The move failed (MoveError)">
+        <With Var="MoveError" />
+      </Event>
+      <Event Name="ALL" Type="Event" Comment="Something said to every block of the line">
+        <With Var="Command" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="M_TAKE" Type="Event" Comment="Take the module" />
+      <Event Name="M_GIVE" Type="Event" Comment="Give the module back" />
+      <Event Name="S_START" Type="Event" Comment="Start its skill">
+        <With Var="ToX" />
+        <With Var="ToY" />
+        <With Var="ToRz" />
+      </Event>
+      <Event Name="S_ABORT" Type="Event" Comment="Abort its skill" />
+      <Event Name="S_RESET" Type="Event" Comment="Reset its skill after an abort" />
+      <Event Name="TAKEN" Type="Event" Comment="It is taken, and takes part" />
+      <Event Name="NOT_TAKEN" Type="Event" Comment="It could not be taken: the line goes on without it" />
+      <Event Name="GIVEN" Type="Event" Comment="It is let go" />
+      <Event Name="PUB" Type="Event" Comment="What it says of itself has changed">
+        <With Var="Where" />
+        <With Var="Phase" />
+        <With Var="Going" />
+        <With Var="ErrorID" />
+      </Event>
+      <Event Name="OUT_CHG" Type="Event" Comment="Whether it is out of the line has changed">
+        <With Var="IsOut" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="MemberError" Type="UINT" Comment="Why the module could not be taken" />
+      <VarDeclaration Name="Ready" Type="BOOL" Comment="The module is held, in Execute and answers" />
+      <VarDeclaration Name="Connected" Type="BOOL" Comment="The module answers" />
+      <VarDeclaration Name="Place" Type="WSTRING" Comment="The dock's name" />
+      <VarDeclaration Name="X" Type="LREAL" Comment="Where a shuttle stands there, along the table (mm)" />
+      <VarDeclaration Name="Y" Type="LREAL" Comment="Where a shuttle stands there, across the table (mm)" />
+      <VarDeclaration Name="Rz" Type="LREAL" Comment="How the shuttle is turned there (degrees)" />
+      <VarDeclaration Name="MoveError" Type="UINT" Comment="Why the move failed" />
+      <VarDeclaration Name="Command" Type="USINT" Comment="Said to every block of the line: 1 abort, 2 reset" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="Where" Type="WSTRING" Comment="The dock it stands at (empty: on its way, or not known)" />
+      <VarDeclaration Name="Phase" Type="USINT" Comment="What it is doing, as a number: see the type's comment" />
+      <VarDeclaration Name="Going" Type="WSTRING" Comment="The dock it was last sent to" />
+      <VarDeclaration Name="ErrorID" Type="UINT" Comment="Error code: 0 none, 1 PreconditionViolated, 2 InvariantViolated, 3 Timeout, 4 NotReady, 5 NotPermitted, 6 Busy, 7 Interrupted, 8 OutOfRange, 9 WrongMode" />
+      <VarDeclaration Name="ToX" Type="LREAL" Comment="Where to, along the table (mm)" />
+      <VarDeclaration Name="ToY" Type="LREAL" Comment="Where to, across the table (mm)" />
+      <VarDeclaration Name="ToRz" Type="LREAL" Comment="Turned to (degrees)" />
+      <VarDeclaration Name="IsOut" Type="BOOL" Comment="It is out of the line until somebody returns it" />
+    </OutputVars>
+  </InterfaceList>
+  <BasicFB>
+    <InternalVars>
+      <VarDeclaration Name="ForLine" Type="BOOL" />
+      <VarDeclaration Name="Kept" Type="BOOL" />
+    </InternalVars>
+    <ECC>
+      <ECState Name="Off" x="3035" y="0" />
+      <ECState Name="Take" x="540" y="3980">
+        <ECAction Algorithm="Alg_Take" Output="M_TAKE" />
+      </ECState>
+      <ECState Name="TakeBack" x="2350" y="3980">
+        <ECAction Algorithm="Alg_TakeBack" Output="M_TAKE" />
+      </ECState>
+      <ECState Name="Taking" x="2968" y="5440" />
+      <ECState Name="Held" x="1512" y="6700">
+        <ECAction Algorithm="Alg_Held" Output="S_RESET" />
+        <ECAction Output="PUB" />
+        <ECAction Output="OUT_CHG" />
+      </ECState>
+      <ECState Name="Tell" x="2040" y="8160">
+        <ECAction Output="TAKEN" />
+      </ECState>
+      <ECState Name="NotHeld" x="3368" y="6700">
+        <ECAction Algorithm="Alg_NotHeld" Output="PUB" />
+        <ECAction Output="OUT_CHG" />
+      </ECState>
+      <ECState Name="TellNot" x="3345" y="8160">
+        <ECAction Output="NOT_TAKEN" />
+      </ECState>
+      <ECState Name="Stands" x="2968" y="9420" />
+      <ECState Name="Say" x="0" y="10680">
+        <ECAction Output="PUB" />
+      </ECState>
+      <ECState Name="SetOff" x="1170" y="10680">
+        <ECAction Algorithm="Alg_SetOff" Output="PUB" />
+        <ECAction Output="S_START" />
+      </ECState>
+      <ECState Name="OnItsWay" x="2922" y="12040" />
+      <ECState Name="Arrived" x="630" y="13300">
+        <ECAction Algorithm="Alg_Arrived" Output="PUB" />
+      </ECState>
+      <ECState Name="Stuck" x="2575" y="13300">
+        <ECAction Algorithm="Alg_Stuck" Output="PUB" />
+        <ECAction Output="OUT_CHG" />
+      </ECState>
+      <ECState Name="Fails" x="3205" y="10680">
+        <ECAction Algorithm="Alg_Fails" Output="PUB" />
+        <ECAction Output="OUT_CHG" />
+      </ECState>
+      <ECState Name="Keep" x="5150" y="10680">
+        <ECAction Algorithm="Alg_Keep" Output="PUB" />
+        <ECAction Output="OUT_CHG" />
+      </ECState>
+      <ECState Name="Out" x="3035" y="2720" />
+      <ECState Name="Halt" x="1512" y="1260">
+        <ECAction Algorithm="Alg_Halt" Output="S_ABORT" />
+        <ECAction Output="PUB" />
+        <ECAction Output="OUT_CHG" />
+      </ECState>
+      <ECState Name="Again" x="4520" y="3980">
+        <ECAction Algorithm="Alg_Again" Output="S_RESET" />
+        <ECAction Output="PUB" />
+        <ECAction Output="OUT_CHG" />
+      </ECState>
+      <ECState Name="Give" x="4520" y="13300">
+        <ECAction Algorithm="Alg_Give" Output="M_GIVE" />
+        <ECAction Output="PUB" />
+        <ECAction Output="OUT_CHG" />
+      </ECState>
+      <ECState Name="Giving" x="2968" y="14760" />
+      <ECState Name="Given" x="2828" y="16020">
+        <ECAction Output="GIVEN" />
+      </ECState>
+      <ECState Name="Forgive" x="3368" y="1260">
+        <ECAction Algorithm="Alg_Forgive" Output="PUB" />
+        <ECAction Output="OUT_CHG" />
+      </ECState>
+      <ECTransition Source="Off" Destination="Halt" Condition="ALL[Command = 1]" x="2621" y="760" />
+      <ECTransition Source="Taking" Destination="Halt" Condition="ALL[Command = 1]" x="4021" y="3480" />
+      <ECTransition Source="Stands" Destination="Halt" Condition="ALL[Command = 1]" x="1221" y="5470" />
+      <ECTransition Source="OnItsWay" Destination="Halt" Condition="ALL[Command = 1]" x="4521" y="6480" />
+      <ECTransition Source="Out" Destination="Halt" Condition="ALL[Command = 1]" x="2621" y="2120" />
+      <ECTransition Source="Off" Destination="Take" Condition="TAKE" x="224" y="2070" />
+      <ECTransition Source="Stands" Destination="Take" Condition="TAKE" x="5004" y="6780" />
+      <ECTransition Source="Out" Destination="Take" Condition="TAKE" x="2124" y="3430" />
+      <ECTransition Source="Off" Destination="Give" Condition="GIVE" x="1725" y="6480" />
+      <ECTransition Source="Taking" Destination="Give" Condition="GIVE" x="7025" y="9500" />
+      <ECTransition Source="Stands" Destination="Give" Condition="GIVE" x="1225" y="11490" />
+      <ECTransition Source="OnItsWay" Destination="Give" Condition="GIVE" x="4125" y="12800" />
+      <ECTransition Source="Out" Destination="Give" Condition="GIVE" x="7525" y="8140" />
+      <ECTransition Source="Off" Destination="Forgive" Condition="BACK" x="3616" y="735" />
+      <ECTransition Source="Forgive" Destination="Off" Condition="1" x="3616" y="585" />
+      <ECTransition Source="Out" Destination="Again" Condition="ALL[(Command = 2) AND (ErrorID = 7)]" x="4148" y="3330" />
+      <ECTransition Source="Out" Destination="TakeBack" Condition="BACK" x="3119" y="3430" />
+      <ECTransition Source="Out" Destination="Keep" Condition="KEEP_OUT[NOT Kept]" x="800" y="6805" />
+      <ECTransition Source="Stands" Destination="Keep" Condition="KEEP_OUT" x="4440" y="10155" />
+      <ECTransition Source="Take" Destination="Taking" Condition="1" x="2124" y="4790" />
+      <ECTransition Source="TakeBack" Destination="Taking" Condition="1" x="3119" y="4790" />
+      <ECTransition Source="Taking" Destination="Held" Condition="M_TAKEN" x="2621" y="6200" />
+      <ECTransition Source="Taking" Destination="NotHeld" Condition="M_FAILED" x="3617" y="6175" />
+      <ECTransition Source="Held" Destination="Tell" Condition="[ForLine]" x="2216" y="7560" />
+      <ECTransition Source="Held" Destination="Out" Condition="[IsOut]" x="6521" y="4840" />
+      <ECTransition Source="Held" Destination="Stands" Condition="1" x="-1279" y="8190" />
+      <ECTransition Source="Tell" Destination="Out" Condition="[IsOut]" x="7148" y="5520" />
+      <ECTransition Source="Tell" Destination="Stands" Condition="1" x="2748" y="8870" />
+      <ECTransition Source="NotHeld" Destination="TellNot" Condition="[ForLine]" x="3943" y="7535" />
+      <ECTransition Source="NotHeld" Destination="Out" Condition="1" x="-784" y="4815" />
+      <ECTransition Source="TellNot" Destination="Out" Condition="1" x="8379" y="5520" />
+      <ECTransition Source="Stands" Destination="SetOff" Condition="GO[Place &lt;&gt; Where]" x="2495" y="10155" />
+      <ECTransition Source="Stands" Destination="Say" Condition="GO" x="1694" y="10130" />
+      <ECTransition Source="Say" Destination="Stands" Condition="1" x="1694" y="9980" />
+      <ECTransition Source="Stands" Destination="Fails" Condition="M_CHG[NOT Ready]" x="3490" y="10155" />
+      <ECTransition Source="SetOff" Destination="OnItsWay" Condition="1" x="2495" y="11465" />
+      <ECTransition Source="OnItsWay" Destination="Arrived" Condition="MOVED" x="2202" y="12750" />
+      <ECTransition Source="OnItsWay" Destination="Stuck" Condition="MOVE_FAILED" x="3175" y="12775" />
+      <ECTransition Source="Arrived" Destination="SetOff" Condition="[Place &lt;&gt; Going]" x="-3355" y="12095" />
+      <ECTransition Source="Arrived" Destination="Stands" Condition="1" x="7603" y="11440" />
+      <ECTransition Source="Stuck" Destination="Out" Condition="1" x="-2225" y="8115" />
+      <ECTransition Source="Fails" Destination="Out" Condition="1" x="9390" y="6805" />
+      <ECTransition Source="Keep" Destination="Out" Condition="1" x="-1460" y="6805" />
+      <ECTransition Source="Halt" Destination="Out" Condition="1" x="2621" y="1970" />
+      <ECTransition Source="Again" Destination="Out" Condition="[IsOut]" x="4148" y="3630" />
+      <ECTransition Source="Again" Destination="Stands" Condition="1" x="10548" y="6830" />
+      <ECTransition Source="Give" Destination="Giving" Condition="[Connected]" x="4125" y="14160" />
+      <ECTransition Source="Give" Destination="Given" Condition="1" x="-2275" y="14790" />
+      <ECTransition Source="Giving" Destination="Given" Condition="M_GIVEN" x="3153" y="15470" />
+      <ECTransition Source="Giving" Destination="Given" Condition="M_FAILED" x="3153" y="15320" />
+      <ECTransition Source="Given" Destination="Off" Condition="1" x="10053" y="8090" />
+    </ECC>
+    <Algorithm Name="Alg_Take">
+      <ST>ForLine := TRUE;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_TakeBack">
+      <ST>ForLine := FALSE;
+Kept := FALSE;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Held">
+      <ST>Where := "";
+Going := "";
+IsOut := Kept OR NOT Ready;
+IF IsOut THEN
+  Phase := 0;
+ELSE
+  Phase := 1;
+  ErrorID := 0;
+END_IF;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_NotHeld">
+      <ST>Phase := 0;
+IsOut := TRUE;
+ErrorID := MemberError;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_SetOff">
+      <ST>Where := "";
+Going := Place;
+ToX := X;
+ToY := Y;
+ToRz := Rz;
+Phase := 2;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Arrived">
+      <ST>Where := Going;
+Phase := 1;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Stuck">
+      <ST>Phase := 0;
+IsOut := TRUE;
+ErrorID := MoveError;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Fails">
+      <ST>Phase := 0;
+IsOut := TRUE;
+ErrorID := 10;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Keep">
+      <ST>Phase := 0;
+IsOut := TRUE;
+Kept := TRUE;
+IF ErrorID = 0 THEN
+  ErrorID := 7;
+END_IF;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Halt">
+      <ST>Phase := 0;
+IsOut := TRUE;
+Where := "";
+ErrorID := 7;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Again">
+      <ST>IF Ready AND NOT Kept THEN
+  Phase := 1;
+  IsOut := FALSE;
+  ErrorID := 0;
+END_IF;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Give">
+      <ST>Phase := 0;
+Where := "";
+IsOut := Kept;
+IF NOT Kept THEN
+  ErrorID := 0;
+END_IF;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Forgive">
+      <ST>Kept := FALSE;
+IsOut := FALSE;
+ErrorID := 0;</ST>
+    </Algorithm>
+  </BasicFB>
+</FBType>

@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_ReturnIds" Comment="The address of the method Return">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="INIT" Type="EInit" Comment="Initialise, once at start-up (the INIT chain); takes the values given with it">
+        <With Var="UaRoot" />
+        <With Var="Path" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="INITO" Type="EInit" Comment="Initialised: the next block of the INIT chain goes on">
+        <With Var="IdReturn" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="UaRoot" Type="WSTRING" Comment="The module's OPC UA folder, e.g. /Objects/Filling" />
+      <VarDeclaration Name="Path" Type="WSTRING" Comment="Its OPC UA folder below UaRoot" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="IdReturn" Type="WSTRING" Comment="ID of the channel or OPC UA node of Return" />
+    </OutputVars>
+  </InterfaceList>
+  <SimpleFB>
+    <ECState Name="INIT">
+      <ECAction Algorithm="INIT" Output="INITO" />
+    </ECState>
+    <Algorithm Name="INIT">
+      <ST>IdReturn := CONCAT(CONCAT(CONCAT(CONCAT("opc_ua[CREATE_METHOD;", UaRoot), Path), "/Return"), "]");</ST>
+    </Algorithm>
+  </SimpleFB>
+</FBType>

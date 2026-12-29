@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_UnitIds" Comment="The channels of a unit: to and from the batch">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="INIT" Type="EInit" Comment="Initialise, once at start-up (the INIT chain); takes the values given with it">
+        <With Var="Module" />
+        <With Var="UaRoot" />
+        <With Var="Route" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="INITO" Type="EInit" Comment="Initialised: the next block of the INIT chain goes on">
+        <With Var="IdFrom" />
+        <With Var="IdTo" />
+        <With Var="IdAll" />
+        <With Var="IdPub" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Module" Type="WSTRING" Comment="The module's name; its local channels are named after it (loc[&lt;Module&gt;/...])" />
+      <VarDeclaration Name="UaRoot" Type="WSTRING" Comment="The module's OPC UA folder, e.g. /Objects/Filling" />
+      <VarDeclaration Name="Route" Type="WSTRING" Comment="The shuttle's number" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="IdFrom" Type="WSTRING" Comment="ID of the channel or OPC UA node of From" />
+      <VarDeclaration Name="IdTo" Type="WSTRING" Comment="ID of the channel or OPC UA node of To" />
+      <VarDeclaration Name="IdAll" Type="WSTRING" Comment="ID of the channel or OPC UA node of All" />
+      <VarDeclaration Name="IdPub" Type="WSTRING" Comment="ID of the channel or OPC UA node of Pub" />
+    </OutputVars>
+  </InterfaceList>
+  <SimpleFB>
+    <ECState Name="INIT">
+      <ECAction Algorithm="INIT" Output="INITO" />
+    </ECState>
+    <Algorithm Name="INIT">
+      <ST>IdFrom := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "batch"), "/"), "from"), "/"), Route), "]");
+IdTo := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "batch"), "/"), "to"), "/"), Route), "]");
+IdAll := CONCAT(CONCAT(CONCAT(CONCAT("loc[", Module), "/"), "all"), "]");
+IdPub := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(CONCAT("opc_ua[WRITE;", UaRoot), "/Shuttles/"), Route), "/Unit;"), UaRoot), "/Shuttles/"), Route), "/Is]");</ST>
+    </Algorithm>
+  </SimpleFB>
+</FBType>

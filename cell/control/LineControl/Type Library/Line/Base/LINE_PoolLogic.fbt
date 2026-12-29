@@ -1,0 +1,540 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FBType Name="LINE_PoolLogic" Comment="Shares a step's stations among the shuttles that ask for one: the shuttle that has waited longest gets the next free station. A station is a shuttle's own from then until the shuttle is sent on to its next dock. A shuttle whose station is lost before it stands there keeps its place in the queue and gets another">
+  <Identification Standard="61499-2" />
+  <VersionInfo Organization="AAU Smart Production Lab" Version="0.1" Author="Project contributors" Date="2026-09-28" />
+  <CompilerInfo packageName="line" />
+  <InterfaceList>
+    <EventInputs>
+      <Event Name="FROM_1" Type="Event" Comment="What shuttle 1 says">
+        <With Var="Want_1" />
+        <With Var="Unit_1" />
+      </Event>
+      <Event Name="FROM_2" Type="Event" Comment="What shuttle 2 says">
+        <With Var="Want_2" />
+        <With Var="Unit_2" />
+      </Event>
+      <Event Name="FROM_3" Type="Event" Comment="What shuttle 3 says">
+        <With Var="Want_3" />
+        <With Var="Unit_3" />
+      </Event>
+      <Event Name="FROM_4" Type="Event" Comment="What shuttle 4 says">
+        <With Var="Want_4" />
+        <With Var="Unit_4" />
+      </Event>
+      <Event Name="TELLS_1" Type="Event" Comment="What station 1 says">
+        <With Var="Able_1" />
+        <With Var="Phase_1" />
+        <With Var="Passed_1" />
+        <With Var="Error_1" />
+        <With Var="Name_1" />
+        <With Var="X_1" />
+        <With Var="Y_1" />
+        <With Var="Rz_1" />
+      </Event>
+      <Event Name="TELLS_2" Type="Event" Comment="What station 2 says">
+        <With Var="Able_2" />
+        <With Var="Phase_2" />
+        <With Var="Passed_2" />
+        <With Var="Error_2" />
+        <With Var="Name_2" />
+        <With Var="X_2" />
+        <With Var="Y_2" />
+        <With Var="Rz_2" />
+      </Event>
+      <Event Name="TELLS_3" Type="Event" Comment="What station 3 says">
+        <With Var="Able_3" />
+        <With Var="Phase_3" />
+        <With Var="Passed_3" />
+        <With Var="Error_3" />
+        <With Var="Name_3" />
+        <With Var="X_3" />
+        <With Var="Y_3" />
+        <With Var="Rz_3" />
+      </Event>
+      <Event Name="TELLS_4" Type="Event" Comment="What station 4 says">
+        <With Var="Able_4" />
+        <With Var="Phase_4" />
+        <With Var="Passed_4" />
+        <With Var="Error_4" />
+        <With Var="Name_4" />
+        <With Var="X_4" />
+        <With Var="Y_4" />
+        <With Var="Rz_4" />
+      </Event>
+      <Event Name="CHECK" Type="Event" Comment="Is there a station for every step?">
+        <With Var="OthersReady" />
+      </Event>
+    </EventInputs>
+    <EventOutputs>
+      <Event Name="CHG" Type="Event" Comment="The value changed">
+        <With Var="Told_1" />
+        <With Var="Told_2" />
+        <With Var="Told_3" />
+        <With Var="Told_4" />
+        <With Var="Place_1" />
+        <With Var="Place_2" />
+        <With Var="Place_3" />
+        <With Var="Place_4" />
+        <With Var="ToX_1" />
+        <With Var="ToX_2" />
+        <With Var="ToX_3" />
+        <With Var="ToX_4" />
+        <With Var="ToY_1" />
+        <With Var="ToY_2" />
+        <With Var="ToY_3" />
+        <With Var="ToY_4" />
+        <With Var="ToRz_1" />
+        <With Var="ToRz_2" />
+        <With Var="ToRz_3" />
+        <With Var="ToRz_4" />
+        <With Var="WentWell_1" />
+        <With Var="WentWell_2" />
+        <With Var="WentWell_3" />
+        <With Var="WentWell_4" />
+        <With Var="Why_1" />
+        <With Var="Why_2" />
+        <With Var="Why_3" />
+        <With Var="Why_4" />
+        <With Var="Run_1" />
+        <With Var="Run_2" />
+        <With Var="Run_3" />
+        <With Var="Run_4" />
+        <With Var="ForUnit_1" />
+        <With Var="ForUnit_2" />
+        <With Var="ForUnit_3" />
+        <With Var="ForUnit_4" />
+        <With Var="ForShuttle_1" />
+        <With Var="ForShuttle_2" />
+        <With Var="ForShuttle_3" />
+        <With Var="ForShuttle_4" />
+        <With Var="Stations" />
+        <With Var="Waiting" />
+      </Event>
+      <Event Name="CHECKED" Type="Event" Comment="Answer to CHECK">
+        <With Var="AllReady" />
+      </Event>
+    </EventOutputs>
+    <InputVars>
+      <VarDeclaration Name="Want_1" Type="USINT" Comment="Shuttle 1: 0 nothing, 1 wants a station, 2 stands at the dock" />
+      <VarDeclaration Name="Unit_1" Type="UDINT" Comment="Number 1: the unit" />
+      <VarDeclaration Name="Want_2" Type="USINT" Comment="Shuttle 2: 0 nothing, 1 wants a station, 2 stands at the dock" />
+      <VarDeclaration Name="Unit_2" Type="UDINT" Comment="Number 2: the unit" />
+      <VarDeclaration Name="Want_3" Type="USINT" Comment="Shuttle 3: 0 nothing, 1 wants a station, 2 stands at the dock" />
+      <VarDeclaration Name="Unit_3" Type="UDINT" Comment="Number 3: the unit" />
+      <VarDeclaration Name="Want_4" Type="USINT" Comment="Shuttle 4: 0 nothing, 1 wants a station, 2 stands at the dock" />
+      <VarDeclaration Name="Unit_4" Type="UDINT" Comment="Number 4: the unit" />
+      <VarDeclaration Name="Able_1" Type="BOOL" Comment="Station 1 takes part" />
+      <VarDeclaration Name="Phase_1" Type="USINT" Comment="Number 1: 0 waiting or free, 1 granted or at work, 2 done, 3 failed" />
+      <VarDeclaration Name="Passed_1" Type="BOOL" Comment="Number 1: the unit passed" />
+      <VarDeclaration Name="Error_1" Type="UINT" Comment="Number 1: why it failed" />
+      <VarDeclaration Name="Name_1" Type="WSTRING" Comment="Station 1: its name" />
+      <VarDeclaration Name="X_1" Type="LREAL" Comment="Station 1: its dock, along the table (mm)" />
+      <VarDeclaration Name="Y_1" Type="LREAL" Comment="Station 1: its dock, across the table (mm)" />
+      <VarDeclaration Name="Rz_1" Type="LREAL" Comment="Station 1: how a shuttle is turned at its dock (degrees)" />
+      <VarDeclaration Name="Able_2" Type="BOOL" Comment="Station 2 takes part" />
+      <VarDeclaration Name="Phase_2" Type="USINT" Comment="Number 2: 0 waiting or free, 1 granted or at work, 2 done, 3 failed" />
+      <VarDeclaration Name="Passed_2" Type="BOOL" Comment="Number 2: the unit passed" />
+      <VarDeclaration Name="Error_2" Type="UINT" Comment="Number 2: why it failed" />
+      <VarDeclaration Name="Name_2" Type="WSTRING" Comment="Station 2: its name" />
+      <VarDeclaration Name="X_2" Type="LREAL" Comment="Station 2: its dock, along the table (mm)" />
+      <VarDeclaration Name="Y_2" Type="LREAL" Comment="Station 2: its dock, across the table (mm)" />
+      <VarDeclaration Name="Rz_2" Type="LREAL" Comment="Station 2: how a shuttle is turned at its dock (degrees)" />
+      <VarDeclaration Name="Able_3" Type="BOOL" Comment="Station 3 takes part" />
+      <VarDeclaration Name="Phase_3" Type="USINT" Comment="Number 3: 0 waiting or free, 1 granted or at work, 2 done, 3 failed" />
+      <VarDeclaration Name="Passed_3" Type="BOOL" Comment="Number 3: the unit passed" />
+      <VarDeclaration Name="Error_3" Type="UINT" Comment="Number 3: why it failed" />
+      <VarDeclaration Name="Name_3" Type="WSTRING" Comment="Station 3: its name" />
+      <VarDeclaration Name="X_3" Type="LREAL" Comment="Station 3: its dock, along the table (mm)" />
+      <VarDeclaration Name="Y_3" Type="LREAL" Comment="Station 3: its dock, across the table (mm)" />
+      <VarDeclaration Name="Rz_3" Type="LREAL" Comment="Station 3: how a shuttle is turned at its dock (degrees)" />
+      <VarDeclaration Name="Able_4" Type="BOOL" Comment="Station 4 takes part" />
+      <VarDeclaration Name="Phase_4" Type="USINT" Comment="Number 4: 0 waiting or free, 1 granted or at work, 2 done, 3 failed" />
+      <VarDeclaration Name="Passed_4" Type="BOOL" Comment="Number 4: the unit passed" />
+      <VarDeclaration Name="Error_4" Type="UINT" Comment="Number 4: why it failed" />
+      <VarDeclaration Name="Name_4" Type="WSTRING" Comment="Station 4: its name" />
+      <VarDeclaration Name="X_4" Type="LREAL" Comment="Station 4: its dock, along the table (mm)" />
+      <VarDeclaration Name="Y_4" Type="LREAL" Comment="Station 4: its dock, across the table (mm)" />
+      <VarDeclaration Name="Rz_4" Type="LREAL" Comment="Station 4: how a shuttle is turned at its dock (degrees)" />
+      <VarDeclaration Name="OthersReady" Type="BOOL" InitialValue="TRUE" Comment="The pools asked before have a station" />
+    </InputVars>
+    <OutputVars>
+      <VarDeclaration Name="Told_1" Type="USINT" Comment="Shuttle 1: 0 wait, 1 a station is yours, 2 done, 3 failed" />
+      <VarDeclaration Name="Told_2" Type="USINT" Comment="Shuttle 2: 0 wait, 1 a station is yours, 2 done, 3 failed" />
+      <VarDeclaration Name="Told_3" Type="USINT" Comment="Shuttle 3: 0 wait, 1 a station is yours, 2 done, 3 failed" />
+      <VarDeclaration Name="Told_4" Type="USINT" Comment="Shuttle 4: 0 wait, 1 a station is yours, 2 done, 3 failed" />
+      <VarDeclaration Name="Place_1" Type="WSTRING" Comment="Shuttle 1: the station that is its own" />
+      <VarDeclaration Name="Place_2" Type="WSTRING" Comment="Shuttle 2: the station that is its own" />
+      <VarDeclaration Name="Place_3" Type="WSTRING" Comment="Shuttle 3: the station that is its own" />
+      <VarDeclaration Name="Place_4" Type="WSTRING" Comment="Shuttle 4: the station that is its own" />
+      <VarDeclaration Name="ToX_1" Type="LREAL" Comment="Shuttle 1: the dock, along the table (mm)" />
+      <VarDeclaration Name="ToX_2" Type="LREAL" Comment="Shuttle 2: the dock, along the table (mm)" />
+      <VarDeclaration Name="ToX_3" Type="LREAL" Comment="Shuttle 3: the dock, along the table (mm)" />
+      <VarDeclaration Name="ToX_4" Type="LREAL" Comment="Shuttle 4: the dock, along the table (mm)" />
+      <VarDeclaration Name="ToY_1" Type="LREAL" Comment="Shuttle 1: the dock, across the table (mm)" />
+      <VarDeclaration Name="ToY_2" Type="LREAL" Comment="Shuttle 2: the dock, across the table (mm)" />
+      <VarDeclaration Name="ToY_3" Type="LREAL" Comment="Shuttle 3: the dock, across the table (mm)" />
+      <VarDeclaration Name="ToY_4" Type="LREAL" Comment="Shuttle 4: the dock, across the table (mm)" />
+      <VarDeclaration Name="ToRz_1" Type="LREAL" Comment="Shuttle 1: how it is turned there (degrees)" />
+      <VarDeclaration Name="ToRz_2" Type="LREAL" Comment="Shuttle 2: how it is turned there (degrees)" />
+      <VarDeclaration Name="ToRz_3" Type="LREAL" Comment="Shuttle 3: how it is turned there (degrees)" />
+      <VarDeclaration Name="ToRz_4" Type="LREAL" Comment="Shuttle 4: how it is turned there (degrees)" />
+      <VarDeclaration Name="WentWell_1" Type="BOOL" Comment="Shuttle 1: its unit passed" />
+      <VarDeclaration Name="WentWell_2" Type="BOOL" Comment="Shuttle 2: its unit passed" />
+      <VarDeclaration Name="WentWell_3" Type="BOOL" Comment="Shuttle 3: its unit passed" />
+      <VarDeclaration Name="WentWell_4" Type="BOOL" Comment="Shuttle 4: its unit passed" />
+      <VarDeclaration Name="Why_1" Type="UINT" Comment="Shuttle 1: why its step failed" />
+      <VarDeclaration Name="Why_2" Type="UINT" Comment="Shuttle 2: why its step failed" />
+      <VarDeclaration Name="Why_3" Type="UINT" Comment="Shuttle 3: why its step failed" />
+      <VarDeclaration Name="Why_4" Type="UINT" Comment="Shuttle 4: why its step failed" />
+      <VarDeclaration Name="Run_1" Type="BOOL" Comment="Station 1: a shuttle is there, do your skill" />
+      <VarDeclaration Name="Run_2" Type="BOOL" Comment="Station 2: a shuttle is there, do your skill" />
+      <VarDeclaration Name="Run_3" Type="BOOL" Comment="Station 3: a shuttle is there, do your skill" />
+      <VarDeclaration Name="Run_4" Type="BOOL" Comment="Station 4: a shuttle is there, do your skill" />
+      <VarDeclaration Name="ForUnit_1" Type="UDINT" Comment="Station 1: with this unit" />
+      <VarDeclaration Name="ForUnit_2" Type="UDINT" Comment="Station 2: with this unit" />
+      <VarDeclaration Name="ForUnit_3" Type="UDINT" Comment="Station 3: with this unit" />
+      <VarDeclaration Name="ForUnit_4" Type="UDINT" Comment="Station 4: with this unit" />
+      <VarDeclaration Name="ForShuttle_1" Type="UINT" Comment="Station 1: on this shuttle" />
+      <VarDeclaration Name="ForShuttle_2" Type="UINT" Comment="Station 2: on this shuttle" />
+      <VarDeclaration Name="ForShuttle_3" Type="UINT" Comment="Station 3: on this shuttle" />
+      <VarDeclaration Name="ForShuttle_4" Type="UINT" Comment="Station 4: on this shuttle" />
+      <VarDeclaration Name="Stations" Type="UINT" Comment="Stations that take part" />
+      <VarDeclaration Name="Waiting" Type="UINT" Comment="Shuttles that queue" />
+      <VarDeclaration Name="AllReady" Type="BOOL" Comment="They and this one have" />
+    </OutputVars>
+  </InterfaceList>
+  <BasicFB>
+    <InternalVars>
+      <VarDeclaration Name="Wants" Type="USINT" ArraySize="1..4" />
+      <VarDeclaration Name="Units" Type="UDINT" ArraySize="1..4" />
+      <VarDeclaration Name="Ables" Type="BOOL" ArraySize="1..4" />
+      <VarDeclaration Name="Phases" Type="USINT" ArraySize="1..4" />
+      <VarDeclaration Name="Ticket" Type="UDINT" ArraySize="1..4" />
+      <VarDeclaration Name="Last" Type="UDINT" />
+      <VarDeclaration Name="Has" Type="UINT" ArraySize="1..4" />
+      <VarDeclaration Name="Holder" Type="UINT" ArraySize="1..4" />
+      <VarDeclaration Name="Next" Type="UINT" />
+    </InternalVars>
+    <ECC>
+      <ECState Name="START" x="1225" y="0" />
+      <ECState Name="Share" x="0" y="1260">
+        <ECAction Algorithm="Alg_Share" />
+      </ECState>
+      <ECState Name="Tell" x="900" y="2520">
+        <ECAction Algorithm="Alg_Tell" Output="CHG" />
+      </ECState>
+      <ECState Name="Check" x="1530" y="1260">
+        <ECAction Algorithm="Alg_Check" Output="CHECKED" />
+      </ECState>
+      <ECTransition Source="START" Destination="Share" Condition="FROM_1" x="901" y="710" />
+      <ECTransition Source="START" Destination="Share" Condition="FROM_2" x="901" y="560" />
+      <ECTransition Source="START" Destination="Share" Condition="FROM_3" x="901" y="860" />
+      <ECTransition Source="START" Destination="Share" Condition="FROM_4" x="901" y="410" />
+      <ECTransition Source="START" Destination="Share" Condition="TELLS_1" x="901" y="1010" />
+      <ECTransition Source="START" Destination="Share" Condition="TELLS_2" x="421" y="710" />
+      <ECTransition Source="START" Destination="Share" Condition="TELLS_3" x="1381" y="710" />
+      <ECTransition Source="START" Destination="Share" Condition="TELLS_4" x="421" y="560" />
+      <ECTransition Source="START" Destination="Check" Condition="CHECK" x="1770" y="560" />
+      <ECTransition Source="Share" Destination="Tell" Condition="1" x="901" y="1970" />
+      <ECTransition Source="Tell" Destination="START" Condition="1" x="3028" y="1340" />
+      <ECTransition Source="Check" Destination="START" Condition="1" x="1770" y="710" />
+    </ECC>
+    <Algorithm Name="Alg_Share">
+      <ST>VAR_TEMP
+  n : UINT;
+  s : UINT;
+END_VAR
+(* What the shuttles and the stations say now *)
+Wants[1] := Want_1;
+Wants[2] := Want_2;
+Wants[3] := Want_3;
+Wants[4] := Want_4;
+Units[1] := Unit_1;
+Units[2] := Unit_2;
+Units[3] := Unit_3;
+Units[4] := Unit_4;
+Ables[1] := Able_1;
+Ables[2] := Able_2;
+Ables[3] := Able_3;
+Ables[4] := Able_4;
+Phases[1] := Phase_1;
+Phases[2] := Phase_2;
+Phases[3] := Phase_3;
+Phases[4] := Phase_4;
+(* A ticket for each shuttle that asks; one that is sent on gives its station up *)
+FOR n := 1 TO 4 DO
+  Holder[n] := 0;
+  IF Wants[n] = 0 THEN
+    Ticket[n] := 0;
+    Has[n] := 0;
+  ELSIF Ticket[n] = 0 THEN
+    Last := Last + 1;
+    Ticket[n] := Last;
+  END_IF;
+END_FOR;
+FOR n := 1 TO 4 DO
+  IF Has[n] &gt; 0 THEN
+    IF (Wants[n] = 1) AND NOT Ables[Has[n]] THEN
+      Has[n] := 0;
+    ELSE
+      Holder[Has[n]] := n;
+    END_IF;
+  END_IF;
+END_FOR;
+(* Each free station to the shuttle with the lowest ticket *)
+Stations := 0;
+FOR s := 1 TO 4 DO
+  IF Ables[s] THEN
+    Stations := Stations + 1;
+  END_IF;
+  IF Ables[s] AND (Phases[s] = 0) AND (Holder[s] = 0) THEN
+    Next := 0;
+    FOR n := 1 TO 4 DO
+      IF (Ticket[n] &gt; 0) AND (Has[n] = 0) THEN
+        IF Next = 0 THEN
+          Next := n;
+        ELSIF Ticket[n] &lt; Ticket[Next] THEN
+          Next := n;
+        END_IF;
+      END_IF;
+    END_FOR;
+    IF Next &gt; 0 THEN
+      Has[Next] := s;
+      Holder[s] := Next;
+    END_IF;
+  END_IF;
+END_FOR;
+Waiting := 0;
+FOR n := 1 TO 4 DO
+  IF (Ticket[n] &gt; 0) AND (Has[n] = 0) THEN
+    Waiting := Waiting + 1;
+  END_IF;
+END_FOR;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Tell">
+      <ST>(* To shuttle 1 *)
+Told_1 := 0;
+CASE Has[1] OF
+  1:
+    Told_1 := 1;
+    Place_1 := Name_1;
+    ToX_1 := X_1;
+    ToY_1 := Y_1;
+    ToRz_1 := Rz_1;
+    IF (Wants[1] = 2) AND (Phases[1] &gt;= 2) THEN
+      Told_1 := Phases[1];
+      WentWell_1 := Passed_1;
+      Why_1 := Error_1;
+    END_IF;
+  2:
+    Told_1 := 1;
+    Place_1 := Name_2;
+    ToX_1 := X_2;
+    ToY_1 := Y_2;
+    ToRz_1 := Rz_2;
+    IF (Wants[1] = 2) AND (Phases[2] &gt;= 2) THEN
+      Told_1 := Phases[2];
+      WentWell_1 := Passed_2;
+      Why_1 := Error_2;
+    END_IF;
+  3:
+    Told_1 := 1;
+    Place_1 := Name_3;
+    ToX_1 := X_3;
+    ToY_1 := Y_3;
+    ToRz_1 := Rz_3;
+    IF (Wants[1] = 2) AND (Phases[3] &gt;= 2) THEN
+      Told_1 := Phases[3];
+      WentWell_1 := Passed_3;
+      Why_1 := Error_3;
+    END_IF;
+  4:
+    Told_1 := 1;
+    Place_1 := Name_4;
+    ToX_1 := X_4;
+    ToY_1 := Y_4;
+    ToRz_1 := Rz_4;
+    IF (Wants[1] = 2) AND (Phases[4] &gt;= 2) THEN
+      Told_1 := Phases[4];
+      WentWell_1 := Passed_4;
+      Why_1 := Error_4;
+    END_IF;
+END_CASE;
+(* To shuttle 2 *)
+Told_2 := 0;
+CASE Has[2] OF
+  1:
+    Told_2 := 1;
+    Place_2 := Name_1;
+    ToX_2 := X_1;
+    ToY_2 := Y_1;
+    ToRz_2 := Rz_1;
+    IF (Wants[2] = 2) AND (Phases[1] &gt;= 2) THEN
+      Told_2 := Phases[1];
+      WentWell_2 := Passed_1;
+      Why_2 := Error_1;
+    END_IF;
+  2:
+    Told_2 := 1;
+    Place_2 := Name_2;
+    ToX_2 := X_2;
+    ToY_2 := Y_2;
+    ToRz_2 := Rz_2;
+    IF (Wants[2] = 2) AND (Phases[2] &gt;= 2) THEN
+      Told_2 := Phases[2];
+      WentWell_2 := Passed_2;
+      Why_2 := Error_2;
+    END_IF;
+  3:
+    Told_2 := 1;
+    Place_2 := Name_3;
+    ToX_2 := X_3;
+    ToY_2 := Y_3;
+    ToRz_2 := Rz_3;
+    IF (Wants[2] = 2) AND (Phases[3] &gt;= 2) THEN
+      Told_2 := Phases[3];
+      WentWell_2 := Passed_3;
+      Why_2 := Error_3;
+    END_IF;
+  4:
+    Told_2 := 1;
+    Place_2 := Name_4;
+    ToX_2 := X_4;
+    ToY_2 := Y_4;
+    ToRz_2 := Rz_4;
+    IF (Wants[2] = 2) AND (Phases[4] &gt;= 2) THEN
+      Told_2 := Phases[4];
+      WentWell_2 := Passed_4;
+      Why_2 := Error_4;
+    END_IF;
+END_CASE;
+(* To shuttle 3 *)
+Told_3 := 0;
+CASE Has[3] OF
+  1:
+    Told_3 := 1;
+    Place_3 := Name_1;
+    ToX_3 := X_1;
+    ToY_3 := Y_1;
+    ToRz_3 := Rz_1;
+    IF (Wants[3] = 2) AND (Phases[1] &gt;= 2) THEN
+      Told_3 := Phases[1];
+      WentWell_3 := Passed_1;
+      Why_3 := Error_1;
+    END_IF;
+  2:
+    Told_3 := 1;
+    Place_3 := Name_2;
+    ToX_3 := X_2;
+    ToY_3 := Y_2;
+    ToRz_3 := Rz_2;
+    IF (Wants[3] = 2) AND (Phases[2] &gt;= 2) THEN
+      Told_3 := Phases[2];
+      WentWell_3 := Passed_2;
+      Why_3 := Error_2;
+    END_IF;
+  3:
+    Told_3 := 1;
+    Place_3 := Name_3;
+    ToX_3 := X_3;
+    ToY_3 := Y_3;
+    ToRz_3 := Rz_3;
+    IF (Wants[3] = 2) AND (Phases[3] &gt;= 2) THEN
+      Told_3 := Phases[3];
+      WentWell_3 := Passed_3;
+      Why_3 := Error_3;
+    END_IF;
+  4:
+    Told_3 := 1;
+    Place_3 := Name_4;
+    ToX_3 := X_4;
+    ToY_3 := Y_4;
+    ToRz_3 := Rz_4;
+    IF (Wants[3] = 2) AND (Phases[4] &gt;= 2) THEN
+      Told_3 := Phases[4];
+      WentWell_3 := Passed_4;
+      Why_3 := Error_4;
+    END_IF;
+END_CASE;
+(* To shuttle 4 *)
+Told_4 := 0;
+CASE Has[4] OF
+  1:
+    Told_4 := 1;
+    Place_4 := Name_1;
+    ToX_4 := X_1;
+    ToY_4 := Y_1;
+    ToRz_4 := Rz_1;
+    IF (Wants[4] = 2) AND (Phases[1] &gt;= 2) THEN
+      Told_4 := Phases[1];
+      WentWell_4 := Passed_1;
+      Why_4 := Error_1;
+    END_IF;
+  2:
+    Told_4 := 1;
+    Place_4 := Name_2;
+    ToX_4 := X_2;
+    ToY_4 := Y_2;
+    ToRz_4 := Rz_2;
+    IF (Wants[4] = 2) AND (Phases[2] &gt;= 2) THEN
+      Told_4 := Phases[2];
+      WentWell_4 := Passed_2;
+      Why_4 := Error_2;
+    END_IF;
+  3:
+    Told_4 := 1;
+    Place_4 := Name_3;
+    ToX_4 := X_3;
+    ToY_4 := Y_3;
+    ToRz_4 := Rz_3;
+    IF (Wants[4] = 2) AND (Phases[3] &gt;= 2) THEN
+      Told_4 := Phases[3];
+      WentWell_4 := Passed_3;
+      Why_4 := Error_3;
+    END_IF;
+  4:
+    Told_4 := 1;
+    Place_4 := Name_4;
+    ToX_4 := X_4;
+    ToY_4 := Y_4;
+    ToRz_4 := Rz_4;
+    IF (Wants[4] = 2) AND (Phases[4] &gt;= 2) THEN
+      Told_4 := Phases[4];
+      WentWell_4 := Passed_4;
+      Why_4 := Error_4;
+    END_IF;
+END_CASE;
+(* To station 1 *)
+ForShuttle_1 := Holder[1];
+Run_1 := FALSE;
+IF Holder[1] &gt; 0 THEN
+  Run_1 := Wants[Holder[1]] = 2;
+  ForUnit_1 := Units[Holder[1]];
+END_IF;
+(* To station 2 *)
+ForShuttle_2 := Holder[2];
+Run_2 := FALSE;
+IF Holder[2] &gt; 0 THEN
+  Run_2 := Wants[Holder[2]] = 2;
+  ForUnit_2 := Units[Holder[2]];
+END_IF;
+(* To station 3 *)
+ForShuttle_3 := Holder[3];
+Run_3 := FALSE;
+IF Holder[3] &gt; 0 THEN
+  Run_3 := Wants[Holder[3]] = 2;
+  ForUnit_3 := Units[Holder[3]];
+END_IF;
+(* To station 4 *)
+ForShuttle_4 := Holder[4];
+Run_4 := FALSE;
+IF Holder[4] &gt; 0 THEN
+  Run_4 := Wants[Holder[4]] = 2;
+  ForUnit_4 := Units[Holder[4]];
+END_IF;</ST>
+    </Algorithm>
+    <Algorithm Name="Alg_Check">
+      <ST>AllReady := OthersReady AND (Stations &gt; 0);</ST>
+    </Algorithm>
+  </BasicFB>
+</FBType>
