@@ -468,6 +468,27 @@ def test_a_reject_into_the_bin():
     assert robot.job(2) == 0 and robot.job(3) == 92                              # too far: it stays over the shuttle
 
 
+@pytest.mark.parametrize("program", ["AaspireOutfeed", "AaspireReject"])
+def test_a_product_is_counted_as_taken_once_it_is_up_off_the_shuttle(program):
+    """The shuttle goes when AAS_TAKEN is one more: not before the robot stands AAS_UP over it, and before it goes anywhere else;
+    nor while it picks, also not where it first rises from a pick that was broken off."""
+    robot = taught(program, AAS_P_BIN=Frame(X=100.0, Y=220.0, Z=300.0, A=-90.0, B=0.0, C=180.0))
+    move, counts = robot.v["move"], []
+    robot.v["move"] = lambda kind, where: where == "here" or (counts.append(robot.v["AAS_TAKEN"]), move(kind, where))
+    assert robot.v["AAS_TAKEN"] == 1                                                                # 0 is no answer
+    for n in (1, 2):
+        assert robot.job(2, 0) == 0 and robot.job(2, 0) == 0 and set(counts) == {n}
+        low = robot.moves[-1][4]
+        counts.clear()
+        assert robot.job(3, 101 if program == "AaspireOutfeed" else 0) == 0
+        up = [m for m, count in zip(robot.moves, counts) if count == n]
+        assert up[-1][1] == "robot" and up[-1][4] == pytest.approx(low + 90.0, abs=0.01) and set(counts) == {n, n + 1}
+        assert robot.moves[len(up)][2:4] != pytest.approx(up[-1][2:4], abs=1.0)                     # the next one is across
+        counts.clear()
+        assert robot.job(1) == 0 and set(counts) == {n + 1}
+        counts.clear()
+
+
 def test_look_halts_over_each_point_and_touches_none():
     ways = {1: ("tiles", [(0, 0), (240, 0), (240, 240), (0, 240)], 0), 2: ("holder", [(0, 0), (217, 0), (217, 218), (0, 218)], 0),
             3: ("robot", [(240, 207)], 196.45), 4: ("nest", [(0, 0), (160, 0), (160, -160), (0, -160)], 13.65)}

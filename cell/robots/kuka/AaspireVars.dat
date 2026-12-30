@@ -21,6 +21,9 @@ DECL GLOBAL BOOL AAS_DONE=FALSE
 DECL GLOBAL INT AAS_JOB_DONE=0
 DECL GLOBAL BOOL AAS_ERROR=FALSE
 DECL GLOBAL INT AAS_ERROR_CODE=0
+; How many products this robot has lifted off a shuttle, clear of its holder (KUKA4 and KUKA5): one more while job 3 still runs, and the
+; shuttle may go. The module compares it with what it was as its skill began. Never 0: the module reads 0 while the robot does not answer
+DECL GLOBAL INT AAS_TAKEN=1
 ;ENDFOLD
 
 ;FOLD The parameters of a product and gripper change, written by the module between jobs

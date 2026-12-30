@@ -112,6 +112,8 @@ DEF PLACE_IN_TRAY ( )
     GRASP.A = AAS_NEST_A7
   ENDIF
   AAS_RISE ( 0 )
+  WAIT SEC 0            ; the program runs ahead of the motion: only now is the product up there, and the shuttle may go
+  AAS_TAKEN=AAS_TAKEN+1
   AAS_DOWN_TO ( TRAY_BASE, GRASP, FALSE )
 END
 
