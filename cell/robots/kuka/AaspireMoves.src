@@ -27,8 +27,9 @@ GLOBAL DEFFCT BOOL AAS_TAUGHT ( NEST:IN, SHUTTLE:IN, BIN:IN )
 ENDFCT
 
 GLOBAL DEF AAS_FRAMES ( B:IN )
-  ; The gripper as the tool, base B (0: the robot's own), and the speeds.
-  DECL INT B, I
+  ; The gripper as the tool, base B (0: the robot's own), and the speeds. T1 cuts an axis' speed to $RED_T1 percent (7 at KUKA1), so
+  ; there it is asked for as much more, at most all of it: never faster than in automatic, and T1's own 250 mm/s holds as always.
+  DECL INT B, I, SWING
   $TOOL = TOOL_DATA[6]
   $LOAD = LOAD_DATA[6]
   IF B == 0 THEN
@@ -36,8 +37,15 @@ GLOBAL DEF AAS_FRAMES ( B:IN )
   ELSE
     $BASE = BASE_DATA[B]
   ENDIF
+  SWING = AAS_SWING
+  IF ($MODE_OP==#T1) AND ($RED_T1 > 0) THEN
+    SWING = 100*AAS_SWING/$RED_T1
+    IF SWING > 100 THEN
+      SWING = 100
+    ENDIF
+  ENDIF
   FOR I = 1 TO 6
-    $VEL_AXIS[I] = AAS_SWING
+    $VEL_AXIS[I] = SWING
     $ACC_AXIS[I] = 50
   ENDFOR
   $ACC.CP = 0.5

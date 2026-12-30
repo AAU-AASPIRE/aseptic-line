@@ -468,6 +468,14 @@ def test_a_reject_into_the_bin():
     assert robot.job(2) == 0 and robot.job(3) == 92                              # too far: it stays over the shuttle
 
 
+@pytest.mark.parametrize("mode, cut, asked", [("T1", 7, 100), ("T1", 50, 32), ("T1", 100, 16), ("AUT", 7, 16)])
+def test_the_ways_between_the_places_are_not_slower_in_t1_than_they_must_be(mode, cut, asked):
+    """What T1 leaves of the speed asked for (``cut`` percent) is what automatic has, or as near as it comes."""
+    robot = taught("AaspireOutfeed", S_MODE_OP=mode, S_RED_T1=cut)
+    assert robot.job(1) == 0 and set(robot.v["S_VEL_AXIS"].values()) == {asked}
+    assert mode == "AUT" or asked * cut / 100 <= 16
+
+
 @pytest.mark.parametrize("program", ["AaspireOutfeed", "AaspireReject"])
 def test_a_product_is_counted_as_taken_once_it_is_up_off_the_shuttle(program):
     """The shuttle goes when AAS_TAKEN is one more: not before the robot stands AAS_UP over it, and before it goes anywhere else;
