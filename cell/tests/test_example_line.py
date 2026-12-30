@@ -313,3 +313,14 @@ def test_a_modules_base_turns_with_it_and_its_point_is_a_translation_from_it():
     assert relative(envs, table, ("FillingModule", "Fill")).position == (60.0, 360.0, 60.0)
     assert relative(envs, table, ("CappingModule", "Crimp")).position == (360.0, 840.0, 0.0)
     assert relative(envs, table, ("InspectionModule", "Inspect")).position == (600.0, 360.0, 0.0)   # east of flyway 1
+
+
+def test_the_transfer_only_cartridge_asks_for_loading_and_unloading_and_nothing_else():
+    """For trying the two robots and the table: what it asks for, the robots' modules offer."""
+    from products.cartridge_transfer import cartridge_transfer
+    asset = cartridge_transfer()
+    example_line.inject_ids(asset)
+    env = example_line.model.environment(asset)
+    steps = next(s for s in env["submodels"] if s["idShort"] == "ProductionSequence")["submodelElements"]
+    names = [next(e["value"] for e in s["value"] if e["idShort"] == "Name") for s in next(e for e in steps if e["idShort"] == "Steps")["value"]]
+    assert names == ["Loading", "Unloading"]
