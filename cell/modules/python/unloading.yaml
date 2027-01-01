@@ -7,6 +7,7 @@ module: Unloading
 project: UnloadingModule
 package: unloading
 opcua_root: /Objects/Unloading
+aas: {derived_from: UnloadingModule}   # its AAS: of aas-model's Type AAS UnloadingModule (asset type its class)
 modbus: {host: 127.0.0.1, port: 1506, unit: 1, poll_ms: 10}
 
 # The lab's research server runs the robot modules (deploy/modpy/robots.compose.yaml), all three in

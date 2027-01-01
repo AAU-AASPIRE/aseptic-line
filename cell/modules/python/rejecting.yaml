@@ -7,6 +7,7 @@ module: Rejecting
 project: RejectingModule
 package: rejecting
 opcua_root: /Objects/Rejecting
+aas: {derived_from: RejectingModule}   # its AAS: of aas-model's Type AAS RejectingModule (asset type its class)
 modbus: {host: 127.0.0.1, port: 1507, unit: 1, poll_ms: 10}
 
 # The lab's research server runs the robot modules (deploy/modpy/robots.compose.yaml), all three in
