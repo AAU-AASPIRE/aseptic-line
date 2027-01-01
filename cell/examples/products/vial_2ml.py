@@ -1,7 +1,7 @@
 """The 2 mL vial: a product type of the example line, its AAS (ISA-88's general recipe).
 
-What it is: a 2R glass vial (16 mm across where a gripper holds it) holding 2 mL of a demo liquid,
-closed with a 13 mm rubber stopper and a 13 mm crimp cap. What it needs: filling, stoppering,
+What it is: the lab's big glass vial (18.75 mm across where a gripper holds it, 65 mm high, measured 29 Dec 2026)
+holding 2 mL of a demo liquid, closed with a 13 mm rubber stopper and a 13 mm crimp cap. What it needs: filling, stoppering,
 capping and inspection, in that order.
 
 The recipe names no equipment: which module carries out each step, with which skill and what each
@@ -77,7 +77,7 @@ def vial_2ml() -> Product:
             EntryNode=ProductEntry(
                 display_name={"en": "Vial 2 mL"}, global_asset_id=ASSET_ID,
                 Node={
-                    "Vial": ProductPart(id_short="Vial", display_name={"en": "Glass vial 2R"},
+                    "Vial": ProductPart(id_short="Vial", display_name={"en": "Glass vial 19 x 65 mm"},
                                         Quantity=PartQuantity(value="1.0"), QuantityUnit=PartQuantityUnit(value="piece")),
                     "Liquid": ProductPart(id_short="Liquid", display_name={"en": "Demo liquid"},
                                           Quantity=PartQuantity(value="2.0"), QuantityUnit=PartQuantityUnit(value="mL")),
@@ -105,7 +105,7 @@ def vial_2ml() -> Product:
                         "ContainerType": pp.Parameter(id_short="ContainerType", semantic_id=f"{MEANS}/ContainerType",
                                                       value="vial"),
                         "GraspDiameter": pp.Parameter(id_short="GraspDiameter", semantic_id=f"{MEANS}/GraspDiameter",
-                                                      value="16.0", value_type="xs:double", qualifiers=unit("mm")),
+                                                      value="18.75", value_type="xs:double", qualifiers=unit("mm")),
                         "FillVolume": pp.Parameter(id_short="FillVolume", semantic_id=f"{MEANS}/FillVolume",
                                                    value="2.0", value_type="xs:double", qualifiers=unit("mL")),
                     }),
@@ -142,7 +142,7 @@ def vial_2ml() -> Product:
                         "ContainerType": pp.Parameter(id_short="ContainerType", semantic_id=f"{MEANS}/ContainerType",
                                                       value="vial"),
                         "GraspDiameter": pp.Parameter(id_short="GraspDiameter", semantic_id=f"{MEANS}/GraspDiameter",
-                                                      value="16.0", value_type="xs:double", qualifiers=unit("mm")),
+                                                      value="18.75", value_type="xs:double", qualifiers=unit("mm")),
                         "StopperDiameter": pp.Parameter(id_short="StopperDiameter", semantic_id=f"{MEANS}/StopperDiameter",
                                                         value="13.0", value_type="xs:double", qualifiers=unit("mm")),
                     }),
@@ -169,7 +169,7 @@ def vial_2ml() -> Product:
                         "ContainerType": pp.Parameter(id_short="ContainerType", semantic_id=f"{MEANS}/ContainerType",
                                                       value="vial"),
                         "GraspDiameter": pp.Parameter(id_short="GraspDiameter", semantic_id=f"{MEANS}/GraspDiameter",
-                                                      value="16.0", value_type="xs:double", qualifiers=unit("mm")),
+                                                      value="18.75", value_type="xs:double", qualifiers=unit("mm")),
                         "CapDiameter": pp.Parameter(id_short="CapDiameter", semantic_id=f"{MEANS}/CapDiameter",
                                                     value="13.0", value_type="xs:double", qualifiers=unit("mm")),
                     }),
@@ -196,7 +196,7 @@ def vial_2ml() -> Product:
                         "ContainerType": pp.Parameter(id_short="ContainerType", semantic_id=f"{MEANS}/ContainerType",
                                                       value="vial"),
                         "GraspDiameter": pp.Parameter(id_short="GraspDiameter", semantic_id=f"{MEANS}/GraspDiameter",
-                                                      value="16.0", value_type="xs:double", qualifiers=unit("mm")),
+                                                      value="18.75", value_type="xs:double", qualifiers=unit("mm")),
                         "InspectionMethod": pp.Parameter(id_short="InspectionMethod", semantic_id=f"{MEANS}/InspectionMethod",
                                                          value="vision"),
                     }),
@@ -234,7 +234,7 @@ def vial_2ml() -> Product:
                             "GraspDiameter": cd.PropertyContainer(id_short="GraspDiameter", PropertyProperty={
                                 "Value": cd.PropertyProperty(id_short="Value", display_name={"en": "GraspDiameter"},
                                                              supplemental_semantic_ids=[f"{MEANS}/GraspDiameter"],
-                                                             value="16.0", value_type="xs:double", qualifiers=unit("mm"))}),
+                                                             value="18.75", value_type="xs:double", qualifiers=unit("mm"))}),
                             "FillVolume": cd.PropertyContainer(id_short="FillVolume", PropertyProperty={
                                 "Value": cd.PropertyProperty(id_short="Value", display_name={"en": "FillVolume"},
                                                              supplemental_semantic_ids=[f"{MEANS}/FillVolume"],
@@ -260,7 +260,7 @@ def vial_2ml() -> Product:
                             "GraspDiameter": cd.PropertyContainer(id_short="GraspDiameter", PropertyProperty={
                                 "Value": cd.PropertyProperty(id_short="Value", display_name={"en": "GraspDiameter"},
                                                              supplemental_semantic_ids=[f"{MEANS}/GraspDiameter"],
-                                                             value="16.0", value_type="xs:double", qualifiers=unit("mm"))}),
+                                                             value="18.75", value_type="xs:double", qualifiers=unit("mm"))}),
                             "StopperDiameter": cd.PropertyContainer(id_short="StopperDiameter", PropertyProperty={
                                 "Value": cd.PropertyProperty(id_short="Value", display_name={"en": "StopperDiameter"},
                                                              supplemental_semantic_ids=[f"{MEANS}/StopperDiameter"],
@@ -282,7 +282,7 @@ def vial_2ml() -> Product:
                             "GraspDiameter": cd.PropertyContainer(id_short="GraspDiameter", PropertyProperty={
                                 "Value": cd.PropertyProperty(id_short="Value", display_name={"en": "GraspDiameter"},
                                                              supplemental_semantic_ids=[f"{MEANS}/GraspDiameter"],
-                                                             value="16.0", value_type="xs:double", qualifiers=unit("mm"))}),
+                                                             value="18.75", value_type="xs:double", qualifiers=unit("mm"))}),
                             "CapDiameter": cd.PropertyContainer(id_short="CapDiameter", PropertyProperty={
                                 "Value": cd.PropertyProperty(id_short="Value", display_name={"en": "CapDiameter"},
                                                              supplemental_semantic_ids=[f"{MEANS}/CapDiameter"],
@@ -304,7 +304,7 @@ def vial_2ml() -> Product:
                             "GraspDiameter": cd.PropertyContainer(id_short="GraspDiameter", PropertyProperty={
                                 "Value": cd.PropertyProperty(id_short="Value", display_name={"en": "GraspDiameter"},
                                                              supplemental_semantic_ids=[f"{MEANS}/GraspDiameter"],
-                                                             value="16.0", value_type="xs:double", qualifiers=unit("mm"))}),
+                                                             value="18.75", value_type="xs:double", qualifiers=unit("mm"))}),
                             "InspectionMethod": cd.PropertyContainer(id_short="InspectionMethod", PropertyProperty={
                                 "Value": cd.PropertyProperty(id_short="Value", display_name={"en": "InspectionMethod"},
                                                              supplemental_semantic_ids=[f"{MEANS}/InspectionMethod"],
