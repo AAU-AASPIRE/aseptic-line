@@ -30,7 +30,7 @@
       <VarDeclaration Name="MemberRoot" Type="WSTRING" Comment="The member's OPC UA folder, e.g. /Objects/Filling" />
       <VarDeclaration Name="SkillPath" Type="WSTRING" Comment="The member's skill below MemberRoot, e.g. /Skills/Filling" />
       <VarDeclaration Name="MemberSession" Type="WSTRING" Comment="The session id the member is occupied under: this module's name" />
-      <VarDeclaration Name="Z" Type="LREAL" InitialValue="1.0" Comment="How high it floats (mm)" />
+      <VarDeclaration Name="Z" Type="LREAL" InitialValue="3.0" Comment="How high it floats (mm)" />
     </InputVars>
     <OutputVars>
       <VarDeclaration Name="ErrorID" Type="UINT" Comment="Error code: 0 none, 1 PreconditionViolated, 2 InvariantViolated, 3 Timeout, 4 NotReady, 5 NotPermitted, 6 Busy, 7 Interrupted, 8 OutOfRange, 9 WrongMode" />
